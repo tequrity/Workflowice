@@ -1,0 +1,263 @@
+# Icons for notes and folders (Lucide set, ISC). Format: lucide-name | Ukrainian search words | English words.
+# After editing: node scripts/gen-icons.mjs (checks that every icon exists and has names).
+file-text | документ текст нотатка | document text note
+notebook | блокнот зошит | notebook
+notebook-pen | записи нотатки ручка | notes writing
+book | книга | book
+book-open | книга читати довідник | book read guide
+library | бібліотека архів | library archive
+folder | тека папка | folder
+folder-open | тека відкрита | open folder
+folder-heart | улюблена тека | favorite folder
+folder-lock | закрита тека секрет | locked folder
+archive | архів коробка | archive box
+inbox | вхідні | inbox
+bookmark | закладка | bookmark
+star | зірка обране важливе | star favorite
+heart | серце любов | heart love
+flag | прапорець позначка | flag
+pin | шпилька закріпити | pin
+tag | тег мітка | tag label
+tags | теги мітки | tags labels
+hash | хештег номер | hash number
+paperclip | скріпка вкладення | paperclip attachment
+link | посилання | link
+lightbulb | ідея лампочка | idea lightbulb
+sparkles | зірочки магія нове | sparkles new
+brain | мозок думки | brain mind
+target | ціль мета | target goal
+trophy | кубок перемога | trophy win
+award | нагорода медаль | award medal
+rocket | ракета запуск проєкт | rocket launch project
+zap | блискавка швидко енергія | zap fast energy
+flame | вогонь терміново | fire urgent
+triangle-exclamation-point | увага попередження | warning alert
+circle-exclamation-point | помилка проблема | error problem
+info | інформація довідка | info
+circle-question-mark | питання допомога | question help
+circle-check | виконано готово | done check
+circle-x | скасовано ні | cancel no
+list-checks | список справ чекліст | checklist todo
+list-todo | справи задачі | todo tasks
+list | список | list
+list-ordered | нумерований список | numbered list
+clipboard | буфер планшет | clipboard
+clipboard-list | перелік задач | task list
+clipboard-check | перевірено | checked
+kanban | дошка канбан | kanban board
+calendar | календар дата | calendar date
+calendar-days | дні календар | calendar days
+calendar-check | подія виконана | event done
+calendar-clock | розклад термін | schedule deadline
+clock | годинник час | clock time
+alarm-clock | будильник нагадування | alarm reminder
+timer | таймер | timer
+hourglass | пісочний годинник очікування | hourglass waiting
+rotate-ccw-clock | історія | history
+bell | дзвіночок сповіщення | bell notification
+mail | пошта лист | mail letter
+send | надіслати | send
+message-circle | повідомлення чат | message chat
+messages-square | листування розмова | conversation
+phone | телефон дзвінок | phone call
+phone-call | дзвінок | call
+video | відео зустріч | video meeting
+mic | мікрофон голос | microphone voice
+headphones | навушники | headphones
+users | люди команда | people team
+user | людина контакт | person contact
+user-round | профіль | profile
+contact | контакти | contacts
+handshake | угода партнер | deal partner
+building | будівля компанія | building company
+building-complex | офіс організація | office organization
+landmark | банк установа | bank institution
+store | магазин | store shop
+factory | завод виробництво | factory
+house | дім | home house
+briefcase | портфель робота | briefcase work
+wallet | гаманець | wallet
+banknote | гроші купюра готівка | money cash banknote
+coins | монети гроші | coins money
+credit-card | картка оплата | card payment
+receipt | чек рахунок | receipt bill
+piggy-bank | скарбничка заощадження | savings piggy bank
+calculator | калькулятор розрахунок | calculator
+percent | відсоток знижка податок | percent tax
+chart-bar | діаграма звіт | bar chart report
+chart-line | графік зростання | line chart growth
+chart-pie | кругова діаграма частка | pie chart share
+trending-up | ріст | trending up
+trending-down | падіння | trending down
+scale | ваги право закон | scale law
+gavel | суд рішення | court judge
+signature | підпис договір | signature contract
+file-check | перевірений документ | checked file
+file-spreadsheet | таблиця ексель | spreadsheet excel
+file-chart-column | звіт таблиця | report file
+file-image | зображення файл | image file
+audio-lines | аудіо файл | audio file
+file-video-camera | відео файл | video file
+file-archive | архів файл | archive file
+file-code | код файл | code file
+files | файли документи | files
+printer | принтер друк | printer print
+scan | сканер сканувати | scan
+stamp | печатка штамп | stamp seal
+pen | ручка писати | pen write
+pencil | олівець правка | pencil edit
+highlighter | маркер виділити | highlighter
+eraser | гумка стерти | eraser
+type | шрифт текст | type font
+quote | цитата | quote
+languages | мови переклад | languages translate
+key | ключ пароль доступ | key password access
+lock | замок захист | lock secure
+lock-open | відкрито | unlock
+shield | захист безпека | shield security
+shield-check | захищено | protected
+fingerprint-pattern | відбиток особа | fingerprint identity
+eye | око перегляд | eye view
+eye-off | приховано | hidden
+search | пошук | search
+funnel | фільтр | filter
+settings | налаштування | settings
+wrench | ключ ремонт інструмент | wrench tool repair
+hammer | молоток | hammer
+cog | шестерня механізм | cog
+plug | розетка підключення | plug connect
+cpu | процесор | cpu
+laptop | ноутбук | laptop
+monitor | монітор комп'ютер | monitor computer
+smartphone | смартфон | smartphone
+keyboard | клавіатура | keyboard
+mouse | миша | mouse
+server | сервер | server
+database | база даних | database
+hard-drive | диск | disk drive
+usb | флешка | usb flash
+wifi | вайфай мережа | wifi network
+cloud | хмара | cloud
+globe | світ інтернет сайт | globe web site
+code | код програма | code
+terminal | термінал | terminal
+bug | баг помилка | bug
+git-branch | гілка версія | branch
+package | посилка пакет | package parcel
+truck | доставка вантаж | truck delivery
+car | авто машина | car
+bus | автобус | bus
+train-front | потяг | train
+plane | літак переліт | plane flight
+ship | корабель | ship
+bike | велосипед | bike
+map | карта | map
+map-pin | місце адреса | location address
+navigation | навігація | navigation
+compass | компас напрям | compass
+mountain | гори | mountain
+tree-pine | ялинка ліс | tree forest
+trees | дерева парк | trees park
+leaf | листок природа | leaf nature
+flower | квітка | flower
+sprout | паросток росте | sprout grow
+sun | сонце | sun
+moon | місяць ніч | moon night
+cloud-rain | дощ погода | rain weather
+snowflake | сніжинка зима | snowflake winter
+umbrella | парасоля | umbrella
+thermometer | термометр температура | thermometer
+droplet | крапля вода | drop water
+waves-horizontal | хвилі море | waves sea
+coffee | кава перерва | coffee break
+cup-soda | напій | drink
+utensils | їжа обід | food lunch
+pizza | піца | pizza
+apple | яблуко | apple
+cake | торт свято | cake
+wine | вино | wine
+beer | пиво | beer
+shopping-cart | покупки кошик | shopping cart
+shopping-bag | пакет покупки | shopping bag
+gift | подарунок | gift
+party-popper | свято вечірка | party
+shirt | одяг | clothes shirt
+scissors | ножиці | scissors
+paintbrush | пензель | paintbrush
+palette | палітра кольори | palette colors
+brush | щітка | brush
+image | картинка фото | image picture
+camera | камера фото | camera photo
+film | фільм кіно | film movie
+file-music | музика | music
+gamepad-2 | ігри | games
+dice-5 | кубик гра | dice
+puzzle | пазл | puzzle
+graduation-cap | навчання освіта | education study
+school | школа | school
+backpack | рюкзак | backpack
+book-bookmark | підручник | textbook
+newspaper | газета новини | newspaper news
+rss | новини стрічка | feed
+megaphone | оголошення реклама | announcement marketing
+presentation | презентація | presentation
+dumbbell | спорт тренування | sport gym
+activity | активність пульс | activity pulse
+heart-pulse | здоров'я | health
+stethoscope | лікар | doctor
+pill | ліки | medicine pill
+syringe | щеплення | vaccine
+baby | дитина | baby
+dog | собака | dog
+cat | кіт | cat
+paw-print | тварини | pets
+bird | птах | bird
+fish | риба | fish
+footprints | кроки слід | footprints
+face-slightly-smiling | усмішка | smile
+face-slightly-frowning | сум | sad
+face-grinning | сміх | laugh
+thumbs-up | добре лайк | like
+thumbs-down | погано | dislike
+hand | рука стоп | hand stop
+crown | корона головне | crown
+gem | діамант цінне | gem
+key-round | ключик | small key
+anchor | якор | anchor
+infinity | безкінечність | infinity
+recycle | переробка | recycle
+trash | кошик видалити | trash delete
+refresh-cw | оновити | refresh
+repeat | повтор | repeat
+shuffle | перемішати | shuffle
+arrow-right | стрілка далі | arrow next
+arrow-up-right | посилання назовні | external
+circle | коло | circle
+square | квадрат | square
+triangle | трикутник | triangle
+hexagon | шестикутник | hexagon
+box | коробка | box
+layers | шари | layers
+layout-grid | сітка | grid
+layout-dashboard | панель | dashboard
+table | таблиця | table
+columns-3 | колонки | columns
+network | мережа зв'язки | network
+workflow | процес схема | workflow
+route | маршрут | route
+milestone | етап віха | milestone
+signpost | вказівник | signpost
+goal | ціль фініш | goal
+medal | медаль | medal
+badge-check | підтверджено | verified
+ticket | квиток | ticket
+id-card | посвідчення документ особа | id card
+contact-round | візитка | business card
+at-sign | електронна адреса | email address
+qr-code | qr код | qr code
+barcode | штрихкод | barcode
+sticky-note | стікер нотатка | sticky note
+notepad-text | записник | notepad
+scroll-text | сувій інструкція | scroll instructions
+book-open-check | правила вивчено | rules
+square-pen | редагувати | edit

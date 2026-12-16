@@ -1,0 +1,105 @@
+/* Matrix: dark is "Code" (character rain behind panels, dark neumorphism with green light),
+   light is "Construct" (a white room: soft raised panels, code lives only in the terminal). All text is
+   JetBrains Mono. Only layered over the shapes from styles.css: every rule is under [data-style="matrix"]. */
+
+[data-style="matrix"] {
+  --gl: calc(var(--glow) * 12px);
+  --edge: color-mix(in srgb, var(--neon) 16%, transparent);
+  --panel-radius: var(--radius); --panel-shadow: var(--sh-out);
+}
+[data-style="matrix"][data-mode="dark"] { --panel-bg: color-mix(in srgb, var(--base) 90%, transparent); --panel-border: 1px solid var(--edge); }
+[data-style="matrix"][data-mode="dark"] {
+  --sh-out: 9px 9px 20px var(--lo), -7px -7px 18px var(--hi), inset 0 1px 0 var(--edge);
+  --sh-out-sm: 4px 4px 9px var(--lo), -3px -3px 8px var(--hi), inset 0 0 0 1px var(--edge);
+  --sh-in: inset 5px 5px 10px var(--lo), inset -4px -4px 9px var(--hi);
+}
+[data-style="matrix"][data-mode="light"] {
+  --sh-out: 12px 12px 28px var(--lo), -12px -12px 28px var(--hi);
+  --sh-out-sm: 6px 6px 14px var(--lo), -6px -6px 14px var(--hi);
+  --sh-in: inset 4px 4px 9px var(--lo), inset -4px -4px 9px var(--hi);
+  --radius: 26px;
+}
+
+[data-style="matrix"] body { font-size: calc(var(--font-size) * 0.94); }
+[data-style="matrix"][data-mode="light"] body { background: radial-gradient(1000px 600px at 50% 0%, var(--hi), transparent 70%), var(--base); }
+[data-style="matrix"] .shell { position: relative; z-index: 1; }
+
+/* Layout */
+[data-style="matrix"] .topbar h1 { font-weight: 800; letter-spacing: 0.06em; }
+[data-style="matrix"][data-mode="dark"] .topbar h1 { text-shadow: 0 0 var(--gl) var(--neon); }
+[data-style="matrix"] .topbar h1::after { content: "_"; color: var(--accent); }
+[data-style="matrix"][data-fx="on"] .topbar h1::after { animation: mx-blink 1s steps(2) infinite; }
+[data-style="matrix"] .brand span { letter-spacing: 0.08em; }
+[data-style="matrix"][data-mode="dark"] h2::before, [data-style="matrix"][data-mode="dark"] h3::before { content: "> "; color: var(--accent); }
+
+/* Menu */
+[data-style="matrix"] .nav-item { border-radius: 10px; }
+[data-style="matrix"][data-mode="dark"] .nav-item[aria-current="page"] { color: var(--accent); text-shadow: 0 0 calc(var(--gl) * 0.7) var(--neon); box-shadow: var(--sh-in); }
+[data-style="matrix"][data-mode="dark"] .nav-item[aria-current="page"]::after { content: "_"; margin-inline-start: auto; color: var(--accent); }
+[data-style="matrix"][data-mode="dark"][data-fx="on"] .nav-item[aria-current="page"]::after { animation: mx-blink 1s steps(2) infinite; }
+[data-style="matrix"][data-mode="light"] .nav-item { border-radius: 16px; }
+[data-style="matrix"][data-mode="light"] .nav-item[aria-current="page"] { color: var(--ink); box-shadow: var(--sh-out-sm); }
+[data-style="matrix"][data-mode="light"] .nav-item[aria-current="page"] .icon { color: var(--accent); }
+
+/* Card titles as "> TITLE", stats in green light, bars stepped */
+[data-style="matrix"] :is(.metric, .flow-projects, .flow-chanhead) h2 { font-size: 0.8em; letter-spacing: 0.14em; text-transform: uppercase; color: var(--accent-text); }
+[data-style="matrix"][data-mode="light"] :is(.metric, .flow-projects, .flow-chanhead) h2 { color: var(--muted); }
+[data-style="matrix"] .mring-svg .ticks { display: block; stroke: var(--accent); stroke-width: 3; stroke-dasharray: 1 4; opacity: 0.6; }
+[data-style="matrix"] .mring-svg text:not(.rl), [data-style="matrix"] .mlegend b { fill: var(--accent-text); color: var(--accent-text); }
+[data-style="matrix"][data-mode="dark"] .mring-svg .arc { filter: drop-shadow(0 0 calc(var(--glow) * 6px) var(--neon)); }
+[data-style="matrix"] .mtrack { max-width: 20px; }
+[data-style="matrix"] .mbar { border-radius: 0; background: repeating-linear-gradient(0deg, var(--accent) 0 6px, transparent 6px 9px); }
+[data-style="matrix"][data-mode="dark"] .mbar { filter: drop-shadow(0 0 calc(var(--glow) * 5px) var(--neon)); }
+[data-style="matrix"] .search-field { border-radius: 12px; }
+[data-style="matrix"][data-mode="dark"] .search-field { color: var(--accent-text); }
+
+/* Cards and dialogs */
+[data-style="matrix"] .content-card, [data-style="matrix"] .raised { border-radius: var(--radius); box-shadow: var(--sh-out); }
+[data-style="matrix"][data-mode="dark"] .content-card, [data-style="matrix"][data-mode="dark"] .raised { background: color-mix(in srgb, var(--base) 90%, transparent); border: 1px solid var(--edge); }
+
+/* Buttons and fields */
+[data-style="matrix"] .btn { border-radius: 12px; }
+[data-style="matrix"][data-mode="dark"] .btn { color: var(--accent); }
+[data-style="matrix"][data-mode="dark"] .btn.primary { background: var(--accent); color: #001a08; box-shadow: var(--sh-out-sm), 0 0 var(--gl) -2px var(--neon); }
+[data-style="matrix"][data-mode="light"] .btn { border-radius: 18px; }
+[data-style="matrix"][data-mode="light"] .btn.primary { color: #04170a; background: linear-gradient(135deg, #7dffb0, var(--neon)); }
+[data-style="matrix"] .btn.primary:hover { color: inherit; }
+[data-style="matrix"] .input, [data-style="matrix"] .textarea, [data-style="matrix"] .select { border-radius: 12px; }
+[data-style="matrix"][data-mode="light"] .input, [data-style="matrix"][data-mode="light"] .textarea, [data-style="matrix"][data-mode="light"] .select { border-radius: 18px; }
+[data-style="matrix"] .toggle input:checked + .track::after { background: var(--neon); box-shadow: 0 0 var(--gl) var(--neon); }
+[data-style="matrix"] .seg button[aria-pressed="true"] { color: var(--accent); }
+[data-style="matrix"][data-mode="dark"] .seg button[aria-pressed="true"] { text-shadow: 0 0 calc(var(--gl) * 0.5) var(--neon); }
+[data-style="matrix"][data-mode="light"] .seg button[aria-pressed="true"] { color: var(--ink); box-shadow: var(--sh-out-sm), inset 0 -2px 0 var(--accent); }
+
+/* Lists */
+[data-style="matrix"] .flow-channel.active, [data-style="matrix"] .side-item.active { color: var(--accent); }
+[data-style="matrix"][data-mode="dark"] .flow-channel.active, [data-style="matrix"][data-mode="dark"] .side-item.active { box-shadow: var(--sh-in); background: transparent; }
+[data-style="matrix"] .nav-badge.waiting { background: var(--accent2); color: var(--accent2-ink); }
+
+/* Terminal: green phosphor on black; in "Construct" it is set into a white wall */
+[data-style="matrix"] .flow-term { border: 0; border-radius: 14px; box-shadow: inset 6px 6px 14px #000; }
+[data-style="matrix"][data-mode="dark"] .flow-term .xterm-rows { text-shadow: 0 0 calc(var(--glow) * 5px) color-mix(in srgb, var(--neon) 60%, transparent); }
+/* Same glow when the GPU renders the rows: canvas text has no text-shadow, so shadow the canvas itself. */
+[data-style="matrix"][data-mode="dark"] .flow-term .xterm-screen canvas { filter: drop-shadow(0 0 calc(var(--glow) * 3px) color-mix(in srgb, var(--neon) 55%, transparent)); }
+[data-style="matrix"][data-mode="light"] .flow-term { border-radius: 20px; box-shadow: inset 6px 6px 16px #000, 0 0 0 6px var(--base), 8px 8px 20px var(--lo), -8px -8px 20px var(--hi); }
+
+/* Scrollbars */
+[data-style="matrix"] * { scrollbar-width: thin; scrollbar-color: var(--accent) transparent; }
+[data-style="matrix"] ::-webkit-scrollbar { width: 8px; height: 8px; }
+[data-style="matrix"] ::-webkit-scrollbar-thumb { background: var(--accent); border: 0; border-radius: 8px; }
+[data-style="matrix"][data-mode="dark"] ::-webkit-scrollbar-thumb { box-shadow: 0 0 var(--gl) var(--neon); }
+
+/* Character rain (ThemeFx): behind the panels in "Code", barely visible in "Construct" */
+.theme-fx .mx-rain {
+  position: absolute; top: 0; transform: translateY(-100%); writing-mode: vertical-rl; text-orientation: upright; white-space: nowrap;
+  font-family: var(--font-mono); line-height: 1.05; color: var(--neon); text-shadow: 0 0 6px var(--neon); opacity: 0.55;
+  -webkit-mask-image: linear-gradient(180deg, transparent, #000 75%); mask-image: linear-gradient(180deg, transparent, #000 75%);
+  animation: mx-rain linear infinite;
+}
+.theme-fx .mx-rain b { color: #eaffef; font-weight: 400; text-shadow: 0 0 8px #fff, 0 0 16px var(--neon); }
+[data-mode="light"] .theme-fx .mx-rain { opacity: 0.1; color: #0a7a35; text-shadow: none; }
+[data-mode="light"] .theme-fx .mx-rain b { color: #044d20; text-shadow: none; }
+
+/* Transform only: animating top repaints the whole window and stutters in WebKitGTK. */
+@keyframes mx-rain { to { transform: translateY(110vh); } }
+@keyframes mx-blink { 50% { opacity: 0; } }

@@ -1,0 +1,689 @@
+//! Git state of a channel's or project's folder: branch, uncommitted changes and, separately for each remote
+//! repository, what's there. Servers are only queried with `git ls-remote` (nothing is written to the repository),
+//! with a timeout: a self-hosted server may often be offline, and that should be visible rather than hang.
+
+use crate::tr;
+use std::collections::{BTreeSet, HashMap};
+use std::path::Path;
+use std::process::{Command, Stdio};
+use std::time::Duration;
+
+use serde::Serialize;
+
+/// How long to wait for a server response.
+pub const REMOTE_TIMEOUT: Duration = Duration::from_secs(10);
+const LOCAL_TIMEOUT: Duration = Duration::from_secs(5);
+
+#[derive(Debug, Clone, Default, Serialize, PartialEq)]
+#[serde(rename_all = "camelCase")]
+pub struct Local {
+    /// `None`: the folder isn't in git.
+    pub branch: Option<String>,
+    pub head: Option<String>,
+    /// Modified (including staged) and new files.
+    pub changed: u32,
+    pub untracked: u32,
+    pub tags: Vec<String>,
+}
+
+#[derive(Debug, Clone, Serialize, PartialEq)]
+#[serde(
+    rename_all = "camelCase",
+    rename_all_fields = "camelCase",
+    tag = "state"
+)]
+pub enum RemoteState {
+    /// The server responded.
+    Ok {
+        /// The current branch doesn't exist on the server.
+        missing_branch: bool,
+        /// Local commits not on the server (`None`: can't count, the server has a commit missing locally).
+        ahead: Option<u32>,
+        /// The server has commits missing locally (`Some(n)`: how many, if already visible locally; `None`: unknown).
+        behind: Option<u32>,
+        /// The server has newer commits not present locally at all (fetch/pull needed).
+        newer_unknown: bool,
+        /// Local tags not on the server.
+        missing_tags: Vec<String>,
+    },
+    /// The server didn't respond within [`REMOTE_TIMEOUT`] or refused (offline, no access).
+    Unreachable { reason: String },
+}
+
+#[derive(Debug, Clone, Serialize, PartialEq)]
+#[serde(rename_all = "camelCase")]
+pub struct Remote {
+    pub name: String,
+    /// Address without login and password (for display only).
+    pub url: String,
+    #[serde(flatten)]
+    pub state: RemoteState,
+}
+
+/// Run git in the folder with a timeout. No password prompts: if the server needs a password, it's "unavailable".
+fn git(dir: &Path, args: &[&str], timeout: Duration) -> Result<String, String> {
+    let child = Command::new("git")
+        .arg("-C")
+        .arg(dir)
+        // Someone else's repository config must not launch programs during a simple status check.
+        .args(["-c", "core.fsmonitor=false", "-c", "core.quotepath=false"])
+        .args(args)
+        // The background check doesn't take `.git/index.lock`: otherwise a timeout kill would leave the lock behind and
+        // the user's commits would fail. Same as `git --no-optional-locks`.
+        .env("GIT_OPTIONAL_LOCKS", "0")
+        .env("GIT_TERMINAL_PROMPT", "0")
+        .env("GIT_ASKPASS", "")
+        .env("SSH_ASKPASS", "")
+        .env("LC_ALL", "C")
+        .stdin(Stdio::null())
+        .stdout(Stdio::piped())
+        .stderr(Stdio::piped())
+        .spawn()
+        .map_err(|e| format!("git: {e}"))?;
+    let r = super::run::finish(child, timeout).ok_or_else(|| tr!(GitNoResponse).to_string())?;
+    // As bytes, not a string: a file in a legacy encoding (cp1251) isn't UTF-8.
+    let text = |b: &[u8]| String::from_utf8_lossy(b).into_owned();
+    if r.status.success() {
+        Ok(text(&r.stdout))
+    } else {
+        Err(text(&r.stderr)
+            .lines()
+            .find(|l| !l.trim().is_empty())
+            .map(|l| l.trim().to_string())
+            .unwrap_or_else(|| tr!(GitError).to_string()))
+    }
+}
+
+/// Parsing of `git status --porcelain=v2 --branch`.
+pub fn parse_status(s: &str) -> Local {
+    let mut l = Local::default();
+    for line in s.lines() {
+        if let Some(b) = line.strip_prefix("# branch.head ") {
+            l.branch = Some(b.to_string());
+        } else if let Some(o) = line.strip_prefix("# branch.oid ") {
+            l.head = (o != "(initial)").then(|| o.to_string());
+        } else if line.starts_with("1 ") || line.starts_with("2 ") || line.starts_with("u ") {
+            l.changed += 1;
+        } else if line.starts_with("? ") {
+            l.untracked += 1;
+        }
+    }
+    l
+}
+
+/// Local state (no network). `None`: the folder isn't in git or git isn't installed.
+pub fn local(dir: &Path) -> Option<Local> {
+    let s = git(
+        dir,
+        &[
+            "status",
+            "--porcelain=v2",
+            "--branch",
+            "--untracked-files=normal",
+        ],
+        LOCAL_TIMEOUT,
+    )
+    .ok()?;
+    let mut l = parse_status(&s);
+    l.branch.as_ref()?;
+    l.tags = git(dir, &["tag", "--list"], LOCAL_TIMEOUT)
+        .map(|t| t.lines().map(str::to_string).collect())
+        .unwrap_or_default();
+    Some(l)
+}
+
+/// Address without credentials: `https://user:pass@host/x` → `https://host/x`.
+pub fn clean_url(url: &str) -> String {
+    match (url.find("://"), url.find('@')) {
+        (Some(p), Some(a)) if url.starts_with("http") && a > p => {
+            format!("{}{}", &url[..p + 3], &url[a + 1..])
+        }
+        _ => url.to_string(),
+    }
+}
+
+/// The folder's remote repositories: name → address.
+pub fn remotes(dir: &Path) -> Vec<(String, String)> {
+    let Ok(s) = git(dir, &["remote", "-v"], LOCAL_TIMEOUT) else {
+        return vec![];
+    };
+    let mut seen = BTreeSet::new();
+    s.lines()
+        .filter(|l| l.ends_with("(push)"))
+        .filter_map(|l| {
+            let mut it = l.split_whitespace();
+            Some((it.next()?.to_string(), clean_url(it.next()?)))
+        })
+        .filter(|(n, _)| seen.insert(n.clone()))
+        .collect()
+}
+
+/// Parsing of `git ls-remote --heads --tags`: branches and tags with their commits.
+pub fn parse_ls_remote(s: &str) -> (HashMap<String, String>, BTreeSet<String>) {
+    let mut heads = HashMap::new();
+    let mut tags = BTreeSet::new();
+    for line in s.lines() {
+        let Some((sha, r)) = line.split_once('\t') else {
+            continue;
+        };
+        if let Some(b) = r.strip_prefix("refs/heads/") {
+            heads.insert(b.to_string(), sha.to_string());
+        } else if let Some(t) = r.strip_prefix("refs/tags/") {
+            tags.insert(t.trim_end_matches("^{}").to_string());
+        }
+    }
+    (heads, tags)
+}
+
+/// How many commits were made on the current branch since `since_ms` (for the agent work report line).
+pub fn commits_since(dir: &Path, since_ms: i64) -> Option<u32> {
+    let since = format!("@{}", since_ms / 1000);
+    let out = git(
+        dir,
+        &["rev-list", "--count", &format!("--since={since}"), "HEAD"],
+        LOCAL_TIMEOUT,
+    )
+    .ok()?;
+    out.trim().parse().ok()
+}
+
+fn count(dir: &Path, range: &str) -> Option<u32> {
+    git(dir, &["rev-list", "--count", range], LOCAL_TIMEOUT)
+        .ok()?
+        .trim()
+        .parse()
+        .ok()
+}
+
+/// State of one remote repository relative to the local branch.
+pub fn remote_state(dir: &Path, name: &str, local: &Local) -> RemoteState {
+    let out = match git(
+        dir,
+        &["ls-remote", "--heads", "--tags", name],
+        REMOTE_TIMEOUT,
+    ) {
+        Ok(o) => o,
+        Err(reason) => return RemoteState::Unreachable { reason },
+    };
+    let (heads, tags) = parse_ls_remote(&out);
+    let missing_tags = local
+        .tags
+        .iter()
+        .filter(|t| !tags.contains(*t))
+        .cloned()
+        .collect();
+    let branch = local.branch.as_deref().unwrap_or("");
+    let Some(remote_sha) = heads.get(branch) else {
+        let ahead = local.head.as_ref().and_then(|_| count(dir, "HEAD"));
+        return RemoteState::Ok {
+            missing_branch: true,
+            ahead,
+            behind: Some(0),
+            newer_unknown: false,
+            missing_tags,
+        };
+    };
+    if local.head.as_deref() == Some(remote_sha.as_str()) {
+        return RemoteState::Ok {
+            missing_branch: false,
+            ahead: Some(0),
+            behind: Some(0),
+            newer_unknown: false,
+            missing_tags,
+        };
+    }
+    let known = git(
+        dir,
+        &["cat-file", "-e", &format!("{remote_sha}^{{commit}}")],
+        LOCAL_TIMEOUT,
+    )
+    .is_ok();
+    if !known {
+        return RemoteState::Ok {
+            missing_branch: false,
+            ahead: None,
+            behind: None,
+            newer_unknown: true,
+            missing_tags,
+        };
+    }
+    RemoteState::Ok {
+        missing_branch: false,
+        ahead: count(dir, &format!("{remote_sha}..HEAD")),
+        behind: count(dir, &format!("HEAD..{remote_sha}")),
+        newer_unknown: false,
+        missing_tags,
+    }
+}
+
+/// Folder state for the UI: local and (if requested) each server's.
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct GitState {
+    pub dir: String,
+    /// `None`: not git.
+    pub local: Option<Local>,
+    /// `None`: servers weren't checked in this request.
+    pub remotes: Option<Vec<Remote>>,
+}
+
+pub fn state(dir: &Path, with_remotes: bool) -> GitState {
+    let local = local(dir);
+    let remotes = match (&local, with_remotes) {
+        (Some(l), true) => Some(remote_states(dir, l)),
+        _ => None,
+    };
+    GitState {
+        dir: dir.to_string_lossy().into_owned(),
+        local,
+        remotes,
+    }
+}
+
+/// Change review: what changed in the folder relative to the commit the agent session started from.
+#[derive(Debug, Clone, Serialize, PartialEq)]
+#[serde(rename_all = "camelCase")]
+pub struct DiffFile {
+    pub path: String,
+    /// `None`: binary file.
+    pub added: Option<u32>,
+    pub removed: Option<u32>,
+    pub untracked: bool,
+}
+
+#[derive(Debug, Clone, Serialize, PartialEq)]
+#[serde(rename_all = "camelCase")]
+pub struct Diff {
+    /// Base commit (`None`: the session didn't start in git or started before the first commit; uncommitted only).
+    pub base: Option<String>,
+    pub commits: u32,
+    pub files: Vec<DiffFile>,
+    /// Unified diff (truncated to [`DIFF_LIMIT`]).
+    pub patch: String,
+    pub truncated: bool,
+}
+
+pub const DIFF_LIMIT: usize = 2 * 1024 * 1024;
+
+/// The folder's current commit: the reference point for session changes.
+pub fn head(dir: &Path) -> Option<String> {
+    git(dir, &["rev-parse", "--verify", "-q", "HEAD"], LOCAL_TIMEOUT)
+        .ok()
+        .map(|s| s.trim().to_string())
+        .filter(|s| !s.is_empty())
+}
+
+/// Folder changes since `base` (both committed by the agent and not) plus new files git doesn't track yet.
+pub fn diff(dir: &Path, base: Option<&str>) -> Option<Diff> {
+    local(dir)?;
+    let base = base
+        .filter(|b| {
+            git(
+                dir,
+                &["cat-file", "-e", &format!("{b}^{{commit}}")],
+                LOCAL_TIMEOUT,
+            )
+            .is_ok()
+        })
+        .map(str::to_string);
+    let from = base.clone().or_else(|| head(dir));
+    let commits = match (&base, head(dir)) {
+        (Some(b), Some(_)) => count(dir, &format!("{b}..HEAD")).unwrap_or(0),
+        _ => 0,
+    };
+    let range: Vec<&str> = from.as_deref().into_iter().collect();
+    // Plumbing `diff-index` (from a commit to the working tree) and `diff-files` (no commits yet) rather than `git
+    // diff`: the latter updates the index and takes `.git/index.lock` even with `GIT_OPTIONAL_LOCKS=0`.
+    let cmd = if from.is_some() {
+        "diff-index"
+    } else {
+        "diff-files"
+    };
+    let mut num = vec![cmd, "--numstat", "-M", "--no-color"];
+    num.extend(&range);
+    let mut files: Vec<DiffFile> = git(dir, &num, LOCAL_TIMEOUT)
+        .unwrap_or_default()
+        .lines()
+        .filter_map(|l| {
+            let mut it = l.splitn(3, '\t');
+            let (a, r, p) = (it.next()?, it.next()?, it.next()?);
+            Some(DiffFile {
+                path: p.to_string(),
+                added: a.parse().ok(),
+                removed: r.parse().ok(),
+                untracked: false,
+            })
+        })
+        .collect();
+    let untracked: Vec<String> = git(
+        dir,
+        &["ls-files", "--others", "--exclude-standard"],
+        LOCAL_TIMEOUT,
+    )
+    .unwrap_or_default()
+    .lines()
+    .map(str::to_string)
+    .collect();
+    files.extend(untracked.iter().map(|p| DiffFile {
+        path: p.clone(),
+        added: None,
+        removed: None,
+        untracked: true,
+    }));
+    let mut args = vec![cmd, "-p", "-M", "--no-color", "--no-ext-diff"];
+    args.extend(&range);
+    let mut patch = git(dir, &args, Duration::from_secs(10)).unwrap_or_default();
+    let truncated = patch.len() > DIFF_LIMIT;
+    if truncated {
+        let mut cut = DIFF_LIMIT;
+        while !patch.is_char_boundary(cut) {
+            cut -= 1;
+        }
+        patch.truncate(cut);
+    }
+    Some(Diff {
+        base,
+        commits,
+        files,
+        patch,
+        truncated,
+    })
+}
+
+/// All remote repositories in parallel (an unavailable server doesn't delay the others).
+pub fn remote_states(dir: &Path, local: &Local) -> Vec<Remote> {
+    let list = remotes(dir);
+    std::thread::scope(|sc| {
+        let jobs: Vec<_> = list
+            .iter()
+            .map(|(name, url)| (name, url, sc.spawn(move || remote_state(dir, name, local))))
+            .collect();
+        jobs.into_iter()
+            .map(|(name, url, j)| Remote {
+                name: name.clone(),
+                url: url.clone(),
+                state: j.join().unwrap_or(RemoteState::Unreachable {
+                    reason: tr!(GitCheckFailed).to_string(),
+                }),
+            })
+            .collect()
+    })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn run(dir: &Path, args: &[&str]) {
+        let ok = Command::new("git")
+            .arg("-C")
+            .arg(dir)
+            .args(args)
+            .env("GIT_AUTHOR_NAME", "t")
+            .env("GIT_AUTHOR_EMAIL", "t@example.invalid")
+            .env("GIT_COMMITTER_NAME", "t")
+            .env("GIT_COMMITTER_EMAIL", "t@example.invalid")
+            .stdout(Stdio::null())
+            .stderr(Stdio::null())
+            .status()
+            .unwrap()
+            .success();
+        assert!(ok, "git {args:?}");
+    }
+
+    fn commit(dir: &Path, file: &str) {
+        std::fs::write(dir.join(file), file).unwrap();
+        run(dir, &["add", file]);
+        run(dir, &["commit", "-q", "-m", file]);
+    }
+
+    fn git_available() -> bool {
+        Command::new("git")
+            .arg("--version")
+            .stdout(Stdio::null())
+            .status()
+            .is_ok_and(|s| s.success())
+    }
+
+    // A background `git status` refreshes the index under `.git/index.lock`; killed by the timeout, it would leave the
+    // lock behind and the user's commits would fail with "Another git process…".
+    #[test]
+    fn background_checks_never_write_the_index() {
+        if !git_available() {
+            return;
+        }
+        let d = tempfile::tempdir().unwrap();
+        let dir = d.path();
+        run(dir, &["init", "-q", "-b", "main"]);
+        commit(dir, "a.txt");
+        // Same content, different mtime: a plain git status would refresh index entries and rewrite it.
+        let f = std::fs::File::options()
+            .write(true)
+            .open(dir.join("a.txt"))
+            .unwrap();
+        f.set_modified(std::time::SystemTime::now() + Duration::from_secs(120))
+            .unwrap();
+        drop(f);
+        let index = dir.join(".git").join("index");
+        let before = std::fs::read(&index).unwrap();
+        let head = head(dir);
+        assert!(local(dir).is_some());
+        let _ = diff(dir, head.as_deref());
+        assert_eq!(
+            std::fs::read(&index).unwrap(),
+            before,
+            "background check doesn't touch the index"
+        );
+        assert!(!dir.join(".git").join("index.lock").exists());
+    }
+
+    #[test]
+    fn status_parsing_counts_changes_and_reads_branch() {
+        let s = "# branch.oid 1234abcd\n# branch.head main\n# branch.upstream origin/main\n1 .M N... 100644 100644 100644 a b src/a.rs\n2 R. N... 100644 100644 100644 a b R100 new\told\nu UU N... 1 2 3 4 a b c x\n? notes.md\n? tmp/\n";
+        let l = parse_status(s);
+        assert_eq!(
+            (
+                l.branch.as_deref(),
+                l.head.as_deref(),
+                l.changed,
+                l.untracked
+            ),
+            (Some("main"), Some("1234abcd"), 3, 2)
+        );
+        assert_eq!(
+            parse_status("# branch.oid (initial)\n# branch.head main\n").head,
+            None
+        );
+    }
+
+    #[test]
+    fn ls_remote_parsing_and_url_cleaning() {
+        let (h, t) = parse_ls_remote(
+            "aaa\trefs/heads/main\nbbb\trefs/heads/wip\nccc\trefs/tags/v0.1.0\nddd\trefs/tags/v0.1.0^{}\nwarning: x\n",
+        );
+        assert_eq!(h.get("main").map(String::as_str), Some("aaa"));
+        assert_eq!(t.into_iter().collect::<Vec<_>>(), vec!["v0.1.0"]);
+        assert_eq!(
+            clean_url("https://user:tok@github.com/a/b.git"),
+            "https://github.com/a/b.git"
+        );
+        assert_eq!(
+            clean_url("ssh://git@git.example.test/q/w.git"),
+            "ssh://git@git.example.test/q/w.git"
+        );
+    }
+
+    #[test]
+    fn each_remote_is_judged_separately() {
+        if !git_available() {
+            return;
+        }
+        let d = tempfile::tempdir().unwrap();
+        let (gh, fj, work) = (
+            d.path().join("gh.git"),
+            d.path().join("fj.git"),
+            d.path().join("work"),
+        );
+        for bare in [&gh, &fj] {
+            run(
+                d.path(),
+                &["init", "-q", "--bare", "-b", "main", bare.to_str().unwrap()],
+            );
+        }
+        run(
+            d.path(),
+            &["init", "-q", "-b", "main", work.to_str().unwrap()],
+        );
+        run(&work, &["remote", "add", "origin", gh.to_str().unwrap()]);
+        run(&work, &["remote", "add", "forgejo", fj.to_str().unwrap()]);
+        run(&work, &["remote", "add", "dead", "/nonexistent/repo.git"]);
+        commit(&work, "a");
+        run(&work, &["tag", "v0.1.0"]);
+        run(&work, &["push", "-q", "origin", "main", "v0.1.0"]);
+        run(&work, &["push", "-q", "forgejo", "main"]);
+        commit(&work, "b");
+        commit(&work, "c");
+        run(&work, &["push", "-q", "origin", "main"]);
+        std::fs::write(work.join("a"), "змінено").unwrap();
+        std::fs::write(work.join("new.md"), "").unwrap();
+
+        let l = local(&work).unwrap();
+        assert_eq!(
+            (l.branch.as_deref(), l.changed, l.untracked),
+            (Some("main"), 1, 1)
+        );
+        let r = remote_states(&work, &l);
+        let by = |n: &str| r.iter().find(|x| x.name == n).unwrap().state.clone();
+        assert_eq!(
+            by("origin"),
+            RemoteState::Ok {
+                missing_branch: false,
+                ahead: Some(0),
+                behind: Some(0),
+                newer_unknown: false,
+                missing_tags: vec![]
+            }
+        );
+        assert_eq!(
+            by("forgejo"),
+            RemoteState::Ok {
+                missing_branch: false,
+                ahead: Some(2),
+                behind: Some(0),
+                newer_unknown: false,
+                missing_tags: vec!["v0.1.0".into()]
+            }
+        );
+        assert!(matches!(by("dead"), RemoteState::Unreachable { .. }));
+
+        // Someone else pushed to GitHub: that commit isn't present locally yet.
+        let other = d.path().join("other");
+        run(
+            d.path(),
+            &["clone", "-q", gh.to_str().unwrap(), other.to_str().unwrap()],
+        );
+        commit(&other, "d");
+        run(&other, &["push", "-q", "origin", "main"]);
+        let r = remote_states(&work, &l);
+        assert!(matches!(
+            r.iter().find(|x| x.name == "origin").unwrap().state,
+            RemoteState::Ok {
+                newer_unknown: true,
+                ahead: None,
+                ..
+            }
+        ));
+
+        // A new branch that isn't on the servers yet.
+        run(&work, &["checkout", "-q", "-b", "wip"]);
+        let l = local(&work).unwrap();
+        assert!(matches!(
+            remote_state(&work, "forgejo", &l),
+            RemoteState::Ok {
+                missing_branch: true,
+                ahead: Some(3),
+                ..
+            }
+        ));
+    }
+
+    #[test]
+    fn remote_state_is_sent_to_ui_in_camel_case() {
+        let r = Remote {
+            name: "forgejo".into(),
+            url: "u".into(),
+            state: RemoteState::Ok {
+                missing_branch: false,
+                ahead: Some(2),
+                behind: Some(0),
+                newer_unknown: false,
+                missing_tags: vec!["v1".into()],
+            },
+        };
+        let v = serde_json::to_value(&r).unwrap();
+        assert_eq!(
+            v,
+            serde_json::json!({"name":"forgejo","url":"u","state":"ok","missingBranch":false,"ahead":2,"behind":0,"newerUnknown":false,"missingTags":["v1"]})
+        );
+        let v = serde_json::to_value(RemoteState::Unreachable { reason: "x".into() }).unwrap();
+        assert_eq!(v, serde_json::json!({"state":"unreachable","reason":"x"}));
+    }
+
+    #[test]
+    fn session_diff_covers_agent_commits_uncommitted_and_new_files() {
+        if !git_available() {
+            return;
+        }
+        let d = tempfile::tempdir().unwrap();
+        let w = d.path();
+        run(w, &["init", "-q", "-b", "main"]);
+        commit(w, "a");
+        let base = head(w).unwrap();
+        // The agent committed one file, changed a second and created a third.
+        commit(w, "b");
+        std::fs::write(w.join("a"), "a\nнове\n").unwrap();
+        std::fs::write(w.join("нотатка.md"), "x").unwrap();
+        let df = diff(w, Some(&base)).unwrap();
+        assert_eq!(df.commits, 1);
+        let paths: Vec<&str> = df.files.iter().map(|f| f.path.as_str()).collect();
+        assert!(
+            paths.contains(&"a") && paths.contains(&"b") && paths.contains(&"нотатка.md"),
+            "{paths:?}"
+        );
+        assert!(
+            df.files
+                .iter()
+                .find(|f| f.path == "нотатка.md")
+                .unwrap()
+                .untracked
+        );
+        assert!(df.patch.contains("+нове"));
+        // Without a base: uncommitted changes only.
+        let df = diff(w, None).unwrap();
+        assert!(!df.files.iter().any(|f| f.path == "b"));
+        assert!(diff(&w.join("немає"), None).is_none());
+    }
+
+    #[test]
+    fn a_diff_with_text_in_an_old_encoding_still_shows() {
+        if !git_available() {
+            return;
+        }
+        let d = tempfile::tempdir().unwrap();
+        let w = d.path();
+        run(w, &["init", "-q", "-b", "main"]);
+        commit(w, "a");
+        // A file in cp1251 ("Привіт") is not UTF-8; it must not make the whole change review empty.
+        std::fs::write(w.join("a"), [0xCF, 0xF0, 0xE8, 0xE2, 0xB3, 0xF2, b'\n']).unwrap();
+        let df = diff(w, None).unwrap();
+        assert!(df.files.iter().any(|f| f.path == "a"));
+        assert!(df.patch.contains("+++ b/a"), "changes shown");
+    }
+
+    #[test]
+    fn folder_outside_git_has_no_state() {
+        let d = tempfile::tempdir().unwrap();
+        assert_eq!(local(d.path()), None);
+        assert!(remotes(d.path()).is_empty());
+    }
+}

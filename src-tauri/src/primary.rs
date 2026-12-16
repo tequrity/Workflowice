@@ -1,0 +1,46 @@
+//! Linux primary selection: text selected in the Flow terminal can be pasted with the middle mouse button, here and in
+//! other applications. The webview can't do this itself, since JavaScript only writes to the regular clipboard. Windows
+//! and macOS have no such buffer, so this does nothing there.
+
+/// One clipboard object for the whole app run: on Linux the selection lives only as long as its owner, so a temporary
+/// object would drop it right after writing.
+#[cfg(target_os = "linux")]
+static CLIPBOARD: std::sync::Mutex<Option<arboard::Clipboard>> = std::sync::Mutex::new(None);
+
+#[cfg(target_os = "linux")]
+pub fn set(text: &str) -> Result<(), String> {
+    use arboard::{LinuxClipboardKind, SetExtLinux};
+    let mut g = CLIPBOARD.lock().map_err(|e| e.to_string())?;
+    if g.is_none() {
+        *g = Some(arboard::Clipboard::new().map_err(|e| e.to_string())?);
+    }
+    let c = g.as_mut().ok_or("clipboard is unavailable")?;
+    c.set()
+        .clipboard(LinuxClipboardKind::Primary)
+        .text(text.to_string())
+        .map_err(|e| e.to_string())
+}
+
+#[cfg(not(target_os = "linux"))]
+pub fn set(_text: &str) -> Result<(), String> {
+    Ok(())
+}
+
+#[cfg(all(test, target_os = "linux"))]
+mod tests {
+    /// Manual check on a live session (replaces the user's selection): `cargo test primary -- --ignored`.
+    #[test]
+    #[ignore]
+    fn selection_reaches_the_middle_button() {
+        use arboard::{GetExtLinux, LinuxClipboardKind};
+        super::set("перевірка Workflowice").unwrap();
+        std::thread::sleep(std::time::Duration::from_millis(300));
+        let got = arboard::Clipboard::new()
+            .unwrap()
+            .get()
+            .clipboard(LinuxClipboardKind::Primary)
+            .text()
+            .unwrap();
+        assert_eq!(got, "перевірка Workflowice");
+    }
+}

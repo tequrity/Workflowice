@@ -1,0 +1,6 @@
+/* Shared by the background effects of themed styles: the ThemeFx layer sits under all content, does not
+   intercept clicks, strength is --fx. The effects themselves live in each theme's file. */
+.theme-fx { position: fixed; inset: 0; z-index: 0; pointer-events: none; overflow: hidden; opacity: var(--fx); }
+
+/* Window unfocused or minimized: animations pause so the laptop does not heat up */
+:root[data-active="0"] *, :root[data-active="0"] *::before, :root[data-active="0"] *::after { animation-play-state: paused !important; }

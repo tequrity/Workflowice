@@ -1,0 +1,118 @@
+{
+  "$schema": "https://schema.tauri.app/config/2",
+  "productName": "Workflowice",
+  "mainBinaryName": "Workflowice",
+  "identifier": "org.workflowice.Workflowice",
+  "build": {
+    "beforeDevCommand": "npm run dev",
+    "devUrl": "http://127.0.0.1:1420",
+    "beforeBuildCommand": "npm run build",
+    "frontendDist": "../dist"
+  },
+  "app": {
+    "windows": [
+      {
+        "title": "Workflowice",
+        "width": 1280,
+        "height": 800,
+        "minWidth": 900,
+        "minHeight": 600,
+        "label": "main",
+        "visible": false,
+        "dragDropEnabled": false
+      }
+    ],
+    "security": {
+      "csp": "default-src 'self' ipc: http://ipc.localhost; img-src 'self' asset: data: blob: wffile: http://wffile.localhost; media-src 'self' data: blob: wffile: http://wffile.localhost; style-src 'self' 'unsafe-inline'; font-src 'self' data:; connect-src 'self' ipc: http://ipc.localhost"
+    }
+  },
+  "bundle": {
+    "active": true,
+    "targets": [
+      "deb",
+      "rpm",
+      "appimage",
+      "msi"
+    ],
+    "category": "Productivity",
+    "shortDescription": "Your workday in one window: AI agents, chat, report, planner and notes",
+    "license": "AGPL-3.0-only",
+    "resources": {
+      "../LICENSE": "LICENSE.txt",
+      "../THIRD-PARTY-NOTICES.txt": "THIRD-PARTY-NOTICES.txt"
+    },
+    "icon": [
+      "icons/32x32.png",
+      "icons/128x128.png",
+      "icons/128x128@2x.png",
+      "icons/icon.png",
+      "icons/icon.ico"
+    ],
+    "linux": {
+      "deb": {
+        "section": "utils",
+        "depends": [
+          "libayatana-appindicator3-1"
+        ],
+        "conflicts": [
+          "time-tracker"
+        ],
+        "replaces": [
+          "time-tracker"
+        ],
+        "provides": [
+          "time-tracker"
+        ],
+        "preInstallScript": "packaging/deb/preinst",
+        "desktopTemplate": "packaging/linux/Workflowice.desktop",
+        "files": {
+          "/usr/share/doc/workflowice/copyright": "packaging/deb/copyright",
+          "/usr/share/icons/hicolor/32x32/apps/Workflowice-0.58.1.png": "icons/32x32.png",
+          "/usr/share/icons/hicolor/128x128/apps/Workflowice-0.58.1.png": "icons/128x128.png",
+          "/usr/share/icons/hicolor/256x256/apps/Workflowice-0.58.1.png": "icons/128x128@2x.png",
+          "/usr/share/icons/hicolor/512x512/apps/Workflowice-0.58.1.png": "icons/icon.png"
+        }
+      },
+      "rpm": {
+        "preInstallScript": "packaging/rpm/pre",
+        "depends": [
+          "libayatana-appindicator-gtk3"
+        ],
+        "obsoletes": [
+          "time-tracker"
+        ],
+        "desktopTemplate": "packaging/linux/Workflowice.desktop",
+        "files": {
+          "/usr/share/icons/hicolor/32x32/apps/Workflowice-0.58.1.png": "icons/32x32.png",
+          "/usr/share/icons/hicolor/128x128/apps/Workflowice-0.58.1.png": "icons/128x128.png",
+          "/usr/share/icons/hicolor/256x256/apps/Workflowice-0.58.1.png": "icons/128x128@2x.png",
+          "/usr/share/icons/hicolor/512x512/apps/Workflowice-0.58.1.png": "icons/icon.png"
+        }
+      },
+      "appimage": {
+        "files": {
+          "/usr/share/icons/hicolor/32x32/apps/Workflowice-0.58.1.png": "icons/32x32.png",
+          "/usr/share/icons/hicolor/128x128/apps/Workflowice-0.58.1.png": "icons/128x128.png",
+          "/usr/share/icons/hicolor/256x256/apps/Workflowice-0.58.1.png": "icons/128x128@2x.png",
+          "/usr/share/icons/hicolor/512x512/apps/Workflowice-0.58.1.png": "icons/icon.png"
+        }
+      }
+    },
+    "windows": {
+      "webviewInstallMode": {
+        "type": "downloadBootstrapper",
+        "silent": true
+      },
+      "wix": {
+        "upgradeCode": "B45C6C3D-4A21-55B2-9A02-3AF99BAD886B"
+      },
+      "allowDowngrades": false
+    }
+  },
+  "plugins": {
+    "updater": {
+      "pubkey": "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IENCRTdCRDgwREE1MTM0RjIKUldUeU5GSGFnTDNueTZEdnErNEJoeUhRUG9hMXh4dlFaL1p6OGEvRURjR0VOcmVmajM2U2dWQ2wK",
+      "requireSignedVersion": true
+    }
+  }
+}

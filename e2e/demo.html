@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="uk">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Workflowice — demo with made-up data</title>
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module">
+      // ?frame=390x844: the demo in a frame of exactly this size. Desktop Chrome does not make a window narrower than
+      // 500 px, so this is how e2e/layout-check.sh gets a real phone width. The check result is copied out of the frame.
+      const q = new URLSearchParams(location.search);
+      const [width, height] = (q.get("frame") ?? "").split("x");
+      if (height) {
+        q.delete("frame");
+        const frame = Object.assign(document.createElement("iframe"), { width, height, src: `?${q}` });
+        frame.style.border = "0";
+        document.body.replaceChildren(frame);
+        setInterval(() => {
+          const result = frame.contentDocument?.body?.dataset.layout;
+          if (result) document.body.dataset.layout = result;
+        }, 100);
+      } else await import("./demo.ts");
+    </script>
+  </body>
+</html>

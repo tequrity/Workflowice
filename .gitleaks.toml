@@ -1,0 +1,12 @@
+# Secret scanning: the default gitleaks rules.
+title = "Workflowice"
+
+[extend]
+useDefault = true
+
+[allowlist]
+paths = ['''package-lock\.json''', '''src-tauri/Cargo\.lock''', '''src-tauri/icons/''', '''(^|/)node_modules/''', '''src-tauri/target/''', '''(^|/)dist/''', '''(^|/)builds/''']
+# The desktop updater's public verification key is public by design and embedded in src-tauri/tauri.conf.json.
+# gitleaks decodes base64 and mistakes the minisign key ID for an "API key"; the exception covers only this ID
+# (a new key needs a new line here).
+regexes = ['''^CBE7BD80DA5134F2$''']

@@ -1,0 +1,197 @@
+# Flow
+
+## Apa halaman ini
+
+Di sinilah agen AI bekerja: Claude Code, OpenCode, Gemini CLI, Codex, atau perintah apa pun buatan Anda. Setiap **kanal** adalah agen di terminal sungguhan, yang berjalan di satu folder proyek. Di sebelah kiri ada kartu “Kanal”, di tengah terminal kanal yang dipilih dengan nama dan foldernya di atas. Di sebelah kanan ada metrik agen (“Token”, “Minggu”, “Kontrol”) dan di bawahnya folder “Proyek” Anda dengan guliran sendiri.
+
+## Yang dapat Anda lakukan di sini
+
+- memulai agen di folder proyek dengan ▶ dan menghentikannya dengan ■;
+- menjalankan beberapa kanal sekaligus dan berpindah dengan <kbd>Ctrl+1</kbd>…<kbd>Ctrl+9</kbd>;
+- menutup kanal dengan tanda silangnya, klik tengah, atau menu klik kanan; mengganti nama kanal;
+- membuka terminal biasa (ikon terminal di kartu “Kanal”, atau klik tengah area kosong di daftar kanal);
+- melihat di sebelah kanan berapa token yang dipakai agen hari ini, dalam 7 atau 30 hari, berapa banyak inputnya berasal dari cache (cincin), dan bagaimana pekerjaan berjalan dari hari ke hari;
+- melihat di mana agen menulis sesuatu saat Anda berada di tempat lain (titik biru) dan di mana agen **menunggu Anda** (titik kuning + notifikasi);
+- melihat status git setiap proyek: file yang belum di-commit dan, terpisah untuk setiap server (GitHub, Forgejo…), apakah semuanya sudah di-push;
+- membuat folder dan catatan `.md` di folder proyek, mengganti namanya, atau memindahkannya ke sampah;
+- membuka file `.md` (rencana, `README.md`, `PLAN.md`) di editor langsung di sini.
+
+## Cara mulai bekerja pada proyek
+
+1. Di sebelah kanan, tekan <kbd>Pilih folder proyek</kbd> dan pilih folder berisi proyek Anda (sekali saja; ubah di Pengaturan → Flow).
+2. Tekan ▶ <kbd>Mulai</kbd> di samping proyek. Kanal dengan nama folder itu muncul dan agen mulai berjalan di dalamnya.
+3. Bicaralah dengan agen di terminal seperti biasa. Jika Anda sudah pernah berbicara dengan Claude di folder ini, percakapan akan berlanjut.
+4. Untuk menghentikan agen, tekan ■ <kbd>Hentikan</kbd> di samping proyek atau di bagian atas kanal. Semua yang dijalankan agen (server pengembangan, perintah latar belakang) ikut berhenti — di Linux maupun di Windows. Layar tetap ada sampai Anda memulai kanal lagi.
+
+## Cara menutup kanal
+
+1. Arahkan kursor ke kanal di daftar sebelah kiri — tanda silang muncul menggantikan nomornya.
+2. Klik tanda silang. Atau klik tengah kanal, atau klik kanan → <kbd>Tutup</kbd>.
+3. Jika ada yang berjalan di kanal, aplikasi bertanya dulu — tekan <kbd>Hentikan dan tutup</kbd>. Agen atau terminal berhenti dan kanal hilang dari daftar.
+
+Percakapan agen tidak hilang: ▶ di samping proyek di sebelah kanan membuka kanal baru dan Claude melanjutkan percakapan yang sama.
+
+Klik kanan pada kanal juga memungkinkan Anda <kbd>Ganti nama</kbd>, <kbd>Hentikan</kbd>, atau <kbd>Mulai</kbd>, dan membuka <kbd>Pengaturan kanal</kbd>.
+
+![Menu kanal](../../img/flow-channel-menu.png)
+
+## Cara membuka terminal biasa
+
+1. Di kartu “Kanal”, tekan ikon terminal di samping <kbd>+</kbd>. Atau klik tengah area kosong di daftar kanal.
+2. “Terminal 1” (lalu 2, 3…) muncul di daftar, sudah terbuka di folder beranda Anda.
+3. Ini adalah shell biasa Anda dengan pengaturan Anda: zsh membaca `~/.zshrc`, bash membaca filenya sendiri, sama seperti terminal sistem.
+4. Ganti namanya dengan klik kanan → <kbd>Ganti nama</kbd>. Tutup seperti kanal lainnya (tanda silang, klik tengah, menu).
+
+Terminal berjalan di tmux seperti agen: menutup aplikasi tidak menghentikannya. Waktu di terminal tidak dihitung sebagai kerja agen.
+
+![Terminal di Flow](../../img/flow-terminal.png)
+
+## Cara membuat kanal sendiri
+
+1. Di kartu “Kanal”, tekan <kbd>+</kbd> (<kbd>Kanal baru</kbd>).
+2. Masukkan nama, tekan <kbd>Pilih folder</kbd>, dan pilih agen.
+3. Untuk <kbd>Perintah kustom</kbd>, ketik perintah (misalnya `npm run dev`) atau biarkan kosong untuk terminal biasa.
+4. Tekan <kbd>Simpan</kbd>, lalu <kbd>Mulai</kbd>.
+
+Ubah kanal dengan ⚙ di bagian atasnya atau dengan mengklik dua kali di daftar. Seret kanal untuk mengubah urutannya: garis biru menunjukkan tempat kanal akan diletakkan.
+
+## Cara bekerja dengan file proyek
+
+1. Klik folder di sebelah kanan untuk membentangkannya.
+2. Klik kanan atau <kbd>⋯</kbd>: <kbd>Folder baru</kbd>, <kbd>Catatan .md baru</kbd>, <kbd>Ganti nama</kbd>, <kbd>Pindahkan ke sampah</kbd>.
+3. Klik file `.md` untuk membukanya di tengah; file tersimpan sendiri. Kembali dengan <kbd>Kembali ke terminal</kbd>.
+
+## Cara melihat apa yang sudah di-push
+
+Tanda git ada di bawah nama kanal dan di judul terminal. Arahkan kursor untuk melihat detailnya.
+
+- <kbd>✎3</kbd> — 3 file diubah atau ditambahkan dan belum di-commit;
+- <kbd>origin ✓</kbd> — server `origin` sudah memiliki semuanya;
+- <kbd>forgejo ↑2</kbd> — 2 commit belum di-push ke `forgejo`; “tag” — sebuah tag (misalnya versi baru) belum di-push;
+- <kbd>origin ↓</kbd> — server memiliki commit yang lebih baru daripada Anda;
+- <kbd>forgejo ⚠</kbd> (putus-putus) — server tidak merespons dalam 10 detik (mati atau tidak ada jaringan).
+
+Proyek di sebelah kanan hanya memiliki satu tanda: yang paling penting di antaranya. Server diperiksa setiap 5 menit, saat Anda kembali ke jendela, setelah agen keluar, dan dengan tombol ↻ di samping tanda. Aplikasi hanya membaca status server dan tidak pernah mengubah repositori Anda.
+
+## Saat agen menunggu Anda
+
+Jika agen selesai atau meminta izin saat Anda berada di kanal, halaman, atau jendela lain, titik kanal berubah kuning, suara diputar, notifikasi sistem muncul, dan aplikasi berkedip di bilah tugas. Tanda hilang begitu Anda membuka kanal.
+
+- Nonaktifkan notifikasi di Pengaturan → Flow; pilih suara di Pengaturan → Notifikasi (<kbd>Senyap</kbd> untuk mematikannya).
+- Aplikasi menganggap agen menunggu jika agen membunyikan bel terminal, atau sempat bekerja lalu diam selama 10 detik.
+
+Jumlah agen yang menunggu Anda juga terlihat dari halaman lain: angka kuning di samping <kbd>Flow</kbd> di menu kiri. Titik merah di sana berarti agen keluar dengan kesalahan dan Anda belum membuka kanalnya.
+
+Agen berjalan di tmux (jika terinstal): tutup jendela atau kunci profil dan agen tetap bekerja; saat Anda membuka aplikasi lagi, kanal tersambung ke sesi yang sama. Memuat ulang jendela (<kbd>F5</kbd>) juga tidak mengganggu agen.
+
+Setelah komputer dimatikan (atau listrik padam), atau tanpa tmux setelah aplikasi ditutup, kanal yang sedang berjalan akan dimulai lagi dengan sendirinya begitu Anda masuk, dan melanjutkan percakapannya. Kanal yang Anda hentikan dengan <kbd>Hentikan</kbd>, atau yang agennya keluar sendiri (misalnya `/exit`), tidak dipulihkan. Nonaktifkan di “Pengaturan → Flow → Pulihkan agen setelah dimulai ulang”.
+
+## Cara memilih apakah Claude Code meminta izin
+
+Biasanya Claude Code bertanya di terminal sebelum menjalankan perintah atau mengubah file (kapan tepatnya ditentukan oleh pengaturannya sendiri). Di profil baru, aplikasi membiarkannya begitu. Agar ia bekerja tanpa bertanya:
+
+1. Buka <kbd>Pengaturan</kbd> → <kbd>Agen</kbd> dan aktifkan <kbd>Izinkan Claude Code bekerja tanpa meminta izin</kbd> di kartu Claude Code.
+2. Hentikan kanal lalu mulai lagi.
+
+**Hati-hati:** Claude Code kemudian dijalankan dengan `--dangerously-skip-permissions`. Ia menjalankan perintah apa pun serta mengubah atau menghapus file apa pun yang dapat diakses akun Anda, tanpa bertanya dulu. Teks yang dibacanya di proyek atau halaman web juga dapat memengaruhi tindakannya.
+
+Agen lain dijalankan tanpa opsi semacam itu dan mengikuti pengaturannya sendiri.
+
+## Cara menempelkan perintah siap pakai
+
+1. Di judul kanal, klik <kbd>Perintah</kbd>.
+2. Pilih perintah — teks masuk ke terminal agen (dan langsung dikirim jika diatur demikian).
+3. Perintah buatan Anda sendiri — <kbd>Edit perintah…</kbd> di menu yang sama (membuka “Pengaturan → Flow”).
+
+## Cara membuka terminal di samping agen
+
+1. Agen harus berjalan di tmux. Di judul kanal, klik tombol bagi layar.
+2. Pilih <kbd>Terminal di kanan</kbd> atau <kbd>Terminal di bawah</kbd> — shell terbuka di folder proyek.
+3. Berpindah antarbagian dengan mouse. Tutup dengan `exit`; agen tetap bekerja.
+
+## Cara melihat apa yang diubah agen
+
+1. Di judul kanal, klik <kbd>Perubahan</kbd>.
+2. Di bagian atas — commit yang menjadi titik awal perhitungan perubahan dan berapa commit yang dibuat agen; di bawah — file (`+` baris ditambahkan, `−` dihapus, “baru” — belum ada di git).
+3. Klik file untuk membentangkan atau menciutkan perubahannya. Tutup dengan ✕.
+
+![Perubahan sesi ini](../../img/flow-diff.png)
+
+Titik awalnya adalah keadaan folder saat agen terakhir dimulai. Ini hanya untuk dilihat: tidak ada yang dikembalikan.
+
+## Berapa biaya agen
+
+Sekilas — di sebelah kanan, tanpa klik: kartu “Token” menampilkan token baru (yang dibaca agen untuk pertama kalinya dan yang ditulisnya), output, berapa yang dibaca ulang dari cache, dan jumlah untuk periode yang dipilih di “Kontrol” (<kbd>Hari ini</kbd>, <kbd>7 hari</kbd>, <kbd>30 hari</kbd>), dan cincin menunjukkan berapa banyak input yang dibaca agen dari cache (makin banyak, makin murah). Dibaca ulang dari cache adalah seluruh percakapan yang dibaca ulang agen sebelum setiap balasan: dengan mudah mencapai puluhan juta per hari tetapi biayanya sepuluh kali lebih murah, sehingga tidak ditambahkan ke token. “Minggu” menampilkan token baru untuk setiap hari dalam 7 hari terakhir, batang hari ini adalah yang terakhir. Angka diperbarui setiap dua menit.
+
+Secara rinci:
+
+1. Di kartu “Kontrol” di sebelah kanan, klik <kbd>Biaya</kbd>.
+2. Pilih periode: <kbd>Hari ini</kbd>, <kbd>7 hari</kbd>, atau <kbd>30 hari</kbd>.
+3. Anda melihat total, token per hari dan per model. Harga model diubah di “Pengaturan → Flow → Harga model”.
+
+![Biaya agen](../../img/flow-costs.png)
+
+Untuk saat ini biaya hanya dihitung untuk Claude Code. Dengan langganan Pro/Max, token tidak ditagih — ini adalah perkiraan dengan harga API.
+
+## Cara menemukan sesuatu dalam percakapan dengan agen
+
+1. Klik kolom <kbd>Cari percakapan</kbd> di kartu atas atau tekan <kbd>Ctrl+Shift+F</kbd> (juga berfungsi di terminal).
+2. Ketik kata atau frasa — mulai dari 2 karakter. Huruf besar/kecil tidak berpengaruh.
+3. Daftar menampilkan siapa yang mengatakannya (<kbd>Anda</kbd> atau <kbd>Agen</kbd>), proyek, dan waktunya. Pilih baris dengan ↑↓ dan tekan <kbd>Enter</kbd> (atau klik).
+4. Percakapan terbuka di tengah pada tempat yang ditemukan, dengan kecocokan disorot. Tutup dengan ✕.
+
+![Cari percakapan](../../img/flow-search.png)
+
+Pencarian mencakup semua percakapan dengan Claude Code di komputer ini, meskipun log percakapan nonaktif. Pencarian pertama mungkin memakan waktu sedetik.
+
+## Cara waktu kerja agen dihitung
+
+Selama agen bekerja atau Anda menulis kepadanya, obrolan menampilkan timer tugas “kanal · agen” yang berjalan. Jika agen dan Anda sama-sama diam lebih dari 5 menit, timer berhenti pada tindakan terakhir dan mulai lagi saat pekerjaan berlanjut. Satu tugas per kanal per hari.
+
+- Waktu ini tidak masuk ke laporan, karena laporan berisi pekerjaan Anda sendiri. Waktu, commit, dan biaya setiap kanal ada di <kbd>Statistik</kbd> → <kbd>Agen</kbd>.
+- Tidak ingin menghitung kanal ini hari ini — klik “Selesaikan” pada tugasnya di obrolan.
+- Untuk menonaktifkannya sepenuhnya — “Pengaturan → Flow → Catat waktu kerja agen”.
+
+## Cara menyalin jawaban agen yang panjang
+
+Pilihan di terminal itu sendiri tidak melewati layar yang terlihat, sehingga keluaran panjang hanya tersalin sebagian. Untuk mengambil semuanya:
+
+1. Klik <kbd>Teks kanal</kbd> (ikon salin di atas terminal).
+2. Jendela terbuka berisi seluruh riwayat kanal sebagai teks biasa, digulir ke bawah — ke yang terbaru.
+3. Pilih yang perlu dengan mouse (boleh menggulir sambil memilih) — langsung tersalin; atau klik <kbd>Salin semua</kbd>.
+4. <kbd>Esc</kbd> atau <kbd>Tutup</kbd> — kembali ke terminal.
+
+Baris panjang di teks ini tidak terpotong oleh lebar layar, dan tabel dari agen menjadi tabel sungguhan setelah ditempel ke chat.
+
+## Tombol di terminal
+
+- <kbd>Ctrl+C</kbd> berfungsi seperti di terminal mana pun: menginterupsi agen;
+- <kbd>Ctrl+Shift+C</kbd> menyalin pilihan, <kbd>Ctrl+V</kbd> atau <kbd>Ctrl+Shift+V</kbd> menempel;
+- tombol tengah mouse menempelkan apa yang terakhir Anda pilih (di sini atau di aplikasi lain) — sekali; tombol kanan tidak menempelkan apa pun di terminal;
+- <kbd>Ctrl+1</kbd>…<kbd>Ctrl+9</kbd> berpindah kanal, <kbd>F1</kbd> membuka bantuan ini.
+- Gulir output: roda mouse atau <kbd>PageUp</kbd> / <kbd>Shift+PageUp</kbd>; <kbd>PageDown</kbd> atau <kbd>q</kbd> membawa Anda kembali ke bawah. Di Claude Code dan program layar penuh lain yang menangani mouse sendiri, programlah yang menggulir.
+- Mulai mengetik saat riwayat tergulir ke atas — terminal melompat kembali ke bawah dan teks masuk ke program.
+- <kbd>Perintah</kbd>, <kbd>Perubahan</kbd>, dan <kbd>Biaya</kbd> hanya ada di kanal agen, tidak di terminal biasa.
+
+## Jika terjadi masalah
+
+- **Claude Code gelap di tema terang** (pesan Anda tampil sebagai bilah abu-abu gelap). Aplikasi memulai Claude Code dengan tema yang sama seperti tema aplikasi — terang atau gelap — dengan mempertahankan varian Anda (misalnya, ramah buta warna). Agen mengambil temanya saat dimulai, jadi jika agen dimulai dengan tema lain (sebelum pembaruan atau pergantian tema), bilah dengan <kbd>Mulai ulang</kbd> muncul di atas terminal — tekan; percakapan akan berlanjut.
+
+- **Kata-kata yang tidak Anda kirim muncul di percakapan agen** (misalnya, nama tombol dari halaman lain). Tempelan hanya sampai ke agen tepat setelah Anda menekan di terminal — klik tengah, <kbd>Ctrl+V</kbd>, <kbd>Ctrl+Shift+V</kbd>, atau <kbd>Shift+Insert</kbd>. Jika kata-kata seperti itu masih muncul, laporkan apa yang Anda lakukan tepat sebelumnya dan kirim log (<kbd>Pengaturan</kbd> → <kbd>Tentang</kbd> → <kbd>Buka folder log</kbd>): log menunjukkan kapan dan dari mana tempelan berasal (tanpa teksnya).
+
+- **Git menulis “Another git process seems to be running… index.lock”.** Jika tidak ada git yang berjalan sekarang, hapus `.git/index.lock` di folder proyek dan coba lagi.
+- **Kanal langsung berakhir (titik merah).** Baca terminal. Biasanya agen belum diinstal atau belum masuk: mulai lagi di kanal dan masuk sesuai permintaan agen.
+- **“Tidak dapat memulai…”.** Program agen tidak ada. Instal atau pilih agen lain di ⚙.
+- **“Folder proyek tidak tersedia”.** Drive berisi proyek Anda tidak tersambung. Sambungkan dan tekan ↻ <kbd>Segarkan</kbd>.
+- **File baru tidak ditampilkan.** Daftar diperbarui saat Anda kembali ke jendela aplikasi, atau dengan ↻.
+- **Agen langsung tertutup lalu dimulai lagi.** Ini wajar: tidak ada percakapan untuk dilanjutkan di folder ini, jadi aplikasi memulai agen dengan percakapan baru.
+- **Agen tidak ada atau belum masuk.** Lihat Pengaturan → Agen: di sana ditampilkan status setiap agen dan ada tombol <kbd>Instal</kbd>.
+- **⚠ di samping server yang berfungsi.** Server meminta kata sandi atau kunci yang tidak dapat dimasukkan aplikasi. Periksa bahwa `git push` berfungsi di terminal tanpa kata sandi (misalnya dengan kunci SSH).
+- **“Agen menunggu” muncul saat agen masih bekerja.** Agen tidak mencetak apa pun selama beberapa waktu (misalnya menunggu jaringan). Ini jarang terjadi; notifikasi dapat dinonaktifkan di pengaturan.
+- **Agen berhenti sendiri.** Tanpa tmux, agen berhenti saat profil terkunci atau aplikasi ditutup; setelah Anda masuk, agen dimulai lagi dengan sendirinya dan melanjutkan percakapan (kecuali “Pulihkan agen setelah dimulai ulang” nonaktif). Agar agen tetap berjalan, instal paket `tmux` dan periksa sakelarnya di “Pengaturan → Flow”.
+- **Tidak bisa memilih teks dengan mouse.** Di tmux, mouse menggulir dan berpindah panel; tahan <kbd>Shift</kbd> saat memilih.
+- **Tidak ada tombol bagi layar.** Agen berjalan tanpa tmux. Aktifkan tmux di pengaturan dan mulai kanal lagi.
+- **“Folder kanal tidak ada di git” di perubahan.** Perubahan hanya ditampilkan untuk folder dengan git.
+- **Pencarian tidak menemukan apa pun.** Untuk saat ini hanya percakapan dengan Claude Code yang dicari. Periksa apakah kata dieja seperti di percakapan.
+- **Timer agen berjalan padahal saya tidak bekerja.** Agen sedang mencetak sesuatu (misalnya build yang lama) — itu adalah pekerjaannya. Hentikan agen ■ atau nonaktifkan pencatatan di pengaturan.
+- **“tanpa harga” di biaya.** Model tidak ada di tabel harga — tambahkan di “Pengaturan → Flow → Harga model”.

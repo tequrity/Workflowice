@@ -1,0 +1,366 @@
+// Flow channel terminal. One channel is on screen; the core buffers output of hidden ones. Terminals of recently
+// shown channels (up to KEEP) stay alive off screen, so switching back is instant: the core sends only what the
+// channel printed while hidden instead of repainting the whole saved screen (up to 512 KB) every time.
+import { copyText } from "../lib/copyOnSelect";
+import { attachGpuRenderer } from "../lib/gpuTerm";
+import { Channel } from "@tauri-apps/api/core";
+import { FitAddon } from "@xterm/addon-fit";
+import { WebglAddon } from "@xterm/addon-webgl";
+import { Terminal } from "@xterm/xterm";
+import "@xterm/xterm/css/xterm.css";
+import { useEffect, useRef } from "react";
+import { api, type FlowChannel } from "../api";
+import {
+  TERM_OPTIONS,
+  bufferText,
+  cursorOptions,
+  dropPasteClicks,
+  guardAgentPaste,
+  isCopy,
+  isTerminal,
+  osc52Text,
+  parseAttach,
+  passToApp,
+  termTheme,
+  termsToDrop,
+  toBytes,
+} from "../lib/flow";
+import { markChannelSeen } from "../lib/flowBadge";
+import { attachQuill } from "../lib/quillCaret";
+import { inputQueue } from "../lib/inputQueue";
+import { replayGate, type ReplayGate } from "../lib/replayGate";
+import { useApp } from "../state/app";
+import { luminance } from "../theme/tokens";
+
+const FONT = "'JetBrains Mono', 'Fira Code', 'Cascadia Mono', 'DejaVu Sans Mono', Consolas, monospace";
+
+/**
+ * The terminal font finished loading. xterm measures a cell once, with whatever font is there at the time (often a
+ * fallback while the theme still loads its fonts, as in Cathedral), and keeps those metrics after the real font
+ * arrives, which makes the bottom row overflow the frame. So once JetBrains Mono has loaded, re-measure and refit.
+ */
+export function isTermFont(faces: Iterable<{ family: string }>): boolean {
+  for (const f of faces) if (f.family.replace(/["']/g, "") === "JetBrains Mono") return true;
+  return false;
+}
+function themeFromCss() {
+  const css = getComputedStyle(document.documentElement);
+  const v = (name: string, fallback: string) => css.getPropertyValue(name).trim() || fallback;
+  const background = v("--term-bg", v("--card", "#ffffff"));
+  // --term-cursor is the style's own cursor color (Grimoire: transparent, a quill replaces it, lib/quillCaret).
+  const c = {
+    background,
+    foreground: v("--term-ink", v("--ink", "#111111")),
+    cursor: v("--term-cursor", v("--accent", "#5b5ff0")),
+    selection: v("--accent-soft", "#d0d4ff"),
+  };
+  return termTheme(c, /^#[0-9a-f]{6}$/i.test(background) ? luminance(background) < 0.25 : false);
+}
+
+/** Input into channels is queued (see lib/inputQueue). */
+const sendInput = inputQueue(api.flowInput);
+
+/** The terminal currently on screen (one per page), for quick commands. */
+let shown: { t: Terminal; id: number; live: () => boolean } | null = null;
+
+/** Insert text into the channel terminal as a clipboard paste (the agent sees it whole, with line breaks) and press
+ * Enter if needed. `false` if the channel is not on screen or not running. */
+export function pasteToTerminal(id: number, text: string, enter: boolean): boolean {
+  if (!shown || shown.id !== id || !shown.live()) return false;
+  const t = shown.t;
+  t.paste(text);
+  if (enter) setTimeout(() => sendInput(id, "\r"), 80);
+  t.focus();
+  return true;
+}
+
+/** The whole in-app terminal history of the channel as plain text (channel without tmux). */
+export function channelText(id: number): string {
+  const e = cache.get(id);
+  return e ? bufferText(e.t.buffer.active) : "";
+}
+
+/** Return focus to the on-screen channel terminal (after the split menu, renaming). One frame later, because
+ *  closing menus and dialogs still hand focus back to the button that opened them. */
+export function focusTerminal(id: number): void {
+  requestAnimationFrame(() => {
+    if (shown?.id === id) shown.t.focus();
+  });
+}
+
+/** How many terminals to keep off screen (each holds up to 5,000 lines of history). */
+const KEEP = 8;
+
+type Entry = {
+  id: number;
+  t: Terminal;
+  fit: FitAddon;
+  /** The element xterm is opened in; moved into the markup of whoever shows the channel. */
+  host: HTMLDivElement;
+  opened: boolean;
+  live: boolean;
+  agent: boolean;
+  /** What this terminal already shows (core marker); `null` means nothing, the next attach is a full one. */
+  mark: { epoch: number; end: number } | null;
+  /** Terminal replies to queries from a replayed screen are not sent to the program (see lib/replayGate). */
+  gate: ReplayGate | null;
+  dispose: () => void;
+};
+
+const cache = new Map<number, Entry>();
+/** Display order: oldest to most recent. */
+let order: number[] = [];
+
+if (typeof document !== "undefined" && document.fonts?.addEventListener) {
+  document.fonts.addEventListener("loadingdone", (ev) => {
+    if (!isTermFont((ev as FontFaceSetLoadEvent).fontfaces)) return;
+    for (const e of cache.values()) {
+      // Same family as a different string, so xterm sees an option change and re-measures the cell.
+      e.t.options.fontFamily = e.t.options.fontFamily === FONT ? `${FONT} ` : FONT;
+      if (!e.host.offsetWidth) continue;
+      e.fit.fit();
+      if (e.live) api.flowResize(e.id, e.t.cols, e.t.rows).catch(() => {});
+    }
+  });
+}
+
+function create(id: number, appearance: Parameters<typeof cursorOptions>[0]): Entry {
+  const host = document.createElement("div");
+  host.className = "flow-term-box";
+  const t = new Terminal({ ...TERM_OPTIONS, fontFamily: FONT, theme: themeFromCss(), ...cursorOptions(appearance) });
+  const fit = new FitAddon();
+  t.loadAddon(fit);
+  const e: Entry = {
+    id,
+    t,
+    fit,
+    host,
+    opened: false,
+    live: false,
+    agent: false,
+    mark: null,
+    gate: null,
+    dispose: () => {},
+  };
+  const unguard = guardAgentPaste(
+    host,
+    () => e.agent,
+    Date.now,
+    (b) => {
+      api.flowPasteBlocked(id, b).catch(() => {});
+    },
+  );
+  // tmux copies a mouse selection via an OSC 52 request; put the text into the system clipboard.
+  t.parser.registerOscHandler(52, (data) => {
+    const text = osc52Text(data);
+    if (text) {
+      navigator.clipboard.writeText(text).catch(() => {});
+      api.flowPrimary(text).catch(() => {});
+    }
+    return true;
+  });
+  // A mouse selection (with Shift in tmux) also goes to the Linux primary selection so middle-click pastes exactly it.
+  let selTimer = 0;
+  t.onSelectionChange(() => {
+    clearTimeout(selTimer);
+    selTimer = window.setTimeout(() => {
+      const sel = t.getSelection();
+      if (sel) {
+        api.flowPrimary(sel).catch(() => {});
+        copyText(sel);
+      }
+    }, 200);
+  });
+  t.onData((d) => {
+    // Agents get no middle or right mouse clicks, because agents paste the clipboard on them. A plain terminal gets
+    // everything.
+    const out = e.agent ? dropPasteClicks(d) : d;
+    if (out && e.live && e.gate?.canSend() !== false) sendInput(id, out);
+  });
+  t.attachCustomKeyEventHandler((ev) => {
+    if (ev.type !== "keydown") return true;
+    if (passToApp(ev)) return false;
+    if (isCopy(ev)) {
+      const sel = t.getSelection();
+      if (sel) navigator.clipboard.writeText(sel).catch(() => {});
+      return false;
+    }
+    if ((ev.ctrlKey || ev.metaKey) && ev.shiftKey && ev.key.toLowerCase() === "v") {
+      navigator.clipboard
+        .readText()
+        .then((x) => t.paste(x))
+        .catch(() => {});
+      return false;
+    }
+    return true;
+  });
+  const unquill = attachQuill(t, host);
+  e.dispose = () => {
+    unguard();
+    unquill();
+    clearTimeout(selTimer);
+    t.dispose();
+    host.remove();
+  };
+  return e;
+}
+
+/** Channel terminal: saved or new; marked as most recently shown, excess old ones are pruned. */
+function take(id: number, appearance: Parameters<typeof cursorOptions>[0]): Entry {
+  let e = cache.get(id);
+  if (!e) {
+    e = create(id, appearance);
+    cache.set(id, e);
+  }
+  order = [...order.filter((x) => x !== id), id];
+  return e;
+}
+
+/** Prune terminals of channels that no longer exist and excess old ones (Flow calls this when the channel list changes). */
+export function pruneTerminals(alive: number[]) {
+  const drop = termsToDrop(order, new Set(alive), KEEP, shown?.id ?? null);
+  for (const id of drop) {
+    cache.get(id)?.dispose();
+    cache.delete(id);
+  }
+  order = order.filter((id) => !drop.includes(id));
+}
+
+/** `session` changes after every channel start, so the terminal attaches to the new process. */
+export function FlowTerminal({ channel, session }: { channel: FlowChannel; session: number }) {
+  const { appearance, dark, fail } = useApp();
+  const box = useRef<HTMLDivElement>(null);
+  const appearanceRef = useRef(appearance);
+  useEffect(() => {
+    appearanceRef.current = appearance;
+    const e = cache.get(channel.id);
+    if (e) {
+      e.live = channel.running;
+      e.agent = !isTerminal(channel);
+    }
+  });
+
+  // Colors and font size come from the app theme (after the new CSS variables apply), for all saved terminals.
+  // Font size, cursor and fit happen in the first frame; colors one frame after the page, so the new theme's first
+  // frame does not wait for the terminal (the GPU renderer rebuilds its glyph atlas for new colors).
+  useEffect(() => {
+    let colors = 0;
+    const r = requestAnimationFrame(() => {
+      const fontSize = Math.max(11, Math.min(20, appearance.fontSize - 1));
+      const cursor = cursorOptions(appearance);
+      // Only what actually changed: every option assignment repaints the terminal. `fit` always runs: it fits a
+      // freshly shown terminal to the card and does nothing if the size is unchanged.
+      for (const e of cache.values()) {
+        e.host.dataset.blink = String(cursor.cursorBlink);
+        if (e.t.options.fontSize !== fontSize) e.t.options.fontSize = fontSize;
+        for (const [k, v] of Object.entries(cursor) as [keyof typeof cursor, never][])
+          if (e.t.options[k] !== v) e.t.options[k] = v;
+      }
+      if (shown) cache.get(shown.id)?.fit.fit();
+      colors = requestAnimationFrame(() => {
+        const theme = themeFromCss();
+        // New colors mean a new xterm <style> and a full-page style recalculation: only when they really differ.
+        for (const e of cache.values())
+          if (JSON.stringify(e.t.options.theme) !== JSON.stringify(theme)) e.t.options.theme = theme;
+      });
+    });
+    return () => {
+      cancelAnimationFrame(r);
+      cancelAnimationFrame(colors);
+    };
+  }, [appearance, dark]); // `dark`: system theme change while "Follow system" is selected
+
+  // Show the channel terminal and attach to output: saved output first (or only new), then live.
+  const hasScreen = channel.running || channel.exit !== null;
+  useEffect(() => {
+    const id = channel.id;
+    const e = take(id, appearanceRef.current);
+    e.live = channel.running;
+    e.agent = !isTerminal(channel);
+    box.current!.appendChild(e.host);
+    if (!e.opened) {
+      e.t.open(e.host);
+      e.opened = true;
+      // GPU rendering goes after open: it needs an element already attached to the page.
+      const host = e.host;
+      host.dataset.gpu = String(
+        attachGpuRenderer(
+          e.t,
+          () => new WebglAddon(),
+          () => {
+            host.dataset.gpu = "false";
+          },
+        ),
+      );
+    }
+    let pending = 0;
+    const ro = new ResizeObserver(() => {
+      cancelAnimationFrame(pending);
+      pending = requestAnimationFrame(() => {
+        if (!box.current?.offsetWidth) return;
+        e.fit.fit();
+        if (e.live) api.flowResize(id, e.t.cols, e.t.rows).catch(() => {});
+      });
+    });
+    ro.observe(box.current!);
+    const off = () => {
+      ro.disconnect();
+      cancelAnimationFrame(pending);
+      e.host.remove();
+    };
+    if (!hasScreen) {
+      e.t.reset();
+      e.mark = null;
+      return off;
+    }
+    let alive = true;
+    let first = true;
+    const ch = new Channel<ArrayBuffer | number[]>();
+    const gate = replayGate();
+    e.gate = gate;
+    ch.onmessage = (m) => {
+      if (!alive) return;
+      let bytes = toBytes(m);
+      if (first) {
+        first = false;
+        const h = parseAttach(bytes);
+        if (h.full) e.t.reset();
+        e.mark = h.mark;
+        bytes = h.rest;
+      } else if (e.mark) {
+        e.mark = { ...e.mark, end: e.mark.end + bytes.length };
+      }
+      const replay = gate.begin();
+      e.t.write(bytes, replay ? () => gate.end() : undefined);
+    };
+    e.fit.fit();
+    const attached = api.flowAttach(id, e.mark, ch);
+    attached
+      .then(() => {
+        e.t.focus();
+        markChannelSeen(id);
+        shown = { t: e.t, id, live: () => e.live };
+        if (e.live) return api.flowResize(id, e.t.cols, e.t.rows);
+      })
+      .catch(fail);
+    return () => {
+      alive = false;
+      // Bytes arriving after detach are delivered by the core on the next display; the marker is kept.
+      if (shown?.id === id) shown = null;
+      attached.then((n) => api.flowDetach(id, n)).catch(() => {});
+      off();
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- the effect above updates channel start and state
+  }, [channel.id, hasScreen, session, fail]);
+
+  // Padding and border sit on the outer element and the terminal in an inner one without them: the xterm.js fit addon
+  // measures the parent including padding, which would hide the bottom row under the edge.
+  return <div className="flow-term" data-testid="flow-terminal" ref={box} />;
+}
+
+/** Terminal size for starting a process (before it appears on screen). */
+export function guessSize(el: HTMLElement | null): { cols: number; rows: number } {
+  const w = el?.clientWidth ?? 900;
+  const h = el?.clientHeight ?? 500;
+  return { cols: Math.max(40, Math.floor((w - 16) / 8.4)), rows: Math.max(10, Math.floor((h - 16) / 17)) };
+}

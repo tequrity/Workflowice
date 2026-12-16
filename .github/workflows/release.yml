@@ -1,0 +1,144 @@
+# Linux and Windows packages on a v* release tag. Builds are run artifacts; no public release is created.
+name: Release
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: read
+
+jobs:
+  linux:
+    # Ubuntu 22.04 (glibc 2.35) so the .deb also installs on Debian 12.
+    runs-on: ubuntu-22.04
+    timeout-minutes: 60
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+      - name: System packages for Tauri
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y build-essential libssl-dev libwebkit2gtk-4.1-dev librsvg2-dev libayatana-appindicator3-dev
+      - name: Tag matches VERSION
+        run: test "v$(cat VERSION)" = "${GITHUB_REF_NAME}"
+      - name: Setup, tests, build
+        run: ./Workflowice.sh setup && ./Workflowice.sh test && ./Workflowice.sh build linux
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: Workflowice-linux-${{ github.ref_name }}
+          path: builds/linux-x86_64/
+          if-no-files-found: error
+
+  # The package on a clean system of every target Linux family: installs, finds all libraries, starts, stamps the
+  # data folder with its version and refuses an older version installed over it.
+  # Same script locally: ./Workflowice.sh package-test.
+  install-test:
+    needs: linux
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { image: "debian:12@sha256:1d04200c2ece1d4d75a2a6f8e11ebce7d86a2ae28b34bb2c9cbb3ee9f4953e75", name: debian-12 }
+          - { image: "ubuntu:24.04@sha256:168a88cc61bdd95c8f871e3903d4e0a525e340c2b28a70dadd6d1503ecc7c391", name: ubuntu-24.04 }
+          - { image: "fedora:42@sha256:99e203b80b1c3d8f7e161ec10a68fd02b081ef83a3963553e513c82846b97814", name: fedora-42 }
+    container: ${{ matrix.image }}
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+        with:
+          sparse-checkout: tests/package
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          name: Workflowice-linux-${{ github.ref_name }}
+          path: pkg
+      - name: Install, start, refuse older version (output also goes to the log)
+        run: |
+          if command -v dnf >/dev/null; then pkg=$(ls pkg/*.rpm); else pkg=$(ls pkg/*.deb); fi
+          bash tests/package/check.sh "$PWD/$pkg" 2>&1 | tee "install-${{ matrix.name }}.log"
+          exit "${PIPESTATUS[0]}"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        if: always()
+        with:
+          name: install-log-${{ matrix.name }}
+          path: install-${{ matrix.name }}.log
+          if-no-files-found: ignore
+
+  windows:
+    runs-on: windows-2022
+    timeout-minutes: 60
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+      - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5.0.0
+        with:
+          node-version: 26.13.1
+          cache: npm
+      - name: Tag matches VERSION
+        run: test "v$(cat VERSION)" = "${GITHUB_REF_NAME}"
+      - name: Build .msi and portable zip
+        # OpenSSL (inside SQLCipher) is configured by a perl script; Git Bash's perl doesn't work for MSVC,
+        # so use Strawberry Perl, which ships with the windows-2022 image.
+        env:
+          OPENSSL_SRC_PERL: C:\Strawberry\perl\bin\perl.exe
+        run: npm ci --no-audit --no-fund && ./Workflowice.sh build windows
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: Workflowice-windows-${{ github.ref_name }}
+          path: builds/windows-x86_64/
+          if-no-files-found: error
+
+  # The .msi on a clean Windows: installs silently, the app starts and stamps the data folder with its version.
+  install-test-windows:
+    needs: windows
+    runs-on: windows-2022
+    timeout-minutes: 20
+    steps:
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          name: Workflowice-windows-${{ github.ref_name }}
+          path: pkg
+      - name: Install the .msi and start (output also goes to the log)
+        shell: pwsh
+        run: |
+          Start-Transcript -Path install-windows.log -UseMinimalHeader | Out-Null
+          $failed = 0
+          try {
+            $msi = (Get-ChildItem pkg\*.msi | Select-Object -First 1).FullName
+            $p = Start-Process msiexec -ArgumentList "/i `"$msi`" /qn /l*v msi.log" -Wait -PassThru
+            if ($p.ExitCode -ne 0) { Get-Content msi.log -Tail 40; throw "msiexec: exit code $($p.ExitCode)" }
+            Write-Host "  ✓ .msi installs silently"
+            $exe = "$env:ProgramFiles\Workflowice\Workflowice.exe"
+            if (-not (Test-Path $exe)) { throw "Missing $exe" }
+            $app = Start-Process $exe -PassThru
+            Start-Sleep -Seconds 25
+            if ($app.HasExited) { throw "The app exited with code $($app.ExitCode)" }
+            Write-Host "  ✓ starts"
+            $stamp = "$env:APPDATA\org.workflowice.Workflowice\.workflowice-version.json"
+            if (-not (Test-Path $stamp)) { throw "Data folder is not stamped with the version: $stamp" }
+            $v = (Get-Content $stamp | ConvertFrom-Json).newest
+            if ("v$v" -ne $env:GITHUB_REF_NAME) { throw "Stamped $v, but the tag is $env:GITHUB_REF_NAME" }
+            Write-Host "  ✓ data folder stamped with version $v"
+            Stop-Process -Id $app.Id
+            Write-Host "✓ Package $v verified"
+          } catch {
+            Write-Host "  ✗ $_"
+            Write-Host "✗ .msi check failed"
+            $failed = 1
+          } finally {
+            Stop-Transcript | Out-Null
+          }
+          exit $failed
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        if: always()
+        with:
+          name: install-log-windows
+          path: install-windows.log
+          if-no-files-found: ignore

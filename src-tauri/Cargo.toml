@@ -1,0 +1,116 @@
+[package]
+name = "workflowice"
+version = "0.58.1"
+description = "Chat-style work log with timers, daily reports, planner, notes and AI coding agents"
+license = "AGPL-3.0-only"
+edition = "2024"
+rust-version = "1.99"
+publish = false
+
+[lib]
+name = "workflowice_lib"
+crate-type = ["staticlib", "cdylib", "rlib"]
+
+[build-dependencies]
+tauri-build = { version = "=2.7.6", features = [] }
+
+[dependencies]
+tauri = { version = "=2.12.7", features = ["tray-icon", "image-png"] }
+tauri-plugin-dialog = "2.8.4"
+tauri-plugin-opener = "2.7.3"
+tauri-plugin-notification = "=2.8.1"
+# App error and warning log with rotation.
+tauri-plugin-log = "2.10.2"
+log = "0.4.35"
+serde = { version = "1.0.230", features = ["derive"] }
+serde_json = "1.0.157"
+# Storage: SQLite with SQLCipher encryption. OpenSSL is built with the app, the same on Linux and Windows.
+rusqlite = { version = "0.43.0", features = ["bundled-sqlcipher-vendored-openssl"] }
+argon2 = "0.6.0"
+chacha20poly1305 = "0.11.0"
+getrandom = "0.4.3"
+zeroize = { version = "1.9.2", features = ["derive"] }
+data-encoding = "2.11.1"
+# Verification of the update APK downloaded from the sync server.
+sha2 = "=0.11.3"
+uuid = { version = "1.29.3", features = ["v4"] }
+chrono = "0.4.45"
+fontdb = "0.24.0"
+thiserror = "2.0.21"
+# Export and import of the data folder as one .wfbackup file. No compression: the data is already encrypted.
+zip = { version = "=9.9.0", default-features = false }
+portable-pty = "=0.9.0"
+# Compression of old Flow conversation logs; the same version was already among the dependencies.
+flate2 = "=1.1.11"
+# Sync: HTTPS only with the CA root received in the connection string or QR; rustls cryptography
+# is ring (no cmake). reqwest is already among Tauri's dependencies — here only TLS and streams.
+reqwest = { version = "=0.13.5", default-features = false, features = ["rustls-no-provider", "http2", "json", "stream"] }
+rustls = { version = "=0.23.48", default-features = false, features = ["ring", "std", "tls12"] }
+tokio = { version = "=1.54.1", features = ["time", "sync"] }
+futures-util = { version = "=0.3.34", default-features = false, features = ["std"] }
+# Phone connection QR code — SVG without raster dependencies.
+qrcode = { version = "=0.15.0", default-features = false, features = ["svg"] }
+
+# Desktop only: tray, autostart, single instance, OS trash. Android has none of this, and Flow and the agents stay on
+# the desktop.
+[target.'cfg(not(target_os = "android"))'.dependencies]
+tauri-plugin-autostart = "2.7.0"
+# Desktop app updates via the sync server: signature verification and package installation.
+tauri-plugin-updater = "=2.14.1"
+tauri-plugin-single-instance = "2.5.5"
+# The library the autostart plugin uses; needed to remove the autostart entry made under the former product name.
+auto-launch = "=0.6.0"
+trash = "=5.4.0"
+# Built-in sync node ("PC as a server"): the same code as the standalone server, used as a library. The database is
+# opened via the app's SQLCipher, without another SQLite or the server's TLS listener.
+workflowice-sync = { path = "../server", default-features = false }
+# Node listener: HTTPS on rustls with ring (like the client and the standalone server), with an address filter before
+# the TLS handshake.
+axum = "=0.8.9"
+axum-server = { version = "=0.9.2", default-features = false, features = ["tls-rustls-no-provider"] }
+# The node's own root (EC P-256, Name Constraints only on the node name) and node certificate; the root key isn't stored.
+rcgen = { version = "=0.14.11", default-features = false, features = ["ring"] }
+# HKDF — the hub.db key from the profile data key with a separate label; ring is already among rustls's dependencies.
+ring = "=0.17.14"
+# PC interface addresses (LAN, wg*/tun*) for the QR — Linux and Windows without external commands.
+if-addrs = "=0.15.0"
+# Node certificate validity (the same version as in rcgen and on Android).
+time = "=0.3.55"
+
+[target.'cfg(target_os = "android")'.dependencies]
+# Fingerprint sign-in: the password is encrypted with an Android Keystore key that works only after a fingerprint.
+tauri-plugin-biometric = "=2.5.0"
+# Time for the Android notification schedule (the version tauri-plugin-notification uses).
+time = "=0.3.55"
+
+# Windows only: a system message when WebView2 is missing. The same library as in the dialog plugin.
+[target.'cfg(windows)'.dependencies]
+rfd = { version = "=0.17.2", default-features = false, features = ["common-controls-v6"] }
+# "Stop" on a Flow channel ends the whole process tree via a Job Object. The same version is already among the
+# dependencies.
+windows-sys = { version = "=0.61.2", features = ["Win32_Foundation", "Win32_Globalization", "Win32_Security", "Win32_System_JobObjects", "Win32_System_Threading"] }
+
+# Text selected in the Flow terminal → Linux primary selection (middle click), on Wayland too.
+[target.'cfg(target_os = "linux")'.dependencies]
+arboard = { version = "=3.7.0", default-features = false, features = ["wayland-data-control"] }
+# Stopping a Flow channel signals the whole process group, not only the direct child.
+libc = "=0.2.191"
+
+[dev-dependencies]
+tempfile = "3.27.0"
+# Sync check against a real server (sync/engine_tests.rs).
+tokio = { version = "=1.54.1", features = ["rt-multi-thread", "macros", "net", "io-util", "time", "sync"] }
+# Built-in node check without a network (tests/sync_hub.rs): routes are called directly.
+axum = "=0.8.9"
+tower = { version = "=0.5.3", features = ["util"] }
+# Desktop updates: the real Tauri updater in a mock app and a signature with a test minisign key, to verify that a
+# forged package is rejected.
+tauri = { version = "=2.12.7", features = ["test", "tray-icon", "image-png"] }
+minisign = "=0.10.0"
+
+[profile.release]
+codegen-units = 1
+lto = true
+opt-level = "s"
+panic = "abort"
+strip = true

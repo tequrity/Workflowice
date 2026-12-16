@@ -1,0 +1,38 @@
+# Builds and dependencies
+builds/
+dist/
+dist-demo/
+node_modules/
+src-tauri/target/
+server/target/
+src-tauri/gen/schemas/
+# The Android project (src-tauri/gen/android) is tracked: custom MainActivity, manifest and signing config.
+coverage/
+test-results/
+playwright-report/
+
+# Secrets and real data
+.env
+.env.*
+!.env.example
+secrets/
+# Emergency key copies, server backups, sealed passwords — in case they are accidentally created in the project folder.
+*.tar.enc
+*.wfsb
+*.cred
+*.key
+*.pem
+*.p12
+*.pfx
+*.jks
+*.keystore
+data/
+*.db
+*.sqlite
+*.sqlite3
+replacements*.txt
+
+# OS files
+.DS_Store
+Thumbs.db
+*.log

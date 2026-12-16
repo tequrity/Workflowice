@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Background under the status bar and navigation buttons: the light theme page color (src/theme/tokens.ts). -->
+    <color name="wf_base">#FFE3E7EE</color>
+</resources>

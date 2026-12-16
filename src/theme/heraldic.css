@@ -1,0 +1,506 @@
+/* Heraldic: noir art deco with heraldic ornaments. Dark: matte midnight-blue cards with concave "cut" corners and a
+   thin old-gold frame inside that follows the cuts. Light: ivory cards on a warm background; the section bar stays
+   blue.
+
+   Everything is drawn by the card's own background, not separate layers, so ornaments don't scroll with content or
+   cover it. Animations use only transform and opacity (WebKitGTK), pause when the window is unfocused (fx.css) and
+   turn off with "Reduce motion". Strength is --fx, glow is --glow, shadow depth is --depth, embossing is --texture. */
+
+[data-style="heraldic"] {
+  --hx-r: 16px; /* card corner cut radius */
+  --hx-d: 7px; /* gold frame inset from the edge */
+  --hx-gap: 0px; /* gap in the frame's top line under the rhombus ornament */
+  --hx-card: var(--base);
+  --hx-card2: var(--card);
+  --hx-well: #0a0e18;
+  --hx-page: #0a0d15;
+  --hx-gold: var(--accent);
+  --hx-hi: var(--accent-hi);
+  --hx-line: color-mix(in srgb, var(--neon) 52%, transparent);
+  --hx-rule: color-mix(in srgb, var(--neon) 17%, transparent);
+  --hx-tx: 255, 255, 255;
+  --hx-shc: 0, 0, 0;
+  --hx-sho: 0.6;
+  --hx-on-gold: #12161f;
+  --hx-sweep: var(--accent-hi);
+  /* Ornaments are masks (the element's background gives the color, so they follow the user's accent). */
+  --hx-fleur: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 2.5c-2.3 2.6-2.3 5.6 0 8.6c2.3-3 2.3-6 0-8.6z M12 11.1c-1.2-3.4-5-4.6-7-2.6c-1.6 1.6-.6 4.3 1.6 4.3c1.6 0 2.6-1 2.6-2.2 M12 11.1c1.2-3.4 5-4.6 7-2.6c1.6 1.6.6 4.3-1.6 4.3c-1.6 0-2.6-1-2.6-2.2 M7.5 13.6h9 M12 13.6v6.4 M12 20c-1.5 0-3 .6-3.6 1.6 M12 20c1.5 0 3 .6 3.6 1.6' fill='none' stroke='black' stroke-width='1.35' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+  --hx-orn: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 28 13'%3E%3Cpath d='M14 1.5l4 5-4 5-4-5z M1 6.5h6 M21 6.5h6' fill='none' stroke='black' stroke-width='1.2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+  --hx-shield: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 2.6l7.6 2.7v6.3c0 4.9-3.3 8.3-7.6 10c-4.3-1.7-7.6-5.1-7.6-10V5.3z'/%3E%3C/svg%3E");
+  --hx-shield-line: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 2.6l7.6 2.7v6.3c0 4.9-3.3 8.3-7.6 10c-4.3-1.7-7.6-5.1-7.6-10V5.3z' fill='none' stroke='black' stroke-width='1.5'/%3E%3Cpath d='M12 4.4l5.9 2.1v5.1c0 3.9-2.6 6.6-5.9 8c-3.3-1.4-5.9-4.1-5.9-8V6.5z' fill='none' stroke='black' stroke-opacity='.55' stroke-width='.9'/%3E%3C/svg%3E");
+  --hx-arrow: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 26 12'%3E%3Cpath d='M25 6H9 M9 6l4-4 M9 6l4 4 M2 6h3.5' fill='none' stroke='black' stroke-width='1.2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+  --hx-arrow-r: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 26 12'%3E%3Cpath d='M1 6h16 M17 6l-4-4 M17 6l-4 4 M24 6h-3.5' fill='none' stroke='black' stroke-width='1.2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+  --hx-scroll: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 12'%3E%3Cpath d='M20 2l4 4-4 4-4-4z M13 6c-2.5-3-5.5-3-7 0c1.5 3 4.5 3 7 0z M27 6c2.5-3 5.5-3 7 0c-1.5 3-4.5 3-7 0z' fill='none' stroke='black' stroke-width='1.1' stroke-linejoin='round'/%3E%3C/svg%3E");
+  --hx-check: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M5 12.5l4.5 4.5L19 7.5' fill='none' stroke='black' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+  --hx-cross: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M7 7l10 10M17 7L7 17' fill='none' stroke='black' stroke-width='2.4' stroke-linecap='round'/%3E%3C/svg%3E");
+  --panel-border: 0 solid transparent;
+  --panel-radius: 0;
+  --panel-shadow: 0 calc(var(--depth) * 16px) calc(var(--depth) * 34px) calc(var(--depth) * -12px) rgba(var(--hx-shc), var(--hx-sho)),
+    0 calc(var(--depth) * 2px) calc(var(--depth) * 4px) calc(var(--depth) * -2px) rgba(var(--hx-shc), calc(var(--hx-sho) * 0.5));
+}
+[data-style="heraldic"][data-mode="light"] {
+  --hx-well: #ebe3d3;
+  --hx-page: #e7e0d2;
+  --hx-line: color-mix(in srgb, var(--accent) 58%, transparent);
+  --hx-rule: color-mix(in srgb, var(--accent) 22%, transparent);
+  --hx-tx: 110, 85, 40;
+  --hx-shc: 72, 54, 22;
+  --hx-sho: 0.24;
+  --hx-sweep: color-mix(in srgb, var(--neon) 80%, #9a6408);
+}
+
+/* Card: concave corners (background = four quarters with a cut), embossing and top light, a gold frame with arcs in the
+   cuts. Variables live on the element itself so the radius and frame inset can be changed per card. */
+[data-style="heraldic"] :is(.side, .topbar, .right, .main > .topbar + :not(.help-panel):not(.flow), .flow-channels, .flow-center,
+  .shell[data-page="flow"] .right > *, .shell:not([data-page="flow"]) .right > *, .modal, .auth-card, .help-panel) {
+  --hx-r2: calc(var(--hx-r) * 0.72);
+  --hx-e: calc(var(--hx-d) + var(--hx-r2));
+  --panel-bg:
+    /* frame: straight segments between the cuts */
+    linear-gradient(90deg, var(--hx-line) calc(50% - var(--hx-gap)), transparent 0 calc(50% + var(--hx-gap)), var(--hx-line) 0) left var(--hx-e) top var(--hx-d) / calc(100% - 2 * var(--hx-e)) 1px no-repeat,
+    linear-gradient(var(--hx-line), var(--hx-line)) left var(--hx-e) bottom var(--hx-d) / calc(100% - 2 * var(--hx-e)) 1px no-repeat,
+    linear-gradient(var(--hx-line), var(--hx-line)) left var(--hx-d) top var(--hx-e) / 1px calc(100% - 2 * var(--hx-e)) no-repeat,
+    linear-gradient(var(--hx-line), var(--hx-line)) right var(--hx-d) top var(--hx-e) / 1px calc(100% - 2 * var(--hx-e)) no-repeat,
+    /* frame: arcs in the cuts */
+    radial-gradient(circle at 0 0, transparent calc(var(--hx-r2) - 0.5px), var(--hx-line) calc(var(--hx-r2) - 0.2px) calc(var(--hx-r2) + 0.6px), transparent calc(var(--hx-r2) + 1px)) left var(--hx-d) top var(--hx-d) / calc(var(--hx-r2) + 2px) calc(var(--hx-r2) + 2px) no-repeat,
+    radial-gradient(circle at 100% 0, transparent calc(var(--hx-r2) - 0.5px), var(--hx-line) calc(var(--hx-r2) - 0.2px) calc(var(--hx-r2) + 0.6px), transparent calc(var(--hx-r2) + 1px)) right var(--hx-d) top var(--hx-d) / calc(var(--hx-r2) + 2px) calc(var(--hx-r2) + 2px) no-repeat,
+    radial-gradient(circle at 0 100%, transparent calc(var(--hx-r2) - 0.5px), var(--hx-line) calc(var(--hx-r2) - 0.2px) calc(var(--hx-r2) + 0.6px), transparent calc(var(--hx-r2) + 1px)) left var(--hx-d) bottom var(--hx-d) / calc(var(--hx-r2) + 2px) calc(var(--hx-r2) + 2px) no-repeat,
+    radial-gradient(circle at 100% 100%, transparent calc(var(--hx-r2) - 0.5px), var(--hx-line) calc(var(--hx-r2) - 0.2px) calc(var(--hx-r2) + 0.6px), transparent calc(var(--hx-r2) + 1px)) right var(--hx-d) bottom var(--hx-d) / calc(var(--hx-r2) + 2px) calc(var(--hx-r2) + 2px) no-repeat,
+    /* embossing and top light (the "Texture" knob) */
+    radial-gradient(120% 70% at 50% -10%, rgba(var(--hx-tx), calc(var(--texture) * 0.11)), transparent 60%),
+    repeating-linear-gradient(90deg, rgba(var(--hx-tx), calc(var(--texture) * 0.045)) 0 1px, transparent 1px 5px),
+    /* the card itself with cut corners */
+    radial-gradient(circle at 0 0, transparent var(--hx-r), var(--hx-card) calc(var(--hx-r) + 0.6px)) left top / 51% 51% no-repeat,
+    radial-gradient(circle at 100% 0, transparent var(--hx-r), var(--hx-card) calc(var(--hx-r) + 0.6px)) right top / 51% 51% no-repeat,
+    radial-gradient(circle at 0 100%, transparent var(--hx-r), var(--hx-card) calc(var(--hx-r) + 0.6px)) left bottom / 51% 51% no-repeat,
+    radial-gradient(circle at 100% 100%, transparent var(--hx-r), var(--hx-card) calc(var(--hx-r) + 0.6px)) right bottom / 51% 51% no-repeat;
+  position: relative;
+}
+/* Large content card (feed, pages) - a bigger cut. */
+[data-style="heraldic"] :is(.main > .topbar + :not(.help-panel):not(.flow), .flow-center) { --hx-r: 22px; --hx-d: 8px; }
+[data-style="heraldic"] :is(.modal, .auth-card, .shell:not([data-page="flow"]) .right > *, .shell[data-page="flow"] .right > *) { --hx-r: 18px; --hx-d: 7px; }
+[data-style="heraldic"] .side { --hx-r: 16px; --hx-d: 6px; }
+[data-style="heraldic"] .topbar { --hx-r: 16px; --hx-d: 6px; }
+[data-style="heraldic"] :is(.modal, .auth-card) { background: var(--panel-bg); border: 0; border-radius: 0; box-shadow: var(--panel-shadow); }
+[data-style="heraldic"] .help-panel { background: var(--panel-bg); border: 0; border-radius: 0; }
+
+/* Right column - separate cards (calendar, day events...); the column itself is transparent. */
+[data-style="heraldic"] .shell:not([data-page="flow"]) .right { background: none; box-shadow: none; padding: 0 0 var(--gap); gap: var(--gap); }
+[data-style="heraldic"] .shell:not([data-page="flow"]) .right > * {
+  background: var(--panel-bg); box-shadow: var(--panel-shadow); padding: 20px 22px 18px; flex: none; border-radius: 0;
+}
+[data-style="heraldic"] .shell:not([data-page="flow"]) .right > :empty { display: none; }
+[data-style="heraldic"] .shell[data-page="flow"] .right > * { padding: 18px 20px 16px; }
+[data-style="heraldic"] .shell[data-page="flow"] .right > .flow-projects { padding: 18px 18px 16px; }
+
+/* Rhombus ornament on the frame's top line: the first card of the right column and dialogs. */
+[data-style="heraldic"] :is(.right > :first-child, .modal) { --hx-gap: 17px; }
+[data-style="heraldic"] :is(.right > :first-child, .modal)::before {
+  content: ""; position: absolute; left: 50%; top: calc(var(--hx-d) - 6px); width: 28px; height: 13px; margin-left: -14px; pointer-events: none; z-index: 1;
+  background: var(--hx-gold); -webkit-mask: var(--hx-orn) center / contain no-repeat; mask: var(--hx-orn) center / contain no-repeat;
+}
+
+/* Background: deep blue with slightly lighter patches; light theme - warm ivory. */
+[data-style="heraldic"] body {
+  background: radial-gradient(1100px 650px at 28% -12%, #18203a, transparent 62%), radial-gradient(900px 600px at 105% 110%, #121a2c, transparent 60%), var(--hx-page);
+}
+[data-style="heraldic"][data-mode="light"] body {
+  background: radial-gradient(1100px 650px at 28% -12%, #fbf8f1, transparent 62%), radial-gradient(900px 600px at 105% 110%, #d9d0bf, transparent 60%), var(--hx-page);
+}
+[data-style="heraldic"] .shell { position: relative; z-index: 1; }
+[data-style="heraldic"] :is(code, kbd, pre) { font-family: var(--font-mono); }
+[data-style="heraldic"] a { color: var(--hx-hi); }
+[data-style="heraldic"][data-mode="light"] a { color: var(--hx-gold); }
+
+/* Typography: headings in letter-spaced old-gold small caps; numbers in Cormorant Garamond. */
+[data-style="heraldic"] :is(h1, h2, h3) { font-family: var(--font-head); font-weight: 700; letter-spacing: 0.2em; text-transform: uppercase; color: var(--hx-gold); }
+[data-style="heraldic"] :is(h2, h3) { font-size: 0.86em; letter-spacing: 0.24em; }
+[data-style="heraldic"] .topbar h1 { font-weight: 600; font-size: 1.9em; line-height: 1.1; letter-spacing: 0.2em; }
+[data-style="heraldic"] .modal-head h2 { font-size: 1.25em; letter-spacing: 0.22em; font-weight: 600; }
+[data-style="heraldic"] .tabular, [data-style="heraldic"] .cal-day, [data-style="heraldic"] .mring-svg text:not(.rl), [data-style="heraldic"] .mlegend b {
+  font-family: var(--font-num); font-weight: 600; font-variant-numeric: lining-nums tabular-nums;
+}
+[data-style="heraldic"] .tabular { letter-spacing: 0.02em; }
+[data-style="heraldic"] .brand span { font-family: var(--font-head); font-weight: 700; letter-spacing: 0.16em; text-transform: uppercase; color: var(--hx-gold); }
+
+/* ── Top card: a lily before the title, title in small caps ─────────────────────────────────────────────── */
+[data-style="heraldic"] .topbar { padding-block: 14px; padding-inline: 58px 18px; min-height: 84px; gap: 12px; }
+[data-style="heraldic"] .topbar::before, [data-style="heraldic"] .topbar-title::before {
+  content: ""; position: absolute; inset-inline-start: 22px; top: 50%; width: 24px; height: 24px; margin-top: -12px; pointer-events: none;
+  background: var(--hx-gold); -webkit-mask: var(--hx-fleur) center / contain no-repeat; mask: var(--hx-fleur) center / contain no-repeat;
+}
+/* Glyph shimmer: a lighter copy on top flashes faintly every 7 s (opacity only). */
+[data-style="heraldic"] .topbar-title::before { background: var(--hx-hi); opacity: 0; filter: drop-shadow(0 0 calc(var(--glow) * 8px) var(--neon)); }
+[data-style="heraldic"][data-fx="on"] .topbar-title::before { animation: hx-shim 7s ease-in-out infinite; }
+/* Date in the title (chat, report, planner) - below the title as plain text. */
+[data-style="heraldic"] .topbar h1 > .muted { display: block; margin-top: 5px; font: 400 0.46em/1.3 var(--font-family); letter-spacing: 0; text-transform: none; color: var(--muted); overflow: hidden; text-overflow: ellipsis; }
+[data-style="heraldic"] .topbar-sub { margin-top: 4px; font-size: 0.86em; letter-spacing: 0; text-transform: none; }
+/* Search - a dark "well" with a thin border, no rounding. */
+[data-style="heraldic"] .search-field { min-height: 44px; border-radius: 0; background: var(--hx-well); box-shadow: none; border: 1px solid var(--hx-rule); color: var(--muted); padding-block: 0; padding-inline: 16px 12px; }
+[data-style="heraldic"] .search-field:hover, [data-style="heraldic"] .search-field:focus-visible { border-color: var(--hx-line); color: var(--ink); }
+[data-style="heraldic"] .search-field kbd { border-color: var(--hx-rule); border-radius: 0; }
+
+/* ── Round "wells" for icons ─────────────────────────────────────────────────────────────────────────── */
+[data-style="heraldic"] .icon-btn { border-radius: 50%; color: var(--hx-gold); background: transparent; box-shadow: none; }
+[data-style="heraldic"] .icon-btn:hover { color: var(--hx-hi); box-shadow: inset 0 0 0 1px var(--hx-rule); }
+[data-style="heraldic"] :is(.topbar .icon-btn, .icon-btn.medal, .composer-file, .composer-photo) {
+  width: 44px; height: 44px; color: var(--hx-gold); font-family: var(--font-num); font-size: 1.15em;
+  background: radial-gradient(circle at 50% 30%, rgba(var(--hx-tx), 0.06), transparent 70%), var(--hx-well);
+  box-shadow: inset 0 0 0 1px var(--hx-rule), inset 0 3px 8px rgba(0, 0, 0, 0.45), 0 1px 0 rgba(var(--hx-tx), 0.05);
+}
+[data-style="heraldic"][data-mode="light"] :is(.topbar .icon-btn, .icon-btn.medal, .composer-file, .composer-photo) {
+  box-shadow: inset 0 0 0 1px var(--hx-rule), inset 0 2px 5px rgba(var(--hx-shc), 0.16), 0 1px 0 #fff;
+}
+[data-style="heraldic"] :is(.topbar .icon-btn, .icon-btn.medal):hover, [data-style="heraldic"] .icon-btn[aria-pressed="true"] {
+  color: var(--hx-hi); box-shadow: inset 0 0 0 1px var(--hx-line), inset 0 3px 8px rgba(0, 0, 0, 0.45), 0 0 calc(var(--glow) * 22px) color-mix(in srgb, var(--neon) 45%, transparent);
+}
+[data-style="heraldic"][data-mode="light"] :is(.topbar .icon-btn, .icon-btn.medal):hover, [data-style="heraldic"][data-mode="light"] .icon-btn[aria-pressed="true"] {
+  color: var(--hx-gold); box-shadow: inset 0 0 0 1px var(--hx-line), 0 0 calc(var(--glow) * 16px) color-mix(in srgb, var(--neon) 40%, transparent);
+}
+[data-style="heraldic"] .icon { stroke-width: 1.45; }
+
+/* ── Section bar: lily crest at the top, the selected section is a well with a gold rim and halo ──────────── */
+[data-style="heraldic"] .side { padding: 22px 10px 18px; gap: 8px; }
+[data-style="heraldic"] .brand { position: relative; justify-content: center; padding: 6px 0 18px; margin-bottom: 4px; }
+[data-style="heraldic"] .brand .brand-mark { visibility: hidden; width: 34px !important; height: 34px !important; }
+[data-style="heraldic"] .brand::before, [data-style="heraldic"] .brand::after {
+  content: ""; position: absolute; left: 50%; top: 4px; width: 34px; height: 34px; margin-left: -17px; pointer-events: none;
+  background: var(--hx-gold); -webkit-mask: var(--hx-fleur) center / contain no-repeat; mask: var(--hx-fleur) center / contain no-repeat;
+}
+[data-style="heraldic"] .brand::after { background: var(--hx-hi); opacity: 0; filter: drop-shadow(0 0 calc(var(--glow) * 8px) var(--neon)); }
+[data-style="heraldic"][data-fx="on"] .brand::after { animation: hx-shim 7s ease-in-out infinite; animation-delay: -3s; }
+[data-style="heraldic"] .nav-wide .brand { justify-content: flex-start; padding-inline-start: 10px; }
+[data-style="heraldic"] .nav-wide .brand::before, [data-style="heraldic"] .nav-wide .brand::after { inset-inline-start: 27px; }
+/* A short gold dash under the crest */
+[data-style="heraldic"] .side > .brand + * { position: relative; }
+[data-style="heraldic"] .side .brand { border-bottom: 0; background: linear-gradient(var(--hx-line), var(--hx-line)) center bottom 4px / 28px 1px no-repeat; }
+[data-style="heraldic"] .nav-item { color: var(--muted); border-radius: 999px; }
+[data-style="heraldic"] .shell:not(.nav-wide) .side .nav-item { width: 44px; height: 44px; min-height: 44px; padding: 0; }
+[data-style="heraldic"] .nav-item:hover { color: var(--hx-hi); }
+[data-style="heraldic"][data-mode="light"] .side .nav-item:hover { color: #e3cf9c; }
+[data-style="heraldic"] .nav-item[aria-current="page"] {
+  color: var(--hx-hi); background: #0a0e18;
+  box-shadow: inset 0 0 0 1px var(--hx-line), 0 0 calc(var(--glow) * 22px) color-mix(in srgb, var(--neon) 40%, transparent);
+}
+[data-style="heraldic"] .nav-wide .side .nav-item[aria-current="page"] { border-radius: 0; background: linear-gradient(90deg, color-mix(in srgb, var(--neon) 16%, transparent), transparent), #0a0e18; }
+[data-style="heraldic"] .nav-toggle { color: var(--muted); }
+[data-style="heraldic"] .nav-badge.waiting { background: var(--accent2); color: var(--accent2-ink); }
+
+/* Light theme: the section bar stays night blue, with the same gold. */
+[data-style="heraldic"][data-mode="light"] .side {
+  --hx-card: #121a2e; --hx-line: color-mix(in srgb, var(--neon) 52%, transparent); --hx-tx: 255, 255, 255;
+  color: #ede5d4; --muted: #a9a294; --hx-gold: var(--neon); --hx-hi: color-mix(in srgb, var(--neon) 62%, #fff6e0);
+}
+[data-style="heraldic"][data-mode="light"] .side .brand::before { background: var(--neon); }
+[data-style="heraldic"][data-mode="light"] .side .nav-item[aria-current="page"] { color: color-mix(in srgb, var(--neon) 62%, #fff6e0); }
+[data-style="heraldic"][data-mode="light"] .side .brand span { color: var(--neon); }
+
+/* Profile - a coat-of-arms shield with initials */
+[data-style="heraldic"] .profile-chip { background: transparent; box-shadow: none; }
+[data-style="heraldic"] .avatar {
+  position: relative; width: 46px; height: 46px; border-radius: 0; overflow: visible; font-family: var(--font-num); font-size: 0.86em; letter-spacing: 0.04em;
+  color: var(--hx-hi); background: none; padding-bottom: 3px;
+}
+[data-style="heraldic"] .avatar::before, [data-style="heraldic"] .avatar::after {
+  content: ""; position: absolute; inset: 0; z-index: -1; pointer-events: none; -webkit-mask: var(--hx-shield) center / contain no-repeat; mask: var(--hx-shield) center / contain no-repeat;
+  background: color-mix(in srgb, var(--neon) 10%, #0a0e18);
+}
+[data-style="heraldic"] .avatar::after { z-index: 0; background: var(--neon); -webkit-mask-image: var(--hx-shield-line); mask-image: var(--hx-shield-line); }
+[data-style="heraldic"] .avatar { isolation: isolate; }
+[data-style="heraldic"] .avatar img { -webkit-mask: var(--hx-shield) center / contain no-repeat; mask: var(--hx-shield) center / contain no-repeat; }
+[data-style="heraldic"] .avatar.lg { width: 76px; height: 76px; font-size: 1.4em; }
+[data-style="heraldic"] .shell:not(.nav-wide) .profile-chip { padding: 2px; }
+
+/* ── Lists: Flow channels, chat and settings items - a rhombus pointer on the left and a gold glow ────────── */
+[data-style="heraldic"] :is(.flow-channel, .side-item, .side-sub, .note-row) { border-radius: 0; border: 0; border-bottom: 1px solid var(--hx-rule); box-shadow: none; }
+[data-style="heraldic"] .side-item.general { border: 0; }
+[data-style="heraldic"] :is(.flow-channel, .side-item, .side-sub, .note-row, .menu-item):hover { background: color-mix(in srgb, var(--neon) 7%, transparent); color: var(--ink); }
+[data-style="heraldic"] :is(.flow-channel.active, .side-item.active, .side-sub.active, .note-row.active, .settings-nav .nav-item[aria-current="page"]) {
+  position: relative; color: var(--ink); border-color: var(--hx-rule); box-shadow: none; border-radius: 0;
+  background: linear-gradient(90deg, color-mix(in srgb, var(--neon) 14%, transparent), transparent);
+}
+[data-style="heraldic"] :is(.flow-channel.active, .side-item.active, .settings-nav .nav-item[aria-current="page"])::before {
+  content: ""; position: absolute; inset-inline-start: -4px; top: 50%; width: 8px; height: 8px; margin-top: -4px; transform: rotate(45deg); pointer-events: none;
+  background: var(--neon); box-shadow: 0 0 calc(var(--glow) * 12px) var(--neon);
+}
+[data-style="heraldic"] .flow-channel-name { font-weight: 600; }
+[data-style="heraldic"] .flow-key { border-color: var(--hx-rule); border-radius: 0; font-family: var(--font-mono); }
+/* Channel state as a rhombus: running - gold, pulsing; new output - hollow rhombus, blinking; stopped - outline. */
+[data-style="heraldic"] .flow-dot { width: 9px; height: 9px; border-radius: 0; transform: rotate(45deg); background: transparent; box-shadow: inset 0 0 0 1px var(--muted); }
+[data-style="heraldic"] .flow-dot.running { background: var(--neon); box-shadow: 0 0 calc(var(--glow) * 8px) var(--neon); }
+[data-style="heraldic"] .flow-dot.unread { background: transparent; box-shadow: inset 0 0 0 1.5px var(--accent2), 0 0 calc(var(--glow) * 8px) var(--accent2); }
+[data-style="heraldic"] .flow-dot.failed { background: var(--danger); box-shadow: none; }
+[data-style="heraldic"][data-fx="on"] .flow-dot.running { animation: hx-beat 2.4s ease-in-out infinite; }
+[data-style="heraldic"][data-fx="on"] .flow-dot.unread { animation: hx-beat 1.2s steps(2) infinite; }
+[data-style="heraldic"] .flow-chanhead { padding-block: 4px 14px; padding-inline: 8px 4px; }
+/* Below the channels - a divider with arrows and a curl */
+[data-style="heraldic"] .flow-channels::before {
+  content: ""; position: absolute; inset-inline-start: 22px; inset-inline-end: 22px; bottom: 22px; height: 12px; pointer-events: none; background: var(--hx-gold);
+  -webkit-mask: var(--hx-arrow) left center / 26px 12px no-repeat, var(--hx-arrow-r) right center / 26px 12px no-repeat, var(--hx-scroll) center / 40px 12px no-repeat,
+    linear-gradient(#000, #000) left 34px center / calc(50% - 60px) 1px no-repeat, linear-gradient(#000, #000) right 34px center / calc(50% - 60px) 1px no-repeat;
+  mask: var(--hx-arrow) left center / 26px 12px no-repeat, var(--hx-arrow-r) right center / 26px 12px no-repeat, var(--hx-scroll) center / 40px 12px no-repeat,
+    linear-gradient(#000, #000) left 34px center / calc(50% - 60px) 1px no-repeat, linear-gradient(#000, #000) right 34px center / calc(50% - 60px) 1px no-repeat;
+}
+[data-style="heraldic"] .flow-channels { padding: 22px 16px 46px; }
+
+/* ── Conversation and terminal: a night well in a thin frame ─────────────────────────────────────────── */
+[data-style="heraldic"] .flow-center { padding: 20px 24px 18px; }
+[data-style="heraldic"] .flow-term { border-radius: 0; border: 1px solid var(--hx-rule); background: var(--term-bg); }
+[data-style="heraldic"] .flow-head { padding-bottom: 10px; border-bottom: 1px solid var(--hx-rule); }
+[data-style="heraldic"] .flow-theme-note { border-radius: 0; background: color-mix(in srgb, var(--neon) 10%, transparent); }
+
+/* Chat: a divider with arrows above the feed. */
+[data-style="heraldic"] .chat-main { position: relative; padding-top: 30px; }
+[data-style="heraldic"] .chat-main::before {
+  content: ""; position: absolute; inset-inline-start: 26px; inset-inline-end: 26px; top: 14px; height: 12px; pointer-events: none; background: var(--hx-gold); opacity: 0.9;
+  -webkit-mask: var(--hx-arrow) left center / 26px 12px no-repeat, var(--hx-arrow-r) right center / 26px 12px no-repeat, var(--hx-orn) center / 28px 12px no-repeat,
+    linear-gradient(90deg, transparent, #000 18%, #000 82%, transparent) left 34px center / calc(50% - 58px) 1px no-repeat,
+    linear-gradient(90deg, transparent, #000 18%, #000 82%, transparent) right 34px center / calc(50% - 58px) 1px no-repeat;
+  mask: var(--hx-arrow) left center / 26px 12px no-repeat, var(--hx-arrow-r) right center / 26px 12px no-repeat, var(--hx-orn) center / 28px 12px no-repeat,
+    linear-gradient(90deg, transparent, #000 18%, #000 82%, transparent) left 34px center / calc(50% - 58px) 1px no-repeat,
+    linear-gradient(90deg, transparent, #000 18%, #000 82%, transparent) right 34px center / calc(50% - 58px) 1px no-repeat;
+}
+[data-style="heraldic"] .chat-side { border-inline-end: 1px solid var(--hx-rule); }
+/* Messages - a dark plaque with a thin border and beveled corners */
+[data-style="heraldic"] :is(.msg-card, .step-bubble) {
+  border-radius: 0; background: var(--hx-card2); box-shadow: inset 0 0 0 1px var(--hx-rule);
+  clip-path: polygon(8px 0, 100% 0, 100% calc(100% - 8px), calc(100% - 8px) 100%, 0 100%, 0 8px);
+}
+[data-style="heraldic"] .msg-wrap.msg-selected > .content-card.msg-card, [data-style="heraldic"] .step-msg.step-selected > .content-card.step-bubble, [data-style="heraldic"] .content-card.active-task.selected {
+  box-shadow: inset 0 0 0 1px var(--hx-line), inset 0 0 calc(var(--glow) * 24px) color-mix(in srgb, var(--neon) 22%, transparent);
+  background: color-mix(in srgb, var(--neon) 9%, var(--hx-card2));
+}
+[data-style="heraldic"] .md blockquote { border-inline-start-color: var(--hx-line); }
+[data-style="heraldic"] .md :not(pre) > code { background: color-mix(in srgb, var(--neon) 12%, transparent); border-radius: 0; }
+[data-style="heraldic"] .md pre { background: var(--hx-well); border-color: var(--hx-rule); border-radius: 0; }
+[data-style="heraldic"] .inset { border-radius: 0; background: var(--hx-well); box-shadow: inset 0 0 0 1px var(--hx-rule); }
+
+/* ── Content cards (day events, items) - flat, thin border; lift on hover ──────────────────────────────── */
+[data-style="heraldic"] .content-card { border-radius: 0; background: var(--hx-card2); box-shadow: inset 0 0 0 1px var(--hx-rule); }
+[data-style="heraldic"] .raised { border-radius: 0; background: var(--hx-card2); box-shadow: 0 10px 24px -8px rgba(var(--hx-shc), var(--hx-sho)), inset 0 0 0 1px var(--hx-rule); }
+[data-style="heraldic"] .right .content-card { transition: transform 0.6s cubic-bezier(0.2, 0.7, 0.2, 1), box-shadow 0.6s; }
+[data-style="heraldic"][data-motion="full"] .right .content-card:hover { transform: translateY(-2px); box-shadow: inset 0 0 0 1px var(--hx-line), 0 10px 18px -10px rgba(var(--hx-shc), var(--hx-sho)); }
+[data-style="heraldic"] .shell:not([data-page="flow"]) .right > .raised { box-shadow: var(--panel-shadow); }
+
+/* ── Buttons - pointed (rhombus) ends, thin gold border; primary - solid gold ──────────────────────────── */
+[data-style="heraldic"] .btn {
+  --cut: 10px;
+  position: relative; isolation: isolate; background: none; box-shadow: none; border-radius: 0; color: var(--ink); min-height: 42px; padding: 0 24px;
+  font-family: var(--font-head); font-weight: 700; letter-spacing: 0.18em; text-transform: uppercase; font-size: 0.86em;
+}
+[data-style="heraldic"] .btn::before, [data-style="heraldic"] .btn::after {
+  content: ""; position: absolute; inset: 0; z-index: -2; pointer-events: none;
+  clip-path: polygon(var(--cut) 0, calc(100% - var(--cut)) 0, 100% 50%, calc(100% - var(--cut)) 100%, var(--cut) 100%, 0 50%); background: var(--hx-line);
+}
+[data-style="heraldic"] .btn::after { inset: 1px; z-index: -1; background: var(--hx-card2); transition: opacity 0.3s; }
+[data-style="heraldic"] .btn:hover { color: var(--hx-hi); }
+[data-style="heraldic"][data-mode="light"] .btn:hover { color: var(--hx-gold); }
+[data-style="heraldic"] .btn:hover::after { opacity: 0.82; }
+[data-style="heraldic"] .btn:active, [data-style="heraldic"] .btn[aria-pressed="true"] { box-shadow: none; color: var(--hx-hi); transform: translateY(1px); }
+[data-style="heraldic"][data-mode="light"] .btn[aria-pressed="true"] { color: var(--hx-gold); }
+[data-style="heraldic"] .btn.sm { --cut: 8px; min-height: 32px; padding: 0 16px; font-size: 0.78em; letter-spacing: 0.16em; }
+[data-style="heraldic"] .btn.primary { color: var(--hx-on-gold); }
+[data-style="heraldic"] .btn.primary::before { background: linear-gradient(180deg, var(--hx-hi), var(--accent) 70%); }
+[data-style="heraldic"] .btn.primary::after { display: none; }
+[data-style="heraldic"] .btn.primary:hover { color: var(--hx-on-gold); filter: drop-shadow(0 0 calc(var(--glow) * 12px) color-mix(in srgb, var(--neon) 60%, transparent)); }
+[data-style="heraldic"][data-mode="light"] .btn.primary { color: #f0dca8; }
+[data-style="heraldic"][data-mode="light"] .btn.primary::before { background: linear-gradient(180deg, #232b40, #151b2b); }
+[data-style="heraldic"][data-mode="light"] .btn.primary:hover { color: #f7e7bd; }
+[data-style="heraldic"] .btn.danger { color: #f0b3a6; }
+[data-style="heraldic"] .btn.danger::before { background: #b65b4b; }
+[data-style="heraldic"][data-mode="light"] .btn.danger { color: #8e2f20; }
+[data-style="heraldic"][data-mode="light"] .btn.danger::before { background: #a2402f; }
+[data-style="heraldic"][data-mode="light"] .btn.danger::after { background: #f8ece6; }
+[data-style="heraldic"] .btn.ghost { color: var(--hx-gold); }
+[data-style="heraldic"] .btn.ghost::before, [data-style="heraldic"] .btn.ghost::after { display: none; }
+[data-style="heraldic"] .btn.ghost:hover { background: color-mix(in srgb, var(--neon) 8%, transparent); }
+[data-style="heraldic"] .btn:disabled { opacity: 0.45; }
+[data-style="heraldic"] .btn .icon { stroke-width: 1.6; }
+/* Theme button with a label */
+[data-style="heraldic"] .topbar .btn { min-height: 44px; }
+
+/* ── Fields, toggles, segments ───────────────────────────────────────────────────────────────────────── */
+[data-style="heraldic"] :is(.input, .textarea, .select) { border-radius: 0; background-color: var(--hx-well); box-shadow: none; border: 1px solid var(--hx-rule); min-height: 44px; }
+[data-style="heraldic"] :is(.input, .textarea, .select):focus { border-color: var(--hx-line); }
+[data-style="heraldic"] .select { background-image: linear-gradient(45deg, transparent 50%, var(--hx-gold) 50%), linear-gradient(135deg, var(--hx-gold) 50%, transparent 50%); }
+/* Toggle - a capsule with a gold border, a gold knob */
+[data-style="heraldic"] .toggle .track { width: 54px; height: 30px; border-radius: 15px; background: var(--hx-well); box-shadow: inset 0 0 0 1px var(--hx-line); }
+[data-style="heraldic"] .toggle .track::after { top: 4px; inset-inline-start: 4px; width: 22px; height: 22px; background: var(--muted); box-shadow: none; transition: transform 0.5s cubic-bezier(0.3, 1.3, 0.5, 1); }
+[data-style="heraldic"] .toggle input:checked + .track { background: var(--hx-well); }
+[data-style="heraldic"] .toggle input:checked + .track::after {
+  transform: translateX(24px); background: radial-gradient(circle at 40% 35%, var(--hx-hi), var(--neon) 70%); box-shadow: 0 0 calc(var(--glow) * 12px) var(--neon);
+}
+/* Checkbox - a rhombus; checked - a gold rhombus inside */
+[data-style="heraldic"] :is(.check input, input[type="checkbox"]:not(.toggle input)) {
+  appearance: none; width: 16px; height: 16px; margin: 3px; border-radius: 0; transform: rotate(45deg); background: transparent; box-shadow: inset 0 0 0 1px var(--hx-line);
+  display: inline-grid; place-items: center; flex: none; cursor: pointer;
+}
+[data-style="heraldic"] :is(.check input, input[type="checkbox"]:not(.toggle input)):checked { background: transparent; box-shadow: inset 0 0 0 1px var(--hx-line); }
+[data-style="heraldic"] :is(.check input, input[type="checkbox"]:not(.toggle input)):checked::after {
+  content: ""; width: 8px; height: 8px; border: 0; transform: none; background: var(--neon); box-shadow: 0 0 calc(var(--glow) * 10px) var(--neon);
+}
+[data-style="heraldic"] :is(.check input, input[type="checkbox"]:not(.toggle input)):focus-visible { outline: 1px solid var(--hx-hi); outline-offset: 3px; }
+/* Slider - a thin gold thread and a knob */
+[data-style="heraldic"] .range { height: 4px; border-radius: 0; background: var(--hx-rule); box-shadow: none; }
+[data-style="heraldic"] .range::-webkit-slider-thumb { width: 16px; height: 16px; border: 0; background: radial-gradient(circle at 40% 35%, var(--hx-hi), var(--neon) 70%); box-shadow: 0 0 calc(var(--glow) * 10px) var(--neon); }
+/* Segments - a row in a thin frame, the selected one with a gold glow */
+[data-style="heraldic"] .seg { gap: 0; padding: 0; border-radius: 0; box-shadow: none; border: 1px solid var(--hx-rule); }
+[data-style="heraldic"] .seg button { border-radius: 0; color: var(--muted); font-family: var(--font-head); font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase; font-size: 0.8em; min-height: 36px; padding: 6px 14px; }
+[data-style="heraldic"] .seg button[aria-pressed="true"] { background: color-mix(in srgb, var(--neon) 18%, transparent); color: var(--hx-hi); box-shadow: none; }
+[data-style="heraldic"][data-mode="light"] .seg button[aria-pressed="true"] { color: var(--hx-gold); background: color-mix(in srgb, var(--accent) 14%, transparent); }
+
+/* ── Status badges: clipped corners, small caps; "Done" - gold, "In progress" - an ink plate with a rhombus ── */
+[data-style="heraldic"] .badge {
+  border-radius: 0; padding: 3px 10px; gap: 6px; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; font-size: 0.7em;
+  clip-path: polygon(6px 0, 100% 0, 100% calc(100% - 6px), calc(100% - 6px) 100%, 0 100%, 0 6px);
+  background: rgba(var(--hx-tx), 0.07); color: var(--muted);
+}
+[data-style="heraldic"] .badge.chip { text-transform: none; letter-spacing: 0.02em; font-size: 0.78em; }
+[data-style="heraldic"] .badge.ok { background: color-mix(in srgb, var(--neon) 22%, var(--hx-card)); color: var(--hx-hi); }
+[data-style="heraldic"][data-mode="light"] .badge.ok { background: color-mix(in srgb, var(--accent) 14%, var(--hx-card)); color: var(--hx-hi); }
+[data-style="heraldic"] .badge.danger { background: color-mix(in srgb, var(--danger) 14%, var(--hx-card)); color: color-mix(in srgb, var(--danger) 50%, var(--ink)); }
+[data-style="heraldic"] .badge.warn { background: rgba(var(--hx-tx), 0.07); color: var(--muted); }
+[data-style="heraldic"] :is(.badge.progress, .badge.ok:has(> .tabular)) { background: var(--ink); color: var(--hx-card); }
+[data-style="heraldic"] .badge:has(> .tabular) > .tabular { font-family: var(--font-family); font-weight: 700; }
+[data-style="heraldic"] :is(.badge.progress, .badge.ok:has(> .tabular))::before {
+  content: ""; width: 7px; height: 7px; flex: none; transform: rotate(45deg); background: var(--neon);
+}
+[data-style="heraldic"][data-fx="on"] :is(.badge.progress, .badge.ok:has(> .tabular))::before { animation: hx-beat 2.4s ease-in-out infinite; }
+[data-style="heraldic"] .ev-timer.running { color: var(--hx-gold); font-family: var(--font-num); font-size: 1.1em; }
+
+/* ── Calendar: days in Cormorant Garamond, today - a gold rhombus, days with events - a small rhombus dot ──── */
+[data-style="heraldic"] .cal-head { font-family: var(--font-head); font-weight: 700; letter-spacing: 0.24em; text-transform: uppercase; color: var(--hx-gold); font-size: 0.95em; }
+[data-style="heraldic"] .cal-head .icon-btn { width: 34px; height: 34px; background: var(--hx-well); box-shadow: inset 0 0 0 1px var(--hx-rule); }
+[data-style="heraldic"] .cal-wd { font-weight: 700; font-size: 0.72em; letter-spacing: 0.08em; }
+[data-style="heraldic"] .cal-day { position: relative; isolation: isolate; font-size: 1.02em; border-radius: 0; color: var(--ink); }
+[data-style="heraldic"] .cal-day:hover { color: var(--hx-hi); }
+[data-style="heraldic"][data-mode="light"] .cal-day:hover { color: var(--hx-gold); }
+[data-style="heraldic"] .cal-day.today { color: var(--hx-on-gold); }
+[data-style="heraldic"] .cal-day[aria-selected="true"] { box-shadow: inset 0 -1px 0 var(--hx-line); color: var(--hx-hi); }
+[data-style="heraldic"] .cal-day.today[aria-selected="true"] { color: var(--hx-on-gold); box-shadow: none; }
+[data-style="heraldic"] :is(.cal-day.today, .cal-day.range-edge)::before {
+  content: ""; position: absolute; left: 50%; top: 50%; width: 26px; height: 26px; margin: -16px 0 0 -13px; transform: rotate(45deg); z-index: -1; border-radius: 0;
+  background: linear-gradient(135deg, var(--hx-hi), var(--neon)); box-shadow: 0 0 calc(var(--glow) * 16px) var(--neon);
+}
+[data-style="heraldic"][data-mode="light"] .cal-day[aria-selected="true"] { color: var(--hx-gold); }
+[data-style="heraldic"][data-mode="light"] :is(.cal-day.today, .cal-day.today[aria-selected="true"]) { color: #f7f2e8; }
+[data-style="heraldic"][data-mode="light"] :is(.cal-day.today, .cal-day.range-edge)::before { background: linear-gradient(135deg, #2a3350, #161c2c); box-shadow: none; }
+[data-style="heraldic"] .cal-day.has-report::after { width: 4px; height: 4px; border-radius: 0; transform: rotate(45deg); background: var(--neon); bottom: 3px; }
+[data-style="heraldic"] .cal-day.has-event:not(.today)::before { border-radius: 0; transform: rotate(45deg); width: 4px; height: 4px; background: var(--accent2); }
+[data-style="heraldic"] .cal-day.in-range { background: color-mix(in srgb, var(--neon) 12%, transparent); }
+[data-style="heraldic"] .cal-day.range-edge { background: none; color: var(--hx-on-gold); }
+
+/* ── Flow metrics: a dial with a gold arc, bars are thin gold spires with a rhombus ─────────────────────── */
+[data-style="heraldic"] .mring-svg .track { stroke: var(--hx-rule); stroke-width: 3; }
+[data-style="heraldic"] .mring-svg .arc { stroke: var(--neon); stroke-width: 5; stroke-linecap: butt; filter: drop-shadow(0 0 calc(var(--glow) * 6px) var(--neon)); }
+[data-style="heraldic"] .mring-svg .ticks { display: block; stroke: var(--hx-line); stroke-width: 4; stroke-dasharray: 1 5.3; opacity: 0.8; }
+[data-style="heraldic"] .mring-svg text:not(.rl) { fill: var(--ink); font-size: 32px; }
+[data-style="heraldic"] .mring-svg .rl { fill: var(--muted); }
+[data-style="heraldic"] .mlegend b { font-size: 1.25em; }
+[data-style="heraldic"] .mtrack { max-width: 10px; justify-content: center; }
+[data-style="heraldic"] .mbar { width: 6px; border-radius: 0; position: relative; background: linear-gradient(180deg, var(--hx-hi), color-mix(in srgb, var(--neon) 30%, transparent)); }
+[data-style="heraldic"] .mbar::before { content: ""; position: absolute; inset-inline-start: -2px; top: -5px; width: 10px; height: 10px; transform: rotate(45deg) scale(0.7); background: var(--hx-hi); }
+[data-style="heraldic"] .metric-seg { border: 1px solid var(--hx-rule); flex-wrap: nowrap; }
+[data-style="heraldic"] .metric-seg button { letter-spacing: 0.08em; padding: 6px 4px; min-width: 0; white-space: nowrap; }
+
+/* ── Dialogs, menus, tooltips ─────────────────────────────────────────────────────────────────────────── */
+[data-style="heraldic"] .modal { padding: 30px 32px 24px; }
+[data-style="heraldic"] .backdrop { background: color-mix(in srgb, #05070c 62%, transparent); }
+[data-style="heraldic"][data-mode="light"] .backdrop { background: color-mix(in srgb, #d9d0bf 62%, transparent); }
+[data-style="heraldic"] .popover, [data-style="heraldic"] .popover.raised { border-radius: 0; background: var(--hx-card); box-shadow: inset 0 0 0 1px var(--hx-line), 0 18px 34px -10px rgba(var(--hx-shc), var(--hx-sho)); }
+[data-style="heraldic"] body > .popover.raised.date-pop { background: var(--hx-card); }
+[data-style="heraldic"] .menu-item { border-radius: 0; }
+[data-style="heraldic"] .menu-item:hover, [data-style="heraldic"] .menu-item:focus-visible { color: var(--hx-hi); }
+[data-style="heraldic"][data-mode="light"] :is(.menu-item:hover, .menu-item:focus-visible) { color: var(--hx-gold); }
+[data-style="heraldic"] .menu-sep { background: var(--hx-rule); }
+[data-style="heraldic"] .toast {
+  border-radius: 0; color: var(--ink); background: var(--hx-card); box-shadow: inset 0 0 0 1px var(--hx-line), 0 18px 34px -10px rgba(var(--hx-shc), var(--hx-sho));
+  clip-path: polygon(10px 0, calc(100% - 10px) 0, 100% 10px, 100% calc(100% - 10px), calc(100% - 10px) 100%, 10px 100%, 0 calc(100% - 10px), 0 10px);
+}
+[data-style="heraldic"] .toast.error { color: #f0b3a6; box-shadow: inset 0 0 0 1px #b65b4b; }
+[data-style="heraldic"][data-mode="light"] .toast.error { color: #8e2f20; background: #f8ece6; box-shadow: inset 0 0 0 1px #a2402f; }
+[data-style="heraldic"] .help-panel { --hx-r: 18px; }
+
+/* Scrollbars - a thin gold strip with a hairline track */
+[data-style="heraldic"] * { scrollbar-width: thin; scrollbar-color: var(--hx-line) transparent; }
+[data-style="heraldic"] ::-webkit-scrollbar { width: 8px; height: 8px; }
+[data-style="heraldic"] ::-webkit-scrollbar-thumb { background: var(--hx-line); border: 3px solid transparent; background-clip: padding-box; border-radius: 0; }
+[data-style="heraldic"] ::-webkit-scrollbar-track { background: linear-gradient(90deg, transparent 3.5px, var(--hx-rule) 3.5px 4.5px, transparent 4.5px); }
+
+/* ── Frame glint on hover: a light streak runs along the frame's top and bottom lines (transform and
+   opacity only; the streak is a third of the width and stays inside the card, so no scrollbar appears). ───── */
+[data-style="heraldic"] :is(.side, .topbar, .flow-channels, .flow-center, .main > .topbar + :not(.help-panel):not(.flow), .right > *, .modal)::after {
+  content: ""; position: absolute; top: var(--hx-d); bottom: var(--hx-d); inset-inline-start: var(--hx-e); width: calc((100% - 2 * var(--hx-e)) * 0.3);
+  pointer-events: none; z-index: 2; opacity: 0;
+  background: linear-gradient(90deg, transparent, var(--hx-sweep), transparent) left top / 100% 1px no-repeat,
+    linear-gradient(90deg, transparent, var(--hx-sweep), transparent) left bottom / 100% 1px no-repeat;
+  filter: drop-shadow(0 0 calc(var(--glow) * 5px) var(--neon));
+  transition: opacity 0.8s;
+}
+[data-style="heraldic"][data-fx="on"] :is(.side, .topbar, .flow-channels, .flow-center, .main > .topbar + :not(.help-panel):not(.flow), .right > *, .modal):hover::after {
+  opacity: calc(var(--fx) + 0.2); animation: hx-sweep 3.4s cubic-bezier(0.45, 0, 0.25, 1) infinite;
+}
+/* Right column (desktop): cards lift slightly on hover. */
+[data-style="heraldic"] .shell .right > * { transition: transform 0.6s cubic-bezier(0.2, 0.7, 0.2, 1); }
+[data-style="heraldic"][data-fx="on"] .shell .right > :hover { transform: translateY(-3px); }
+[data-style="heraldic"] .shell .right > .flow-projects:hover { transform: none; }
+
+@keyframes hx-sweep { from { transform: translateX(0); } to { transform: translateX(233.33%); } }
+@keyframes hx-shim { 0%, 62%, 100% { opacity: 0; } 78% { opacity: 0.9; } }
+@keyframes hx-beat { 50% { opacity: 0.35; } }
+
+/* ── Narrow desktop window (<= 1100 px): the top card on one line - smaller paddings. */
+@media (min-width: 641px) and (max-width: 1100px) {
+  [data-style="heraldic"] .topbar { padding-block: 12px; padding-inline: 54px 14px; min-height: 76px; }
+  [data-style="heraldic"] :is(.topbar::before, .topbar-title::before) { inset-inline-start: 20px; width: 22px; height: 22px; margin-top: -11px; }
+  [data-style="heraldic"] .topbar h1 { font-size: 1.5em; letter-spacing: 0.16em; }
+  [data-style="heraldic"] .topbar .btn { padding: 0 14px; }
+  [data-style="heraldic"] .topbar .icon-btn { width: 40px; height: 40px; }
+}
+
+/* Desktop top card on one line: the narrower the card, the denser the buttons and title.
+   Placed after the narrow-window rules to override them; on phones (<= 640 px) its own rules follow below. */
+@container topbar (max-width: 1060px) {
+  @media (min-width: 641px) {
+    [data-style="heraldic"] .topbar { gap: 8px; }
+    [data-style="heraldic"] .topbar .btn { --cut: 8px; padding: 0 12px; letter-spacing: 0.08em; }
+    [data-style="heraldic"] .topbar .seg button { padding: 6px 9px; letter-spacing: 0.06em; }
+    [data-style="heraldic"] .topbar h1 { font-size: 1.45em; letter-spacing: 0.12em; }
+    [data-style="heraldic"] .topbar .icon-btn { width: 40px; height: 40px; }
+  }
+}
+@container topbar (max-width: 860px) {
+  @media (min-width: 641px) {
+    [data-style="heraldic"] .topbar h1 { font-size: 1.3em; letter-spacing: 0.08em; }
+    /* As in styles.css: icon buttons show only the icon (the label is in the tooltip and for screen readers). */
+    [data-style="heraldic"] .topbar .btn:has(> svg) { font-size: 0; gap: 0; padding-inline: 12px; }
+    [data-style="heraldic"] .topbar .seg button { padding: 6px 7px; letter-spacing: 0.03em; }
+  }
+}
+
+/* ── Phone (<= 640 px, like mobile.css): sections at the bottom as a separate card ── */
+@media (max-width: 640px) {
+  [data-style="heraldic"] .topbar { padding-block: 10px; padding-inline: 50px 10px; min-height: 72px; --topbar-emblem: 36px; }
+  [data-style="heraldic"] .topbar::before, [data-style="heraldic"] .topbar-title::before { inset-inline-start: 16px; top: 36px; }
+  [data-style="heraldic"] .topbar h1 { font-size: 1.6em; }
+  /* Long labels ("Reissue certificate" in other languages) fit the width of a phone. */
+  [data-style="heraldic"] .btn { padding: 0 14px; letter-spacing: 0.08em; }
+  [data-style="heraldic"] .topbar .icon-btn { width: 44px; height: 44px; }
+  [data-style="heraldic"] .shell .side, [data-style="heraldic"] .shell.nav-wide .side { padding: 8px 6px; --hx-r: 12px; --hx-d: 5px; }
+  [data-style="heraldic"] .shell .side .nav-item, [data-style="heraldic"] .shell.nav-wide .side .nav-item { width: auto; height: auto; min-height: 52px; border-radius: 0; }
+  [data-style="heraldic"] .shell .side .nav-item[aria-current="page"] { background: none; box-shadow: none; }
+  [data-style="heraldic"] .shell .side .nav-item[aria-current="page"] .icon {
+    padding: 9px; width: 40px; height: 40px; border-radius: 50%; background: #0a0e18;
+    box-shadow: inset 0 0 0 1px var(--hx-line), 0 0 calc(var(--glow) * 18px) color-mix(in srgb, var(--neon) 40%, transparent);
+  }
+  [data-style="heraldic"] .shell .side .nav-item::before { display: none; }
+  [data-style="heraldic"] :is(.main > .topbar + :not(.help-panel):not(.flow), .flow-center) { --hx-r: 16px; --hx-d: 6px; }
+  [data-style="heraldic"] .flow-channels { padding-bottom: 16px; }
+  [data-style="heraldic"] .flow-channels::before { display: none; }
+  [data-style="heraldic"] .chat-main { padding-top: 26px; }
+  [data-style="heraldic"] .chat-main::before { inset-inline-start: 14px; inset-inline-end: 14px; top: 10px; }
+  [data-style="heraldic"] :is(.side, .topbar, .flow-channels, .flow-center, .main > .topbar + :not(.help-panel):not(.flow), .right > *, .modal)::after { display: none; }
+}
+
+/* Right to left: the toggle knob moves the other way. */
+[data-style="heraldic"][dir="rtl"] .toggle input:checked + .track::after { transform: translateX(-24px); }

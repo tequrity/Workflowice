@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "kdf": {
+    "memory_kib": 64,
+    "iterations": 1,
+    "parallelism": 1
+  },
+  "pw_salt": "5lw0GTKkNiBGgHkODA/y2w==",
+  "pw_wrapped": "tTcUOFFLO9Qr16o+uoJLGuMNyGc122c2fySaCNpj1KgX7aesvtuXJNT/eGxqEEIiR81C0djDSL7B1+J13vSZ7yKgAlpc9GnS",
+  "rec_salt": "ZMsOIPT+Nei/Yk6HXszblw==",
+  "rec_wrapped": "nx1XN/z7tgf3X4gLVYP5QqfYoUuzYQkdcZKBoZhNW2u0+AuYe1mw2a4d0CpDzZm7lt44F4b6C6XA+eWcrGMcS1Zs7rG+pmoP"
+}

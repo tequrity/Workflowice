@@ -1,0 +1,10 @@
+Format: https://www.debian.org/doc/packaging-manuals/copyright-format/1.0/
+Upstream-Name: Workflowice
+Source: https://github.com/tequrity/Workflowice
+
+Files: *
+Copyright: 2026 tequrity
+License: AGPL-3.0-only
+ The full text is in /usr/lib/Workflowice/LICENSE.txt. The notices of the
+ bundled icons, fonts and libraries are in
+ /usr/lib/Workflowice/THIRD-PARTY-NOTICES.txt.

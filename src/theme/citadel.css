@@ -1,0 +1,703 @@
+/* Ice Citadel. Dark "Ice Night": a gothic citadel of black ice under the northern lights, with translucent cards,
+   silver filigree corners and an aurora behind the cards. Light "Polar Day": white ice, silver, crisp cold shadows,
+   the aurora is a faint rainbow refraction.
+
+   Card depth is texture and cracks instead of a real blur, which slows WebKitGTK down. Images are CSS variables from
+   citadelArt.ts (ThemeFx injects them once). Card ornaments are the card's own background; frost is ::before, the
+   edge glint is ::after. Frost grows in card corners while the user is idle, only in the corners and beneath the
+   content, so it never covers text or buttons. Motion uses only transform and opacity, stops when the window loses
+   focus (fx.css) and is turned off by "Reduce motion" ([data-fx] = off). Strength is --fx, glow is --glow, texture
+   is --texture, shadows are --depth. */
+
+[data-style="citadel"] {
+  --ic-bg: #050c15;
+  --ic-hair: rgba(190, 226, 248, 0.17);
+  --ic-hair2: rgba(190, 226, 248, 0.08);
+  --ic-edge: rgba(200, 228, 244, 0.42);
+  --ic-edge-hi: rgba(236, 248, 255, 0.62);
+  --ic-edge-lo: rgba(120, 150, 170, 0.4);
+  --ic-well: rgba(1, 6, 11, 0.84);
+  --ic-well2: rgba(12, 26, 38, 0.66);
+  --ic-chip: rgba(150, 210, 240, 0.07);
+  --ic-violet: #b7a4ff; /* = CITADEL_FIXED.violet.dark */
+  --ic-ember: #ffb56e; /* = CITADEL_FIXED.ember.dark */
+  --ic-sh: rgba(0, 4, 10, 0.8);
+  --ic-frost-a: 0.5;
+  --ic-cover: 5, 13, 22;
+  --ic-sil: linear-gradient(135deg, #4c5f6d 0%, #d9e9f3 16%, #7f95a4 30%, #f6fbff 46%, #647a89 60%, #c2d4df 78%, #40525f 100%);
+  --ic-silV: linear-gradient(180deg, #f2f9fd 0%, #9db2c0 35%, #4f6270 70%, #a9bdca 100%);
+  --ic-pane: linear-gradient(180deg, rgba(10, 26, 42, 0.82) 0, rgba(8, 20, 32, 0.84) 90px, rgba(5, 13, 22, 0.88) 260px, rgba(3, 9, 16, 0.9) 100%); /* top = CITADEL_ICE.pane */
+  --ic-bubble: linear-gradient(180deg, rgba(150, 210, 240, 0.1), rgba(30, 60, 80, 0.16));
+  --term-cursor: var(--neon);
+  --panel-border: 1px solid var(--ic-edge);
+  --panel-radius: 12px;
+  --panel-shadow: 0 0 0 1px rgba(0, 0, 0, 0.5), 0 calc(var(--depth) * 18px) calc(var(--depth) * 36px) calc(var(--depth) * -12px) var(--ic-sh),
+    inset 0 1px 0 rgba(235, 248, 255, 0.2), inset 0 0 40px rgba(120, 210, 255, calc(0.07 * var(--glow)));
+}
+[data-style="citadel"][data-mode="light"] {
+  --ic-bg: #cfdfea;
+  --ic-hair: rgba(40, 80, 110, 0.22);
+  --ic-hair2: rgba(40, 80, 110, 0.1);
+  --ic-edge: rgba(120, 150, 172, 0.7);
+  --ic-edge-hi: rgba(255, 255, 255, 0.95);
+  --ic-edge-lo: rgba(110, 138, 158, 0.75);
+  --ic-well: rgba(252, 254, 255, 0.9);
+  --ic-well2: rgba(226, 238, 246, 0.7);
+  --ic-chip: rgba(30, 90, 130, 0.06);
+  --ic-violet: #5a3fcb; /* = CITADEL_FIXED.violet.light */
+  --ic-ember: #9a4c00; /* = CITADEL_FIXED.ember.light */
+  --ic-sh: rgba(30, 60, 90, 0.3);
+  --ic-frost-a: 0.6;
+  --ic-cover: 248, 251, 253;
+  --ic-sil: linear-gradient(135deg, #9fb4c2 0%, #ffffff 16%, #a9bdca 30%, #ffffff 46%, #8ea5b4 60%, #e9f2f7 78%, #7f97a8 100%);
+  --ic-silV: linear-gradient(180deg, #ffffff 0%, #b9cbd6 40%, #8ba1b0 80%, #d5e2ea 100%);
+  --ic-pane: linear-gradient(180deg, rgba(255, 255, 255, 0.74) 0%, rgba(248, 251, 253, 0.84) 40%, rgba(238, 245, 250, 0.92) 100%);
+  --ic-bubble: linear-gradient(180deg, #ffffff, #f1f7fa);
+  --panel-shadow: 0 0 0 1px rgba(80, 120, 150, 0.12), 0 calc(var(--depth) * 14px) calc(var(--depth) * 30px) calc(var(--depth) * -12px) var(--ic-sh),
+    0 2px 3px rgba(40, 70, 100, 0.12), inset 0 1px 0 #fff, inset 0 0 30px rgba(150, 200, 235, 0.18);
+}
+
+/* ── Background: night sky over the ice with a turquoise glow at the top; "Polar Day" is bright white ice ─────── */
+[data-style="citadel"] body {
+  background: radial-gradient(1100px 520px at 62% -6%, rgba(40, 120, 140, 0.3), transparent 70%), radial-gradient(900px 700px at 8% 110%, rgba(70, 50, 140, 0.22), transparent 70%),
+    radial-gradient(1600px 1100px at 50% 40%, #0a1724 0%, #050c15 55%, #02050a 100%), var(--ic-bg);
+}
+[data-style="citadel"][data-mode="light"] body {
+  background: radial-gradient(700px 500px at 78% -6%, #ffffff 0%, rgba(255, 255, 255, 0) 70%), radial-gradient(1200px 800px at 10% 110%, rgba(120, 160, 195, 0.55), transparent 70%),
+    linear-gradient(180deg, #e3eef5 0%, #cfdfea 55%, #b7cddd 100%);
+}
+[data-style="citadel"] .shell { position: relative; z-index: 1; }
+[data-style="citadel"] :is(code, kbd, pre, .mono) { font-family: var(--font-mono); }
+[data-style="citadel"] a { color: var(--accent); }
+
+/* ── Cards are ice: filigree corners, thin inner border, refraction, cracks and texture inside, translucent ─ */
+[data-style="citadel"] :is(.side, .topbar, .right, .main > .topbar + :not(.help-panel):not(.flow), .flow-channels, .flow-center,
+  .shell[data-page="flow"] .right > *, .shell:not([data-page="flow"]) .right > *, .modal, .auth-card, .help-panel) {
+  --panel-bg:
+    var(--ic-trc-tl) left top / 46px 46px no-repeat border-box,
+    var(--ic-trc-tr) right top / 46px 46px no-repeat border-box,
+    var(--ic-trc-bl) left bottom / 46px 46px no-repeat border-box,
+    var(--ic-trc-br) right bottom / 46px 46px no-repeat border-box,
+    linear-gradient(var(--ic-hair), var(--ic-hair)) left 24px top 5px / calc(100% - 48px) 1px no-repeat,
+    linear-gradient(var(--ic-hair), var(--ic-hair)) left 24px bottom 5px / calc(100% - 48px) 1px no-repeat,
+    linear-gradient(var(--ic-hair), var(--ic-hair)) left 5px top 24px / 1px calc(100% - 48px) no-repeat,
+    linear-gradient(var(--ic-hair), var(--ic-hair)) right 5px top 24px / 1px calc(100% - 48px) no-repeat,
+    linear-gradient(115deg, transparent 30%, rgba(210, 240, 255, 0.07) 38%, rgba(210, 240, 255, 0.015) 44%, transparent 48%, transparent 62%, rgba(200, 170, 255, 0.05) 66%, transparent 70%),
+    /* "Texture": the same ice over the cracks and rime; the lower the texture, the more densely it covers them */
+    linear-gradient(rgba(var(--ic-cover), calc((1 - var(--texture)) * 0.6)), rgba(var(--ic-cover), calc((1 - var(--texture)) * 0.6))),
+    var(--ic-inc) var(--ic-inc-x, 78%) var(--ic-inc-y, 22%) / 400px 400px no-repeat,
+    var(--ic-tex) 0 0 / 300px 300px,
+    var(--ic-pane);
+  position: relative;
+  border-color: var(--ic-edge-hi) var(--ic-edge) var(--ic-edge-lo) var(--ic-edge);
+}
+[data-style="citadel"][data-mode="light"] :is(.side, .topbar, .right, .main > .topbar + :not(.help-panel):not(.flow), .flow-channels, .flow-center,
+  .shell[data-page="flow"] .right > *, .shell:not([data-page="flow"]) .right > *, .modal, .auth-card, .help-panel) {
+  --panel-bg:
+    var(--ic-trc-tl) left top / 46px 46px no-repeat border-box,
+    var(--ic-trc-tr) right top / 46px 46px no-repeat border-box,
+    var(--ic-trc-bl) left bottom / 46px 46px no-repeat border-box,
+    var(--ic-trc-br) right bottom / 46px 46px no-repeat border-box,
+    linear-gradient(var(--ic-hair), var(--ic-hair)) left 24px top 5px / calc(100% - 48px) 1px no-repeat,
+    linear-gradient(var(--ic-hair), var(--ic-hair)) left 24px bottom 5px / calc(100% - 48px) 1px no-repeat,
+    linear-gradient(var(--ic-hair), var(--ic-hair)) left 5px top 24px / 1px calc(100% - 48px) no-repeat,
+    linear-gradient(var(--ic-hair), var(--ic-hair)) right 5px top 24px / 1px calc(100% - 48px) no-repeat,
+    /* rainbow refraction: a white band with faint pink, mint and light blue */
+    linear-gradient(115deg, transparent 30%, rgba(255, 255, 255, 0.7) 38%, rgba(255, 255, 255, 0.1) 44%, transparent 48%, transparent 60%,
+      rgba(255, 180, 200, 0.12) 63%, rgba(180, 255, 220, 0.12) 65%, rgba(170, 200, 255, 0.14) 67%, transparent 70%),
+    linear-gradient(rgba(var(--ic-cover), calc((1 - var(--texture)) * 0.6)), rgba(var(--ic-cover), calc((1 - var(--texture)) * 0.6))),
+    var(--ic-inc) var(--ic-inc-x, 78%) var(--ic-inc-y, 22%) / 400px 400px no-repeat,
+    var(--ic-tex) 0 0 / 300px 300px,
+    var(--ic-pane);
+}
+/* Cracks sit in different places on different cards. */
+[data-style="citadel"] .side { --ic-inc-x: 40%; --ic-inc-y: 70%; }
+[data-style="citadel"] .flow-channels { --ic-inc-x: 10%; --ic-inc-y: 92%; }
+[data-style="citadel"] .right > :nth-child(2n) { --ic-inc-x: 12%; --ic-inc-y: 90%; }
+[data-style="citadel"] :is(.modal, .auth-card) { background: var(--panel-bg); border: var(--panel-border); border-radius: var(--panel-radius); box-shadow: var(--panel-shadow); }
+/* Dialogs and help sit above the ice: denser ice so text over the feed stays readable. */
+[data-style="citadel"] :is(.modal, .auth-card, .help-panel) { --ic-pane: linear-gradient(180deg, #0c1c2b, #050c15); }
+[data-style="citadel"][data-mode="light"] :is(.modal, .auth-card, .help-panel) { --ic-pane: linear-gradient(180deg, #ffffff, #eef4f8); }
+[data-style="citadel"] .help-panel { background: var(--panel-bg); }
+
+/* The right column is separate cards; the column itself is transparent. */
+[data-style="citadel"] .shell:not([data-page="flow"]) .right { background: none; box-shadow: none; border: 0; padding: 0 0 var(--gap); gap: var(--gap); }
+[data-style="citadel"] .shell:not([data-page="flow"]) .right > * {
+  background: var(--panel-bg); border: var(--panel-border); box-shadow: var(--panel-shadow); padding: 18px 18px 16px; flex: none; border-radius: var(--panel-radius);
+  border-color: var(--ic-edge-hi) var(--ic-edge) var(--ic-edge-lo) var(--ic-edge);
+}
+[data-style="citadel"] .shell:not([data-page="flow"]) .right > :empty { display: none; }
+[data-style="citadel"] .shell[data-page="flow"] .right > * { padding: 16px 18px; }
+
+/* ── Corner frost (::before): grows while the user is idle (data-idle from ThemeFx), recedes under the cursor and
+   focus. Only in the corner and beneath the card content (isolation + z-index: -1), so it covers no text or buttons. ── */
+[data-style="citadel"] :is(.side, .topbar, .flow-channels, .right > *) { isolation: isolate; z-index: 2; }
+[data-style="citadel"] :is(.side, .topbar, .flow-channels, .right > *)::before {
+  content: ""; position: absolute; left: 0; top: 0; width: var(--ic-fs, 150px); height: var(--ic-fs, 150px); z-index: -1; pointer-events: none;
+  background: var(--ic-frost) 0 0 / 100% 100% no-repeat; transform-origin: 0 0; --ic-sx: 1; --ic-sy: 1; --ic-tx: 0px; --ic-ty: 0px;
+  /* The frost image is drawn for the top-left corner; for other corners we mirror it (scale -1) and shift it by its
+     size so the image corner stays in the card corner and the frost grows inward from it. */
+  transform: translate(var(--ic-tx), var(--ic-ty)) scale(calc(var(--ic-sx) * 0.62), calc(var(--ic-sy) * 0.62)); opacity: calc(var(--ic-frost-a) * 0.75);
+  transition: transform 1.4s cubic-bezier(0.2, 0.7, 0.2, 1), opacity 1.2s ease;
+}
+/* Frost corners: section rail bottom-left, top card top-right, channels bottom-left, right-hand cards alternate. */
+[data-style="citadel"] .side::before { top: auto; bottom: 0; --ic-sy: -1; --ic-fs: 140px; --ic-ty: 140px; }
+[data-style="citadel"] .topbar::before { left: auto; right: 0; --ic-sx: -1; --ic-fs: 160px; --ic-tx: 160px; }
+[data-style="citadel"] .flow-channels::before { top: auto; bottom: 0; --ic-sy: -1; --ic-fs: 220px; --ic-ty: 220px; }
+[data-style="citadel"] .right > :nth-child(2n + 1)::before { left: auto; right: 0; --ic-sx: -1; --ic-fs: 130px; --ic-tx: 130px; }
+[data-style="citadel"] .right > :nth-child(2n)::before { top: auto; bottom: 0; --ic-sy: -1; --ic-fs: 130px; --ic-ty: 130px; }
+:root[data-style="citadel"][data-idle="1"] :is(.side, .topbar, .flow-channels, .right > *)::before {
+  transform: translate(var(--ic-tx), var(--ic-ty)) scale(var(--ic-sx), var(--ic-sy)); opacity: var(--ic-frost-a); transition-duration: 40s, 24s;
+}
+[data-style="citadel"] :is(.side, .topbar, .flow-channels, .right > *):is(:hover, :focus-within)::before {
+  transform: translate(var(--ic-tx), var(--ic-ty)) scale(calc(var(--ic-sx) * 0.14), calc(var(--ic-sy) * 0.14)); opacity: 0; transition-duration: 1.1s, 0.9s;
+}
+/* With effects off, the window unfocused, or "Frost" disabled: frost freezes in place or is absent. */
+:root[data-style="citadel"]:is([data-fx="off"], [data-active="0"]) :is(.side, .topbar, .flow-channels, .right > *)::before { transition: none; }
+:root[data-style="citadel"][data-frost="off"] :is(.side, .topbar, .flow-channels, .right > *)::before { display: none; }
+
+/* ── Glint running along the silver edge (::after): a band of light grows from the left corner to the right (scaleX) ── */
+[data-style="citadel"] :is(.side, .flow-channels, .flow-center, .right > *, .main > .topbar + :not(.help-panel):not(.flow))::after {
+  content: ""; position: absolute; left: 12px; right: 12px; top: 0; height: 1.5px; z-index: 3; pointer-events: none; opacity: 0;
+  transform-origin: 0 50%; transform: scaleX(0);
+  background: linear-gradient(90deg, transparent 0, transparent 86%, rgba(255, 255, 255, 0.95) 95%, transparent 100%);
+}
+[data-style="citadel"][data-mode="light"] :is(.side, .flow-channels, .flow-center, .right > *, .main > .topbar + :not(.help-panel):not(.flow))::after {
+  background: linear-gradient(90deg, transparent 0, transparent 86%, #fff 92%, rgba(140, 210, 255, 0.95) 95%, #fff 97%, transparent 100%);
+}
+[data-style="citadel"][data-fx="on"] :is(.side, .flow-channels, .flow-center, .right > *, .main > .topbar + :not(.help-panel):not(.flow))::after {
+  animation: ic-glint 17s ease-in-out infinite;
+}
+[data-style="citadel"][data-fx="on"] .flow-channels::after { animation-delay: -5s; }
+[data-style="citadel"][data-fx="on"] .flow-center::after { animation-delay: -11s; }
+[data-style="citadel"][data-fx="on"] .right > :nth-child(2)::after { animation-delay: -3s; }
+[data-style="citadel"][data-fx="on"] .right > :nth-child(3)::after { animation-delay: -8s; }
+[data-style="citadel"][data-fx="on"] .right > :nth-child(4)::after { animation-delay: -14s; }
+
+/* ── Top card: aurora flows behind the title (span.topbar-fx from Shell), ice crystal with aurora, keystone gem ─────── */
+[data-style="citadel"] .topbar { padding-block: 14px; padding-inline: 26px 18px; min-height: 84px; }
+[data-style="citadel"] .topbar:has(> .topbar-fx) { padding-inline-start: 66px; }
+[data-style="citadel"] .topbar-fx {
+  display: block; position: absolute; inset: 0; z-index: -2; overflow: hidden; border-radius: calc(var(--panel-radius) - 1px); pointer-events: none;
+  opacity: calc(0.35 + 0.65 * var(--glow));
+}
+[data-style="citadel"] .topbar-fx > i { position: absolute; top: -70%; height: 240%; border-radius: 50%; will-change: transform, opacity; }
+[data-style="citadel"] .topbar-fx > .a1 { left: 22%; width: 46%; background: radial-gradient(closest-side, rgba(110, 255, 200, 0.55), rgba(60, 230, 190, 0.18) 55%, transparent); }
+[data-style="citadel"] .topbar-fx > .a2 { left: 48%; width: 44%; background: radial-gradient(closest-side, rgba(160, 130, 255, 0.55), rgba(120, 100, 255, 0.15) 55%, transparent); }
+[data-style="citadel"] .topbar-fx > .a3 { left: 66%; width: 40%; background: radial-gradient(closest-side, rgba(80, 210, 255, 0.45), transparent); }
+[data-style="citadel"][data-mode="light"] .topbar-fx > .a1 { background: radial-gradient(closest-side, rgba(120, 230, 210, 0.45), transparent); }
+[data-style="citadel"][data-mode="light"] .topbar-fx > .a2 { background: radial-gradient(closest-side, rgba(200, 170, 255, 0.45), transparent); }
+[data-style="citadel"][data-mode="light"] .topbar-fx > .a3 { background: radial-gradient(closest-side, rgba(255, 210, 160, 0.4), transparent); }
+/* Rays and a shade under the title (so the text reads over the aurora). */
+[data-style="citadel"] .topbar-fx > b {
+  position: absolute; inset: 0;
+  background: repeating-linear-gradient(90deg, rgba(255, 255, 255, 0.07) 0 1px, transparent 1px 7px, rgba(255, 255, 255, 0.04) 7px 9px, transparent 9px 16px),
+    linear-gradient(90deg, rgba(3, 9, 15, 0.82) 0, rgba(3, 9, 15, 0.66) 34%, rgba(3, 9, 15, 0.12) 62%, rgba(3, 9, 15, 0.35) 100%);
+}
+[data-style="citadel"][data-mode="light"] .topbar-fx > b {
+  background: repeating-linear-gradient(90deg, rgba(255, 255, 255, 0.35) 0 1px, transparent 1px 8px),
+    linear-gradient(90deg, rgba(255, 255, 255, 0.86) 0, rgba(255, 255, 255, 0.62) 34%, rgba(255, 255, 255, 0.06) 62%, rgba(255, 255, 255, 0.3) 100%);
+}
+[data-style="citadel"] .topbar-fx > .g {
+  top: 0; left: 0; width: 100%; height: 1.5px; border-radius: 0; transform-origin: 0 50%; transform: scaleX(0); opacity: 0;
+  background: linear-gradient(90deg, transparent 0, transparent 86%, rgba(255, 255, 255, 0.95) 95%, transparent 100%);
+}
+/* Emblem: an ice crystal with aurora shimmering inside. */
+[data-style="citadel"] .topbar-fx > .emb {
+  top: 50%; left: 20px; width: 34px; height: 52px; margin-top: -26px; border-radius: 0; overflow: hidden; z-index: 1;
+  -webkit-mask: var(--ic-shard) center / 100% 100% no-repeat; mask: var(--ic-shard) center / 100% 100% no-repeat;
+  background: linear-gradient(90deg, #2fb98a, var(--neon) 35%, #4f55c8 70%, #7b4fd0);
+}
+[data-style="citadel"] .topbar-fx > .emb::after {
+  content: ""; position: absolute; inset: 0; background: var(--ic-shard) center / 100% 100% no-repeat; opacity: 0.9;
+}
+[data-style="citadel"][data-fx="on"] .topbar-fx > .a1 { animation: ic-ta1 26s ease-in-out infinite alternate; }
+[data-style="citadel"][data-fx="on"] .topbar-fx > .a2 { animation: ic-ta2 33s ease-in-out infinite alternate; }
+[data-style="citadel"][data-fx="on"] .topbar-fx > .a3 { animation: ic-ta1 41s ease-in-out infinite alternate-reverse; }
+[data-style="citadel"][data-fx="on"] .topbar-fx > .g { animation: ic-glint 17s ease-in-out -7s infinite; }
+:root[data-style="citadel"][data-aurora="off"] .topbar-fx > :is(.a1, .a2, .a3) { display: none; }
+/* Keystone gem between the top card and the content card. */
+[data-style="citadel"] .main > .topbar::after {
+  content: ""; position: absolute; left: 50%; bottom: calc(-0.5 * var(--gap) - 15px); width: 170px; height: 30px; margin-left: -85px;
+  z-index: 6; pointer-events: none; background: var(--ic-key) center / contain no-repeat;
+  filter: drop-shadow(0 0 calc(var(--glow) * 8px) color-mix(in srgb, var(--neon) 70%, transparent));
+}
+[data-style="citadel"][data-mode="light"] .main > .topbar::after { filter: drop-shadow(0 2px 3px rgba(30, 70, 100, 0.35)); }
+[data-style="citadel"] .topbar h1 {
+  font-family: var(--font-head); font-weight: 400; font-size: 1.75em; line-height: 1.05; letter-spacing: 0.2em; text-transform: uppercase; color: var(--ink);
+  text-shadow: 0 0 calc(var(--glow) * 18px) rgba(140, 230, 255, calc(0.35 * var(--glow)));
+}
+[data-style="citadel"][data-mode="light"] .topbar h1 { text-shadow: 0 1px 0 #fff; }
+/* Date in the title (chat, report, planner) in smaller small caps alongside. */
+[data-style="citadel"] .topbar h1 > .muted { font-size: 0.62em; letter-spacing: 0.14em; color: var(--muted); text-shadow: none; }
+[data-style="citadel"] .topbar-sub { margin-top: 6px; font-size: 0.88em; letter-spacing: 0.02em; }
+
+/* ── Card headings: Forum in letter-spaced small caps with an accent snowflake ─────────────────────────────────────── */
+[data-style="citadel"] :is(h1, h2, h3) { font-family: var(--font-head); font-weight: 400; }
+[data-style="citadel"] :is(.right h2, .right h3, .flow-chanhead h2, .metric h2, .modal-head h2) { letter-spacing: 0.22em; text-transform: uppercase; font-size: 1.02em; color: var(--ink); }
+[data-style="citadel"] :is(.right h2, .right h3, .flow-chanhead h2, .metric h2) { display: flex; align-items: center; gap: 10px; }
+[data-style="citadel"] :is(.right h2, .right h3, .flow-chanhead h2, .metric h2)::before {
+  content: ""; width: 14px; height: 14px; flex: none; background: var(--accent);
+  -webkit-mask: var(--ic-flake) center / contain no-repeat; mask: var(--ic-flake) center / contain no-repeat;
+  filter: drop-shadow(0 0 calc(var(--glow) * 4px) color-mix(in srgb, var(--neon) 60%, transparent));
+}
+[data-style="citadel"][data-mode="light"] :is(.right h2, .right h3, .flow-chanhead h2, .metric h2)::before { filter: none; }
+[data-style="citadel"] .modal-head h2 { font-size: 1.3em; }
+[data-style="citadel"] :is(.tabular, .cal-day, .mlegend b, .flow-key) { font-variant-numeric: lining-nums tabular-nums; }
+[data-style="citadel"] .empty { color: var(--muted); font-style: italic; }
+
+/* ── Search, theme switch, round badges: silver setting ──────────────────────────────────────────────────── */
+[data-style="citadel"] .search-field {
+  min-height: 40px; border-radius: 20px; background: var(--ic-well); box-shadow: none; border: 1px solid var(--ic-hair); color: var(--muted); padding-block: 0; padding-inline: 14px 12px;
+}
+[data-style="citadel"] .search-field:hover, [data-style="citadel"] .search-field:focus-visible { border-color: color-mix(in srgb, var(--neon) 55%, transparent); color: var(--ink); }
+[data-style="citadel"] .search-field kbd { border-color: var(--ic-hair); }
+[data-style="citadel"] :is(.topbar .mode-toggle, .topbar .icon-btn, .icon-btn.medal, .cal-head .icon-btn, .right h2 ~ .icon-btn, .flow-chanhead .icon-btn) {
+  border: 1px solid transparent; color: var(--ink);
+  background: radial-gradient(circle at 35% 28%, rgba(230, 246, 255, 0.2), rgba(40, 70, 90, 0.2) 60%, rgba(5, 12, 20, 0.3)) padding-box,
+    linear-gradient(#0b1924, #0b1924) padding-box, var(--ic-sil) border-box;
+  box-shadow: 0 4px 10px -4px var(--ic-sh), inset 0 1px 0 rgba(255, 255, 255, 0.2);
+}
+[data-style="citadel"][data-mode="light"] :is(.topbar .mode-toggle, .topbar .icon-btn, .icon-btn.medal, .cal-head .icon-btn, .right h2 ~ .icon-btn, .flow-chanhead .icon-btn) {
+  background: radial-gradient(circle at 35% 28%, #fff, #eef5f9 60%, #dbe7ef) padding-box, var(--ic-sil) border-box;
+}
+[data-style="citadel"] .topbar .mode-toggle { border-radius: 20px; min-height: 40px; font-weight: 600; }
+[data-style="citadel"] .topbar .mode-toggle::after { display: none; }
+[data-style="citadel"] :is(.topbar .icon-btn, .icon-btn.medal) { width: 42px; height: 42px; }
+[data-style="citadel"] :is(.cal-head .icon-btn, .flow-chanhead .icon-btn, .right h2 ~ .icon-btn) { width: 32px; height: 32px; }
+[data-style="citadel"] :is(.topbar .icon-btn, .icon-btn.medal, .cal-head .icon-btn, .topbar .mode-toggle):hover,
+[data-style="citadel"] .icon-btn[aria-pressed="true"] { color: var(--accent); }
+[data-style="citadel"] .icon-btn { color: var(--muted); border-radius: 50%; box-shadow: none; background: transparent; }
+[data-style="citadel"] .icon-btn:hover { color: var(--ink); background: var(--ic-chip); }
+
+/* ── Section rail: logo in an ice crystal, the selected section is a wolf head with accent-coloured eyes ──────────────────── */
+[data-style="citadel"] .shell:not(.nav-wide) .side .brand {
+  position: relative; width: 46px; height: 52px; padding: 0; margin: 0 0 14px; display: grid; place-items: center;
+}
+[data-style="citadel"] .side .brand::before {
+  content: ""; position: absolute; inset-inline-start: 50%; top: 50%; width: 46px; height: 52px; margin-block: -26px 0; margin-inline: -23px 0; pointer-events: none;
+  background: var(--ic-logo) center / contain no-repeat;
+  filter: drop-shadow(0 0 calc(var(--glow) * 10px) color-mix(in srgb, var(--neon) calc(var(--glow) * 50%), transparent));
+}
+[data-style="citadel"] .shell:not(.nav-wide) .side .brand-mark { width: 30px; height: auto !important; position: relative; z-index: 1; }
+[data-style="citadel"] .nav-wide .side .brand::before { width: 34px; height: 38px; inset-inline-start: 10px; margin-block: -19px 0; margin-inline: -4px 0; }
+[data-style="citadel"] .brand span { font-family: var(--font-head); letter-spacing: 0.18em; text-transform: uppercase; font-weight: 400; }
+[data-style="citadel"] .nav-item { color: var(--muted); border-radius: 10px; box-shadow: none; background: none; }
+[data-style="citadel"] .nav-item:hover { color: var(--ink); }
+[data-style="citadel"] .nav-item > svg { position: relative; z-index: 1; }
+[data-style="citadel"] .nav-item[aria-current="page"] { color: #f4fbff; box-shadow: none; background: none; }
+[data-style="citadel"] .side .nav-item[aria-current="page"]::before {
+  content: ""; position: absolute; inset-inline-start: 50%; top: 50%; width: 50px; height: 54px; margin-block: -40px 0; margin-inline: -25px 0; z-index: 0; pointer-events: none;
+  /* The section icon sits on the muzzle below the eyes, so the wolf's eyes show above it. */
+  background: var(--ic-wolf) center / contain no-repeat;
+  filter: drop-shadow(0 0 calc(var(--glow) * 10px) color-mix(in srgb, var(--neon) calc(var(--glow) * 55%), transparent));
+}
+[data-style="citadel"][data-mode="light"] .side .nav-item[aria-current="page"]::before { filter: drop-shadow(0 3px 4px rgba(30, 70, 100, 0.3)); }
+[data-style="citadel"] .nav-item[aria-current="page"] > svg { filter: drop-shadow(0 1px 1px rgba(0, 20, 30, 0.7)); }
+[data-style="citadel"] .nav-wide .side .nav-item[aria-current="page"] { color: var(--ink); background: linear-gradient(90deg, color-mix(in srgb, var(--neon) 14%, transparent), transparent); }
+[data-style="citadel"] .nav-wide .side .nav-item[aria-current="page"]::before { inset-inline-start: 2px; margin-inline-start: 0; width: 34px; height: 37px; margin-top: -27px; }
+[data-style="citadel"] .nav-wide .side .nav-item[aria-current="page"] > svg { color: #f4fbff; margin-inline-start: 2px; }
+/* The section counter is a warm ember: "waiting for you" is urgent. */
+[data-style="citadel"] .nav-badge { background: var(--ic-ember); color: #2a1300; box-shadow: 0 0 8px rgba(255, 160, 80, calc(0.7 * var(--glow))); }
+[data-style="citadel"][data-mode="light"] .nav-badge { color: #fff; box-shadow: none; }
+[data-style="citadel"] .nav-toggle { color: var(--muted); }
+/* Profile: an aurora orb in a silver setting. */
+[data-style="citadel"] .avatar {
+  border: 1px solid transparent; color: var(--ink); font-family: var(--font-head); letter-spacing: 0.08em;
+  background: radial-gradient(circle at 35% 30%, rgba(168, 145, 255, 0.55), rgba(40, 30, 90, 0.85)) padding-box, var(--ic-sil) border-box;
+  box-shadow: 0 0 calc(var(--glow) * 16px) rgba(168, 145, 255, calc(0.35 * var(--glow)));
+}
+[data-style="citadel"][data-mode="light"] .avatar { color: #fff; background: radial-gradient(circle at 35% 30%, #8f7ae8, #4a35a8) padding-box, var(--ic-sil) border-box; }
+[data-style="citadel"] .avatar:has(img) { background: var(--ic-sil); }
+[data-style="citadel"] .profile-chip { background: transparent; box-shadow: none; }
+
+/* ── Lists (Flow channels, chat topics, notes): the selected item is an ice slab with an aurora stripe on the left ── */
+[data-style="citadel"] :is(.flow-channel, .side-item, .side-sub, .note-row) { border-radius: 10px; border: 1px solid transparent; box-shadow: none; }
+[data-style="citadel"] :is(.flow-channel, .side-item, .side-sub, .note-row, .menu-item):hover { background: var(--ic-chip); }
+[data-style="citadel"] :is(.flow-channel.active, .side-item.active, .side-sub.active, .note-row.active, .settings-nav .nav-item[aria-current="page"]) {
+  color: var(--ink); border-color: rgba(160, 230, 250, 0.25);
+  background: linear-gradient(100deg, color-mix(in srgb, var(--neon) 16%, transparent), rgba(120, 100, 255, 0.06) 60%, rgba(255, 255, 255, 0.02)), rgba(6, 16, 26, 0.5);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12), 0 10px 24px -14px rgba(0, 0, 0, 0.9), 0 0 calc(var(--glow) * 24px) color-mix(in srgb, var(--neon) calc(var(--glow) * 12%), transparent);
+}
+[data-style="citadel"][data-mode="light"] :is(.flow-channel.active, .side-item.active, .side-sub.active, .note-row.active, .settings-nav .nav-item[aria-current="page"]) {
+  border-color: color-mix(in srgb, var(--accent) 30%, transparent);
+  background: linear-gradient(100deg, color-mix(in srgb, var(--accent) 12%, transparent), rgba(94, 67, 208, 0.05) 60%, rgba(255, 255, 255, 0.4)), #ffffff;
+  box-shadow: inset 0 1px 0 #fff, 0 8px 18px -12px rgba(30, 60, 90, 0.5);
+}
+[data-style="citadel"] :is(.flow-channel.active:not(.drop-before), .side-item.active, .settings-nav .nav-item[aria-current="page"])::before {
+  content: ""; position: absolute; inset-inline-start: -1px; top: 12px; bottom: 12px; width: 3px; border-radius: 2px; pointer-events: none;
+  background: linear-gradient(180deg, #72f2ad, var(--neon), #a891ff);
+}
+[data-style="citadel"] :is(.side-item, .settings-nav .nav-item) { position: relative; }
+[data-style="citadel"] .flow-channel-name { font-weight: 700; }
+/* Divider under "Channels": a line and a snowflake. */
+[data-style="citadel"] .flow-chanhead {
+  padding-bottom: 20px; margin-bottom: 6px;
+  background: var(--ic-div) center bottom 1px / min(240px, 100%) 14px no-repeat;
+}
+[data-style="citadel"] .flow-chanhead { position: relative; }
+[data-style="citadel"] .flow-key { font-family: var(--font-mono); border-color: var(--ic-hair); border-radius: 6px; }
+[data-style="citadel"] .chat-side { border-inline-end-color: var(--ic-hair); }
+
+/* Channel state is an ice rose: working rotates with aurora in the glass; new output shows an accent ring;
+   waiting is an ember; sleeping is dim; stopped with an error is pink. */
+[data-style="citadel"] .flow-dot {
+  width: 24px; height: 24px; position: relative; border-radius: 50%; background: radial-gradient(circle, #8fb4c8, #2c4a5c); box-shadow: none; opacity: 0.85;
+}
+[data-style="citadel"][data-mode="light"] .flow-dot { background: radial-gradient(circle, #e4eef4, #a9bfcc); }
+[data-style="citadel"] .flow-dot::after {
+  content: ""; position: absolute; inset: -2px; border-radius: 50%; background: #d3e2ec;
+  -webkit-mask: var(--ic-rose) center / contain no-repeat; mask: var(--ic-rose) center / contain no-repeat;
+}
+[data-style="citadel"][data-mode="light"] .flow-dot::after { background: #2c4354; }
+[data-style="citadel"] .flow-dot.unread { box-shadow: 0 0 0 1.5px var(--accent), 0 0 calc(var(--glow) * 10px) -2px var(--neon); opacity: 1; }
+[data-style="citadel"] .flow-dot.waiting { background: radial-gradient(circle, #ffe2b0, #ffb56e 45%, #a5470c); opacity: 1; }
+[data-style="citadel"] .flow-dot.failed { background: radial-gradient(circle, color-mix(in srgb, var(--danger) 60%, #fff), var(--danger)); opacity: 1; }
+[data-style="citadel"] .flow-dot.running {
+  opacity: 1; background: conic-gradient(from 0deg, #5fe3d4, #8a7dff, #72f2ad, #46b7ff, #c08aff, #5fe3d4);
+  box-shadow: 0 0 calc(var(--glow) * 10px) -2px var(--neon);
+}
+[data-style="citadel"] .flow-head .flow-dot { width: 30px; height: 30px; }
+[data-style="citadel"][data-fx="on"] .flow-dot.running { animation: ic-spin calc(14s / max(var(--fx), 0.2)) linear infinite reverse; }
+[data-style="citadel"][data-fx="on"] .flow-dot.running::after { animation: ic-spin calc(10s / max(var(--fx), 0.2)) linear infinite; }
+[data-style="citadel"][data-fx="on"] .flow-dot.waiting { animation: ic-ember 2.2s ease-in-out infinite; }
+[data-style="citadel"][data-fx="on"] .flow-dot.unread { animation: ic-pulse 2.4s ease-in-out infinite; }
+
+/* ── Flow terminal: a well of black ice, aurora falling from above, icicles over the edge, rose watermark ─────── */
+[data-style="citadel"] .flow-term {
+  position: relative; border-radius: 9px; border: 1px solid var(--ic-hair); padding-top: 18px;
+  background: radial-gradient(60% 160px at 30% 0, rgba(95, 255, 200, calc(0.1 * var(--glow))), transparent 70%),
+    radial-gradient(50% 150px at 72% 0, rgba(160, 130, 255, calc(0.1 * var(--glow))), transparent 70%), var(--term-bg);
+  box-shadow: inset 0 2px 18px rgba(0, 0, 0, 0.6), inset 0 0 0 1px rgba(0, 0, 0, 0.4);
+}
+[data-style="citadel"][data-mode="light"] .flow-term {
+  background: radial-gradient(60% 160px at 30% 0, rgba(120, 220, 210, 0.16), transparent 70%), radial-gradient(50% 150px at 72% 0, rgba(190, 170, 255, 0.16), transparent 70%), var(--term-bg);
+  box-shadow: inset 0 2px 10px rgba(60, 100, 130, 0.14);
+}
+[data-style="citadel"] .flow-term::before {
+  content: ""; position: absolute; left: 12px; right: 12px; top: -1px; height: 16px; z-index: 4; pointer-events: none;
+  background: var(--ic-icicles) center top / 100% 100% no-repeat;
+}
+[data-style="citadel"] .flow-term::after {
+  content: ""; position: absolute; left: 50%; top: 50%; width: 460px; height: 460px; margin: -230px 0 0 -230px; pointer-events: none; z-index: 3;
+  background: conic-gradient(from 0deg, #5fe3d4, #8a7dff, #72f2ad, #46b7ff, #c08aff, #5fe3d4); opacity: 0.11;
+  -webkit-mask: var(--ic-rose) center / contain no-repeat; mask: var(--ic-rose) center / contain no-repeat;
+}
+[data-style="citadel"][data-mode="light"] .flow-term::after { background: #6f8fa6; opacity: 0.13; }
+[data-style="citadel"][data-fx="on"] .flow-term::after { animation: ic-spin calc(240s / max(var(--fx), 0.2)) linear infinite; }
+
+/* ── Chat: entries are ice tiles; an event is a violet pill; the feed is transparent ─────────────────────────────── */
+[data-style="citadel"] :is(.content-card.msg-card, .content-card.step-bubble) {
+  border-start-start-radius: 12px; border-start-end-radius: 12px; border-end-end-radius: 4px; border-end-start-radius: 12px; border: 1px solid var(--ic-hair); color: var(--ink); background: var(--ic-bubble);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.1), 0 8px 18px -12px rgba(0, 0, 0, 0.8);
+}
+[data-style="citadel"][data-mode="light"] :is(.content-card.msg-card, .content-card.step-bubble) { border-color: rgba(40, 90, 120, 0.2); box-shadow: inset 0 1px 0 #fff, 0 6px 14px -10px rgba(30, 60, 90, 0.45); }
+[data-style="citadel"] .content-card.msg-card { padding: 10px 14px; }
+[data-style="citadel"] .content-card.step-bubble { border-inline-start: 1px solid var(--ic-hair); padding: 8px 12px; }
+/* Selected entry: accent glow along the ice edge. */
+[data-style="citadel"] :is(.msg-wrap.msg-selected > .content-card.msg-card, .step-msg.step-selected > .content-card.step-bubble, .content-card.active-task.selected) {
+  border-color: color-mix(in srgb, var(--neon) 60%, transparent);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--neon) 50%, transparent), inset 0 0 22px color-mix(in srgb, var(--neon) 16%, transparent), 0 0 calc(var(--glow) * 18px) -6px var(--neon);
+}
+[data-style="citadel"] .msg-md s { color: var(--muted); }
+[data-style="citadel"] .md blockquote { border-inline-start: 2px solid color-mix(in srgb, var(--neon) 55%, transparent); color: var(--muted); }
+[data-style="citadel"] .md :not(pre) > code { background: var(--ic-chip); border-radius: 4px; }
+[data-style="citadel"] .md pre { background: var(--ic-well); border: 1px solid var(--ic-hair); border-radius: 7px; }
+[data-style="citadel"] .feed .inset, [data-style="citadel"] .chat-main .inset.row {
+  border: 1px solid color-mix(in srgb, var(--ic-violet) 40%, transparent) !important; background: color-mix(in srgb, var(--ic-violet) 7%, transparent); box-shadow: none; border-radius: 18px !important;
+}
+[data-style="citadel"] .inset { background: var(--ic-well2); box-shadow: inset 0 0 0 1px var(--ic-hair); border-radius: 10px; }
+[data-style="citadel"] .content-card { background: var(--ic-well2); box-shadow: inset 0 0 0 1px var(--ic-hair); border-radius: 10px; }
+[data-style="citadel"] .raised { background: var(--base); box-shadow: var(--panel-shadow); border-radius: var(--panel-radius); }
+[data-style="citadel"] .composer { border-radius: 12px; background: var(--ic-well); box-shadow: inset 0 2px 10px rgba(0, 0, 0, 0.4); border: 1px solid rgba(170, 225, 245, 0.25); }
+[data-style="citadel"][data-mode="light"] .composer { box-shadow: inset 0 1px 4px rgba(40, 80, 110, 0.12); border-color: rgba(40, 90, 120, 0.25); }
+[data-style="citadel"] .composer-sendbox { box-shadow: none !important; gap: 6px; }
+[data-style="citadel"] .btn.composer-send { border-radius: 10px !important; min-width: 44px; }
+[data-style="citadel"] .btn.composer-more { border-radius: 10px !important; }
+
+/* ── Buttons: silver setting on black ice; the primary one is an ice gem that cracks from the press point ──────────── */
+[data-style="citadel"] .btn {
+  min-height: 40px; padding: 0 18px; border-radius: 9px; border: 1px solid transparent; position: relative; color: var(--ink); font-weight: 600; letter-spacing: 0.02em;
+  background: linear-gradient(180deg, rgba(190, 230, 250, 0.12), rgba(190, 230, 250, 0) 60%) padding-box, linear-gradient(#0c1a26, #08131c) padding-box, var(--ic-sil) border-box;
+  box-shadow: 0 6px 14px -8px var(--ic-sh), inset 0 1px 0 rgba(255, 255, 255, 0.18);
+}
+[data-style="citadel"][data-mode="light"] .btn {
+  background: linear-gradient(180deg, #ffffff, #e8f0f5) padding-box, var(--ic-sil) border-box; box-shadow: 0 4px 10px -6px var(--ic-sh), inset 0 1px 0 #fff;
+}
+[data-style="citadel"] .btn:hover { color: var(--accent); }
+[data-style="citadel"] :is(.btn:active, .btn[aria-pressed="true"]) { box-shadow: inset 0 2px 6px rgba(0, 0, 0, 0.45); }
+[data-style="citadel"] .btn.sm { min-height: 30px; padding: 0 12px; border-radius: 8px; }
+[data-style="citadel"] .btn.primary {
+  color: var(--accent-btn-ink); overflow: hidden; isolation: isolate;
+  background: linear-gradient(160deg, rgba(255, 255, 255, 0.5) 0%, rgba(255, 255, 255, 0) 32%), linear-gradient(200deg, transparent 55%, rgba(255, 255, 255, 0.22) 56%, transparent 62%),
+    linear-gradient(180deg, color-mix(in srgb, var(--accent-btn), #fff 45%) 0%, var(--accent-btn) 55%, color-mix(in srgb, var(--accent-btn), #000 22%) 100%) padding-box,
+    var(--ic-sil) border-box;
+  box-shadow: 0 0 calc(var(--glow) * 22px) color-mix(in srgb, var(--neon) calc(var(--glow) * 45%), transparent), 0 8px 18px -8px var(--ic-sh),
+    inset 0 1px 0 rgba(255, 255, 255, 0.7), inset 0 -2px 6px rgba(0, 60, 70, 0.35);
+}
+[data-style="citadel"][data-mode="light"] .btn.primary {
+  background: linear-gradient(160deg, rgba(255, 255, 255, 0.32) 0%, rgba(255, 255, 255, 0) 30%), linear-gradient(200deg, transparent 55%, rgba(255, 255, 255, 0.16) 56%, transparent 62%),
+    linear-gradient(180deg, color-mix(in srgb, var(--accent-btn), #fff 14%) 0%, var(--accent-btn) 50%, color-mix(in srgb, var(--accent-btn), #000 22%) 100%) padding-box,
+    var(--ic-sil) border-box;
+  box-shadow: 0 8px 18px -8px color-mix(in srgb, var(--accent-btn) 70%, transparent), inset 0 1px 0 rgba(255, 255, 255, 0.5);
+}
+[data-style="citadel"] .btn.primary:hover { color: var(--accent-btn-ink); filter: brightness(1.06); }
+[data-style="citadel"] .btn.primary > * { position: relative; z-index: 2; }
+/* The crack (::before) is pre-drawn and placed at the press point (--cx/--cy set by ThemeFx); aurora flash is ::after. */
+[data-style="citadel"] .btn.primary::before {
+  content: ""; position: absolute; left: var(--cx, 50%); top: var(--cy, 50%); width: 150px; height: 150px; margin: -75px 0 0 -75px; z-index: 1;
+  pointer-events: none; opacity: 0; transform: scale(0.2); background: #ffffff;
+  -webkit-mask: var(--ic-crack) center / contain no-repeat; mask: var(--ic-crack) center / contain no-repeat;
+}
+[data-style="citadel"] .btn.primary::after {
+  content: ""; position: absolute; inset: 0; z-index: 1; pointer-events: none; opacity: 0;
+  background: radial-gradient(circle at var(--cx, 50%) var(--cy, 50%), rgba(255, 255, 255, 0.9), rgba(160, 255, 230, 0.45) 30%, transparent 70%),
+    linear-gradient(90deg, rgba(155, 255, 208, 0.85), rgba(143, 245, 236, 0.6) 50%, rgba(197, 182, 255, 0.85));
+}
+[data-style="citadel"][data-mode="light"] .btn.primary::after {
+  background: radial-gradient(circle at var(--cx, 50%) var(--cy, 50%), rgba(255, 255, 255, 0.75), rgba(160, 255, 230, 0.3) 30%, transparent 70%),
+    linear-gradient(90deg, rgba(12, 138, 88, 0.6), rgba(13, 125, 136, 0.35) 50%, rgba(94, 67, 208, 0.6));
+}
+[data-style="citadel"][data-fx="on"] .btn.primary[data-crack="a"]::before { animation: ic-crack-a 0.7s cubic-bezier(0.1, 0.8, 0.2, 1) both; }
+[data-style="citadel"][data-fx="on"] .btn.primary[data-crack="b"]::before { animation: ic-crack-b 0.7s cubic-bezier(0.1, 0.8, 0.2, 1) both; }
+[data-style="citadel"][data-fx="on"] .btn.primary[data-crack="a"]::after { animation: ic-ok-a 1.7s ease-out both; }
+[data-style="citadel"][data-fx="on"] .btn.primary[data-crack="b"]::after { animation: ic-ok-b 1.7s ease-out both; }
+[data-style="citadel"] .btn.danger { color: var(--danger); }
+[data-style="citadel"] .btn.ghost { background: transparent; border-color: transparent; box-shadow: none; }
+[data-style="citadel"] .btn.ghost:hover { background: var(--ic-chip); }
+[data-style="citadel"] .btn:disabled { opacity: 0.5; }
+
+/* ── Inputs, toggles, checkboxes, slider, segments ─────────────────────────────────────────────────────────── */
+[data-style="citadel"] :is(.input, .textarea, .select) { background: var(--ic-well); border: 1px solid var(--ic-hair); box-shadow: none; border-radius: 8px; color: var(--ink); }
+[data-style="citadel"] :is(.input, .textarea, .select):focus { border-color: color-mix(in srgb, var(--neon) 65%, transparent); box-shadow: 0 0 calc(var(--glow) * 12px) -4px var(--neon); }
+[data-style="citadel"] .toggle .track { background: var(--ic-well); box-shadow: inset 0 0 0 1px var(--ic-hair); border-radius: 13px; }
+[data-style="citadel"] .toggle .track::after { background: var(--ic-silV); box-shadow: 0 1px 3px rgba(0, 0, 0, 0.45); }
+[data-style="citadel"] .toggle input:checked + .track { background: linear-gradient(90deg, rgba(114, 242, 173, 0.35), color-mix(in srgb, var(--neon) 50%, transparent)); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--neon) 60%, transparent); }
+[data-style="citadel"] .toggle input:checked + .track::after { background: linear-gradient(180deg, #fff, #bff6ee); }
+[data-style="citadel"] :is(.check input, input[type="checkbox"]:not(.toggle input)) { background: transparent; box-shadow: inset 0 0 0 1.5px var(--ic-edge); border-radius: 5px; }
+[data-style="citadel"] :is(.check input, input[type="checkbox"]:not(.toggle input)):checked { background: color-mix(in srgb, var(--ok) 15%, transparent); box-shadow: inset 0 0 0 1.5px var(--ok); }
+[data-style="citadel"] .check input:checked::after { border-color: var(--ok); }
+[data-style="citadel"] .range { background: linear-gradient(90deg, #72f2ad, var(--neon), #a891ff); box-shadow: none; height: 4px; }
+[data-style="citadel"] .range::-webkit-slider-thumb {
+  width: 18px; height: 20px; border: 0; border-radius: 0; box-shadow: none;
+  clip-path: polygon(50% 0, 100% 25%, 100% 75%, 50% 100%, 0 75%, 0 25%); background: linear-gradient(160deg, #fff, #bfe9f5 50%, #7fa9bd);
+}
+[data-style="citadel"] .seg { border-radius: 9px; background: var(--ic-well); box-shadow: inset 0 0 0 1px var(--ic-hair); padding: 3px; }
+[data-style="citadel"] .seg button { border-radius: 7px; color: var(--muted); }
+[data-style="citadel"] .seg button[aria-pressed="true"] {
+  color: var(--accent-btn-ink); font-weight: 700;
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.4), rgba(255, 255, 255, 0) 50%), linear-gradient(180deg, color-mix(in srgb, var(--accent-btn), #fff 40%), var(--accent-btn));
+  box-shadow: 0 0 calc(var(--glow) * 14px) color-mix(in srgb, var(--neon) calc(var(--glow) * 40%), transparent);
+}
+[data-style="citadel"][data-mode="light"] .seg button[aria-pressed="true"] { background: linear-gradient(180deg, color-mix(in srgb, var(--accent-btn), #fff 14%), var(--accent-btn)); }
+
+/* ── Status badges: thin plates with a crystal diamond; timer is a monospace capsule; ember is for urgent only ──── */
+[data-style="citadel"] .badge {
+  height: 22px; padding-block: 0; padding-inline: 8px 10px; border-radius: 6px; font-weight: 700; font-size: 0.78em; letter-spacing: 0.04em; gap: 6px;
+  color: var(--muted); background: var(--ic-chip); border: 1px solid var(--ic-hair);
+}
+[data-style="citadel"] :is(.badge.ok, .badge.progress, .badge.danger, .badge.warn, .badge.waiting, .badge.failed):not(:has(> .tabular))::before {
+  content: ""; width: 7px; height: 7px; flex: none; transform: rotate(45deg); background: currentColor;
+}
+[data-style="citadel"] .badge.ok { color: var(--ok); border-color: color-mix(in srgb, var(--ok) 40%, transparent); background: color-mix(in srgb, var(--ok) 8%, transparent); }
+[data-style="citadel"] .badge.progress { color: var(--accent-hi); border-color: color-mix(in srgb, var(--neon) 45%, transparent); background: color-mix(in srgb, var(--neon) 8%, transparent); }
+[data-style="citadel"] :is(.badge.danger, .badge.failed) { color: var(--danger); border-color: color-mix(in srgb, var(--danger) 45%, transparent); background: color-mix(in srgb, var(--danger) 7%, transparent); }
+[data-style="citadel"] :is(.badge.warn, .badge.waiting) { color: var(--ic-ember); border-color: color-mix(in srgb, var(--ic-ember) 45%, transparent); border-style: dashed; background: color-mix(in srgb, var(--ic-ember) 7%, transparent); }
+[data-style="citadel"] :is(.badge.warn, .badge.waiting):not(:has(> .tabular))::before { background: transparent; box-shadow: inset 0 0 0 1.5px currentColor; }
+[data-style="citadel"][data-fx="on"] .badge.progress::before { animation: ic-pulse-d 2.4s ease-in-out infinite; }
+[data-style="citadel"] .badge.chip { padding-block: 0; padding-inline: 8px 3px; border-radius: 11px; font-weight: 500; }
+/* A badge without state (an event's "Scheduled") is aurora violet with a diamond. */
+[data-style="citadel"] .badge[class="badge"] { color: var(--ic-violet); border-color: color-mix(in srgb, var(--ic-violet) 45%, transparent); background: color-mix(in srgb, var(--ic-violet) 8%, transparent); }
+[data-style="citadel"] .badge[class="badge"]:not(:has(> .tabular))::before { content: ""; width: 7px; height: 7px; flex: none; transform: rotate(45deg); background: currentColor; }
+/* Timer in the badge is a monospace capsule; running glows turquoise; paused (warn) is an ember. */
+[data-style="citadel"] .badge:has(> .tabular) { height: 24px; padding: 0 9px; border-radius: 7px; background: var(--ic-well); font-weight: 500; }
+[data-style="citadel"] .badge > .tabular, [data-style="citadel"] .ev-timer { font: 500 1.08em var(--font-mono); }
+[data-style="citadel"] .badge.ok:has(> .tabular) { color: var(--accent); border-color: color-mix(in srgb, var(--neon) 50%, transparent); background: var(--ic-well);
+  box-shadow: 0 0 calc(var(--glow) * 12px) color-mix(in srgb, var(--neon) calc(var(--glow) * 25%), transparent), inset 0 0 10px color-mix(in srgb, var(--neon) 8%, transparent); }
+[data-style="citadel"] .ev-timer { display: inline-flex; align-items: center; gap: 6px; height: 24px; padding: 0 9px; border-radius: 7px; background: var(--ic-well); border: 1px solid var(--ic-hair); color: var(--ink); }
+[data-style="citadel"] .ev-timer.running { color: var(--accent); border-color: color-mix(in srgb, var(--neon) 50%, transparent); box-shadow: 0 0 calc(var(--glow) * 12px) color-mix(in srgb, var(--neon) calc(var(--glow) * 25%), transparent); }
+[data-style="citadel"][data-mode="light"] :is(.badge.ok:has(> .tabular), .ev-timer.running) { box-shadow: none; }
+
+/* ── Calendar: today is a hexagonal accent crystal; weekends are violet; days with events get a small diamond ──── */
+[data-style="citadel"] .cal-head { font-family: var(--font-head); letter-spacing: 0.16em; text-transform: uppercase; color: var(--ink); }
+[data-style="citadel"] .cal-wd { letter-spacing: 0.06em; text-transform: uppercase; font-weight: 600; }
+[data-style="citadel"] .cal-day { border-radius: 50%; }
+[data-style="citadel"] .cal-day:hover { background: var(--ic-chip); }
+[data-style="citadel"] .cal-grid > :nth-child(7n + 6):not(.cal-wd):not(.out), [data-style="citadel"] .cal-grid > :nth-child(7n):not(.cal-wd):not(.out) { color: var(--ic-violet); }
+[data-style="citadel"] .cal-day.today { color: var(--accent-btn-ink) !important; font-weight: 700; isolation: isolate; background: none; }
+[data-style="citadel"] .cal-day.today::before {
+  content: ""; position: absolute; left: 50%; top: 50%; width: 30px; height: 34px; margin: -17px 0 0 -15px; border-radius: 0; z-index: -1;
+  clip-path: polygon(50% 0, 100% 25%, 100% 75%, 50% 100%, 0 75%, 0 25%);
+  background: linear-gradient(160deg, color-mix(in srgb, var(--accent-btn), #fff 60%), var(--accent-btn) 55%, color-mix(in srgb, var(--accent-btn), #000 30%));
+}
+[data-style="citadel"] .cal-day[aria-selected="true"]:not(.today) { color: var(--accent); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--neon) 55%, transparent); }
+[data-style="citadel"] .cal-day.has-report:not(.today)::after { width: 4px; height: 4px; margin-left: -2px; border-radius: 0; transform: rotate(45deg); background: var(--accent); }
+[data-style="citadel"] .cal-day.has-event:not(.today)::before { width: 4px; height: 4px; border-radius: 0; transform: rotate(45deg); background: var(--ic-violet); }
+[data-style="citadel"] .cal-day.in-range { background: color-mix(in srgb, var(--neon) 14%, transparent); border-radius: 0; }
+[data-style="citadel"] .cal-day.range-edge { background: color-mix(in srgb, var(--neon) 30%, transparent); border-radius: 50%; }
+
+/* ── Flow stats: token crystal that brightens with the percentage; the week is ice columns with rising light ─────── */
+[data-style="citadel"] .mring { position: relative; }
+[data-style="citadel"] .mring-svg { width: 108px; height: 108px; position: relative; z-index: 1; }
+[data-style="citadel"] .mring-svg :is(.arc, .track) { display: none; }
+[data-style="citadel"] .mring-svg .xtal { display: inline; }
+[data-style="citadel"] .mring-svg .xtal .rim { fill: none; stroke: var(--ic-edge); stroke-width: 1; }
+[data-style="citadel"] .mring-svg .xtal line { stroke: var(--ic-hair); stroke-width: 2.2; stroke-linecap: round; }
+[data-style="citadel"] .mring-svg .xtal line.on { stroke: var(--neon); filter: drop-shadow(0 0 2px var(--neon)); }
+[data-style="citadel"][data-mode="light"] .mring-svg .xtal line.on { stroke: var(--accent); filter: none; }
+[data-style="citadel"] .mring-svg .xtal .hex { fill: color-mix(in srgb, var(--neon) 16%, rgba(90, 75, 196, 0.2)); stroke: var(--ic-edge-hi); stroke-width: 1.4; }
+[data-style="citadel"] .mring-svg .xtal .facet { fill: rgba(235, 250, 255, 0.14); stroke: var(--ic-edge); stroke-width: 0.6; }
+[data-style="citadel"] .mring-svg .xtal .facet:nth-of-type(2n) { fill: rgba(235, 250, 255, 0.05); }
+[data-style="citadel"] .mring-svg .xtal .core { fill: rgba(240, 255, 255, 0.08); stroke: rgba(240, 255, 255, 0.6); stroke-width: 0.8; }
+[data-style="citadel"][data-mode="light"] .mring-svg .xtal .hex { fill: color-mix(in srgb, var(--accent) 10%, rgba(255, 255, 255, 0.7)); }
+[data-style="citadel"][data-mode="light"] .mring-svg .xtal .core { stroke: rgba(70, 120, 150, 0.6); }
+/* Light in the crystal: the larger the cache share (--lv), the brighter; slowly "breathes". */
+[data-style="citadel"] .mring::before {
+  content: ""; position: absolute; inset-inline-start: 54px; top: 50%; width: 64px; height: 64px; margin-block: -32px 0; margin-inline: -32px 0; border-radius: 50%; pointer-events: none; z-index: 1;
+  background: radial-gradient(circle, rgba(225, 255, 252, 0.95), color-mix(in srgb, var(--neon) 55%, transparent) 35%, rgba(120, 100, 255, 0.15) 65%, transparent 72%);
+  opacity: calc((0.15 + 0.85 * var(--lv, 0.5)) * (0.4 + 0.6 * var(--glow)));
+}
+[data-style="citadel"][data-mode="light"] .mring::before { background: radial-gradient(circle, #fff, color-mix(in srgb, var(--neon) 50%, transparent) 35%, rgba(120, 100, 255, 0.12) 65%, transparent 72%); }
+[data-style="citadel"][data-fx="on"] .mring::before { animation: ic-breathe 6s ease-in-out infinite; }
+[data-style="citadel"] .mring-svg text:not(.rl) { font-family: var(--font-head); font-weight: 400; font-size: 26px; fill: #f6fcff; paint-order: stroke; stroke: rgba(0, 30, 40, 0.75); stroke-width: 3px; }
+[data-style="citadel"] .mring-svg text.rl { fill: #d8eef6; font-size: 12px; paint-order: stroke; stroke: rgba(0, 20, 30, 0.7); stroke-width: 2.5px; }
+[data-style="citadel"][data-mode="light"] .mring-svg text:not(.rl) { fill: #06323a; stroke: rgba(255, 255, 255, 0.85); }
+[data-style="citadel"][data-mode="light"] .mring-svg text.rl { fill: #1d3d4d; stroke: rgba(255, 255, 255, 0.85); }
+[data-style="citadel"] .mring-svg .rl { transform: translateY(-8px); }
+[data-style="citadel"] .mlegend b { font-weight: 600; font-size: 1.12em; }
+
+[data-style="citadel"] .mbars { height: 124px; gap: 8px; padding: 0 4px; }
+[data-style="citadel"] .mtrack {
+  max-width: 22px; position: relative; overflow: hidden; clip-path: polygon(0 14px, 50% 0, 100% 14px, 100% 100%, 0 100%);
+  background: linear-gradient(90deg, rgba(220, 240, 255, 0.16), rgba(120, 170, 200, 0.05) 40%, rgba(220, 240, 255, 0.12) 70%, rgba(80, 120, 150, 0.05));
+  box-shadow: inset 0 0 0 1px rgba(200, 232, 250, 0.25);
+}
+[data-style="citadel"][data-mode="light"] .mtrack { background: linear-gradient(90deg, rgba(255, 255, 255, 0.95), rgba(200, 222, 236, 0.7) 40%, rgba(255, 255, 255, 0.9) 70%, rgba(190, 212, 228, 0.7)); box-shadow: inset 0 0 0 1px rgba(80, 120, 150, 0.3); }
+[data-style="citadel"] .mbar {
+  border-radius: 0; min-height: 3px; opacity: calc(0.55 + 0.45 * var(--glow));
+  background: linear-gradient(0deg, rgba(114, 242, 173, 0.95), color-mix(in srgb, var(--neon) 85%, transparent) 45%, rgba(168, 145, 255, 0.8) 100%);
+}
+[data-style="citadel"][data-mode="light"] .mbar { background: linear-gradient(0deg, #2aa77a, color-mix(in srgb, var(--accent) 80%, #28a9b3) 50%, #8b76ea); opacity: 0.9; }
+/* Light rising through the ice of the column. */
+[data-style="citadel"] .mtrack::after {
+  content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 40%; pointer-events: none; opacity: 0; transform: translateY(100%);
+  background: linear-gradient(0deg, transparent, rgba(255, 255, 255, 0.55), transparent);
+}
+[data-style="citadel"][data-fx="on"] .mtrack::after { animation: ic-rise 5s ease-in infinite; }
+[data-style="citadel"][data-fx="on"] .mcol:nth-child(2) .mtrack::after { animation-delay: -0.7s; }
+[data-style="citadel"][data-fx="on"] .mcol:nth-child(3) .mtrack::after { animation-delay: -1.4s; }
+[data-style="citadel"][data-fx="on"] .mcol:nth-child(4) .mtrack::after { animation-delay: -2.1s; }
+[data-style="citadel"][data-fx="on"] .mcol:nth-child(5) .mtrack::after { animation-delay: -2.8s; }
+[data-style="citadel"][data-fx="on"] .mcol:nth-child(6) .mtrack::after { animation-delay: -3.5s; }
+[data-style="citadel"][data-fx="on"] .mcol:nth-child(7) .mtrack::after { animation-delay: -4.2s; }
+[data-style="citadel"] .mcol.today .mtrack { box-shadow: inset 0 0 0 1px rgba(160, 250, 235, 0.6), 0 0 14px color-mix(in srgb, var(--neon) 30%, transparent); }
+[data-style="citadel"] .mday { font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; padding-top: 4px; position: relative; }
+[data-style="citadel"] .mday::before { content: ""; position: absolute; left: 50%; top: -3px; width: 26px; height: 3px; margin-left: -13px; border-radius: 2px; background: var(--ic-silV); }
+[data-style="citadel"] .mcol.today .mday { color: var(--accent); }
+
+/* ── Dialogs, menus, toasts ───────────────────────────────────────────────────────────────────────────────────── */
+[data-style="citadel"] .backdrop { background: rgba(1, 5, 10, 0.66); }
+[data-style="citadel"][data-mode="light"] .backdrop { background: rgba(60, 90, 115, 0.3); }
+[data-style="citadel"] :is(.popover, .popover.raised) { background: var(--base); border: 1px solid var(--ic-edge); border-radius: 10px; box-shadow: var(--panel-shadow); }
+[data-style="citadel"] .menu-item { border-radius: 7px; }
+[data-style="citadel"] .menu-sep { background: var(--ic-hair); }
+[data-style="citadel"] .toast { background: var(--base); color: var(--ink); border: 1px solid var(--ic-edge); border-radius: 10px; box-shadow: var(--panel-shadow); position: relative; overflow: hidden; isolation: isolate; }
+[data-style="citadel"] .toast.error { border-color: color-mix(in srgb, var(--danger) 60%, transparent); color: var(--danger); }
+/* Success is aurora: a non-error toast appears with an aurora flash along the ice. */
+[data-style="citadel"] .toast:not(.error)::before {
+  content: ""; position: absolute; inset: 0; z-index: -1; pointer-events: none; opacity: 0;
+  background: linear-gradient(90deg, rgba(114, 242, 173, 0.4), color-mix(in srgb, var(--neon) 30%, transparent) 50%, rgba(168, 145, 255, 0.4));
+}
+[data-style="citadel"][data-fx="on"] .toast:not(.error)::before { animation: ic-ok-a 1.8s ease-out both; }
+[data-style="citadel"] ::-webkit-scrollbar-thumb { background: color-mix(in srgb, var(--muted) 40%, transparent); border-radius: 6px; }
+
+/* ── ThemeFx layers: aurora curtains (below content), "Polar Day" halo, vignette; snow and sparks (above content) ──── */
+[data-style="citadel"] .theme-fx-over { z-index: 4; }
+/* The aurora does not fade to barely visible with "Effect strength" (max opacity is the same as in the contrast test). */
+[data-style="citadel"] .theme-fx:not(.theme-fx-over) { opacity: calc(0.5 + 0.5 * var(--fx)); }
+[data-style="citadel"] .theme-fx .ic-aurora { position: absolute; inset: 0; }
+[data-style="citadel"] .theme-fx .ic-aurora > i { position: absolute; will-change: transform, opacity; transform-origin: 50% 100%; background-position: center; background-size: 100% 100%; background-repeat: no-repeat; }
+[data-style="citadel"] .theme-fx .ic-aurora > :is(.c1, .c3) { opacity: calc(0.35 + 0.5 * var(--glow)); }
+[data-style="citadel"] .theme-fx .ic-aurora > .c1 { left: -10%; top: -6%; width: 120%; height: 70%; background-image: var(--ic-cur1); }
+[data-style="citadel"] .theme-fx .ic-aurora > .c2 { left: -20%; top: -2%; width: 130%; height: 66%; background-image: var(--ic-cur2); opacity: calc(0.08 + 0.15 * var(--glow)); }
+[data-style="citadel"] .theme-fx .ic-aurora > .c3 { left: 5%; top: 22%; width: 110%; height: 72%; background-image: var(--ic-cur3); }
+[data-style="citadel"][data-fx="on"] .theme-fx .ic-aurora > .c1 { animation: ic-aurA 46s ease-in-out infinite alternate, ic-fadeA 31s ease-in-out infinite alternate; }
+[data-style="citadel"][data-fx="on"] .theme-fx .ic-aurora > .c2 { animation: ic-aurB 58s ease-in-out infinite alternate, ic-fadeB 37s ease-in-out infinite alternate; }
+[data-style="citadel"][data-fx="on"] .theme-fx .ic-aurora > .c3 { animation: ic-aurC 64s ease-in-out infinite alternate, ic-fadeA 43s ease-in-out infinite alternate-reverse; }
+[data-style="citadel"] .theme-fx .ic-halo { display: none; }
+[data-style="citadel"][data-mode="light"] .theme-fx .ic-halo {
+  display: block; position: absolute; width: 640px; height: 640px; right: 120px; top: -330px; border-radius: 50%; opacity: 0.55; will-change: transform;
+  background: radial-gradient(circle, rgba(255, 255, 255, 0.9) 0 6%, rgba(255, 255, 255, 0) 24%),
+    conic-gradient(from 0deg, rgba(255, 120, 120, 0), rgba(255, 180, 120, 0.25), rgba(255, 240, 140, 0.25), rgba(130, 240, 170, 0.25), rgba(120, 200, 255, 0.28), rgba(170, 140, 255, 0.25), rgba(255, 120, 200, 0));
+  -webkit-mask: radial-gradient(circle, transparent 0 41%, #000 43% 46%, transparent 49%); mask: radial-gradient(circle, transparent 0 41%, #000 43% 46%, transparent 49%);
+}
+[data-style="citadel"][data-mode="light"][data-fx="on"] .theme-fx .ic-halo { animation: ic-halo 24s ease-in-out infinite alternate; }
+[data-style="citadel"] .theme-fx .ic-vign { position: absolute; inset: 0; background: radial-gradient(130% 110% at 50% 30%, transparent 60%, rgba(0, 3, 8, 0.55) 100%); }
+[data-style="citadel"][data-mode="light"] .theme-fx .ic-vign { background: radial-gradient(130% 110% at 50% 30%, transparent 60%, rgba(120, 150, 175, 0.25) 100%); }
+[data-style="citadel"] .theme-fx .ic-snow > i {
+  position: absolute; width: 2px; height: 2px; border-radius: 50%; background: #eaf6ff; box-shadow: 0 0 4px rgba(200, 235, 255, 0.8); will-change: transform; opacity: 0.7;
+}
+[data-style="citadel"] .theme-fx .ic-snow > i.b { width: 3px; height: 3px; }
+[data-style="citadel"] .theme-fx .ic-snow > i.s { width: 1.5px; height: 1.5px; opacity: 0.5; }
+[data-style="citadel"][data-mode="light"] .theme-fx .ic-snow > i { background: #fff; box-shadow: 0 0 3px rgba(90, 150, 200, 0.9), 0 0 0 0.5px rgba(80, 130, 170, 0.5); }
+[data-style="citadel"][data-fx="on"] .theme-fx .ic-snow > i { animation: ic-fall linear infinite; }
+[data-style="citadel"] .theme-fx .ic-spark { position: absolute; width: 14px; height: 14px; opacity: 0; }
+[data-style="citadel"] .theme-fx .ic-spark::before, [data-style="citadel"] .theme-fx .ic-spark::after {
+  content: ""; position: absolute; left: 0; top: 50%; width: 14px; height: 1px; margin-top: -0.5px; background: linear-gradient(90deg, transparent, #fff, transparent);
+}
+[data-style="citadel"] .theme-fx .ic-spark::after { transform: rotate(90deg); }
+[data-style="citadel"][data-mode="light"] .theme-fx .ic-spark::before, [data-style="citadel"][data-mode="light"] .theme-fx .ic-spark::after { background: linear-gradient(90deg, transparent, #7fb6e0, transparent); }
+[data-style="citadel"][data-fx="on"] .theme-fx .ic-spark { animation: ic-twinkle 7s ease-in-out infinite; }
+
+/* Unfocused window: the crack, button flash and toast flash must not freeze visible (fx.css pauses animations on
+   the first frame, where they are bright), so their animation is removed and they simply disappear. */
+:root[data-style="citadel"][data-active="0"] .btn.primary::before, :root[data-style="citadel"][data-active="0"] .btn.primary::after,
+:root[data-style="citadel"][data-active="0"] .toast::before { animation: none !important; }
+
+@keyframes ic-aurA { 0% { transform: translateX(-4%) scaleY(0.92) skewX(-4deg); } 100% { transform: translateX(5%) scaleY(1.1) skewX(5deg); } }
+@keyframes ic-aurB { 0% { transform: translateX(6%) scaleY(1.08) skewX(6deg); } 100% { transform: translateX(-5%) scaleY(0.9) skewX(-5deg); } }
+@keyframes ic-aurC { 0% { transform: translateX(-3%) scale(1, 0.9); } 100% { transform: translateX(4%) scale(1.04, 1.1); } }
+/* Curtain opacity is driven by "Glow"; the maximum (0.9) is CITADEL_ICE.curtainMax in tokens.ts. */
+@keyframes ic-fadeA { 0% { opacity: calc(0.35 + 0.5 * var(--glow)); } 100% { opacity: calc(0.1 + 0.2 * var(--glow)); } }
+@keyframes ic-fadeB { 0% { opacity: calc(0.08 + 0.15 * var(--glow)); } 100% { opacity: calc(0.35 + 0.55 * var(--glow)); } }
+@keyframes ic-halo { 0% { opacity: 0.35; transform: rotate(-6deg); } 100% { opacity: 0.7; transform: rotate(6deg); } }
+@keyframes ic-fall { 0% { transform: translate(0, -40px); } 100% { transform: translate(var(--dx), var(--dy)); } }
+@keyframes ic-twinkle { 0%, 70%, 100% { opacity: 0; transform: scale(0.3) rotate(0); } 80% { opacity: 1; transform: scale(1) rotate(45deg); } 90% { opacity: 0.2; transform: scale(0.6) rotate(70deg); } }
+@keyframes ic-glint { 0%, 70% { transform: scaleX(0); opacity: 0; } 74% { opacity: 1; } 94% { transform: scaleX(1); opacity: 1; } 100% { transform: scaleX(1); opacity: 0; } }
+@keyframes ic-ta1 { 0% { transform: translateX(-18%) scaleX(1.2); opacity: 0.6; } 100% { transform: translateX(22%) scaleX(0.8); opacity: 1; } }
+@keyframes ic-ta2 { 0% { transform: translateX(20%) scaleX(0.9); opacity: 1; } 100% { transform: translateX(-24%) scaleX(1.3); opacity: 0.45; } }
+@keyframes ic-spin { to { transform: rotate(360deg); } }
+@keyframes ic-pulse { 50% { opacity: 0.5; } }
+@keyframes ic-pulse-d { 0%, 100% { opacity: 1; transform: rotate(45deg) scale(1); } 50% { opacity: 0.45; transform: rotate(45deg) scale(0.7); } }
+@keyframes ic-ember { 0%, 100% { opacity: 1; transform: scale(1); } 50% { opacity: 0.6; transform: scale(0.86); } }
+@keyframes ic-breathe { 0%, 100% { transform: scale(0.92); } 50% { transform: scale(1.06); } }
+@keyframes ic-rise { 0% { transform: translateY(100%); opacity: 0; } 20% { opacity: 1; } 100% { transform: translateY(-240%); opacity: 0; } }
+/* Two identical pairs: pressing again restarts the animation (ThemeFx alternates a/b). */
+@keyframes ic-crack-a { 0% { opacity: 1; transform: scale(0.15); } 35% { opacity: 1; transform: scale(1); } 100% { opacity: 0; transform: scale(1.15); } }
+@keyframes ic-crack-b { 0% { opacity: 1; transform: scale(0.15); } 35% { opacity: 1; transform: scale(1); } 100% { opacity: 0; transform: scale(1.15); } }
+@keyframes ic-ok-a { 0% { opacity: 0.9; } 25% { opacity: 0.55; } 45% { opacity: 0.8; } 100% { opacity: 0; } }
+@keyframes ic-ok-b { 0% { opacity: 0.9; } 25% { opacity: 0.55; } 45% { opacity: 0.8; } 100% { opacity: 0; } }
+
+/* ── Phone (<= 640 px, like mobile.css): sections in a separate bar at the bottom ── */
+@media (max-width: 640px) {
+  [data-style="citadel"] .topbar { padding-block: 10px; padding-inline: 16px 10px; min-height: 64px; }
+  [data-style="citadel"] .topbar:has(> .topbar-fx) { padding-inline-start: 58px; --topbar-emblem: 42px; }
+  [data-style="citadel"] .topbar-fx > .emb { top: 34px; left: 14px; width: 30px; height: 46px; margin-top: -23px; }
+  [data-style="citadel"] .topbar h1 { font-size: 1.35em; letter-spacing: 0.14em; }
+  [data-style="citadel"] .main > .topbar::after { width: 150px; height: 26px; margin-left: -75px; bottom: calc(-0.5 * var(--gap) - 13px); }
+  [data-style="citadel"] .shell .side { padding: 6px 8px; }
+  [data-style="citadel"] .shell:is(*, .nav-wide) .side .brand { display: none; }
+  [data-style="citadel"] .shell .side .nav-item[aria-current="page"]::before { width: 44px; height: 48px; margin-block: -35px 0; margin-inline: -22px 0; }
+  [data-style="citadel"] .side::before { display: none; }
+  [data-style="citadel"] .chat-side { background: var(--base); }
+  [data-style="citadel"] .flow-term::after { width: 320px; height: 320px; margin: -160px 0 0 -160px; }
+  /* Corners on narrow cards are smaller so they do not overlap content. */
+  [data-style="citadel"] :is(.side, .topbar, .main > .topbar + :not(.help-panel):not(.flow), .flow-channels, .flow-center) {
+    background-size: 34px 34px, 34px 34px, 34px 34px, 34px 34px, calc(100% - 40px) 1px, calc(100% - 40px) 1px, 1px calc(100% - 40px), 1px calc(100% - 40px), auto, auto, 400px 400px, 300px 300px, auto;
+  }
+}
+
+/* Right-to-left: the aurora behind the title, the crystal and the shade under the text are mirrored (title on the
+   right); the wide band highlight starts at the line start. Corner frost stays as is: it is decoration, not layout. */
+[data-style="citadel"][dir="rtl"] .topbar-fx { transform: scaleX(-1); }
+[data-style="citadel"][dir="rtl"] .nav-wide .side .nav-item[aria-current="page"] { background: linear-gradient(270deg, color-mix(in srgb, var(--neon) 14%, transparent), transparent); }

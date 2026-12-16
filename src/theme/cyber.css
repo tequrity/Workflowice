@@ -1,0 +1,191 @@
+/* Cybermorph: cyberpunk + neumorphism. Panels are pressed into the "screen", edges and accents are neon,
+   the background is a grid; effects (scanning, "data", flicker) live in ThemeFx and here, their strength is --fx (0–1),
+   glow is --glow (0–1). Only on top of the shapes from styles.css: every rule is under [data-style="cyber"]. */
+
+[data-style="cyber"] {
+  --edge: color-mix(in srgb, var(--accent) 38%, transparent);
+  --edge2: color-mix(in srgb, var(--accent2) 60%, transparent);
+  --grid: color-mix(in srgb, var(--accent) 7%, transparent);
+  --gl: calc(var(--glow) * 14px);
+  --sh-in: inset 4px 4px 10px var(--lo), inset -4px -4px 10px var(--hi), inset 0 0 0 1px var(--edge);
+  --sh-out-sm: 2px 2px 6px var(--lo), -2px -2px 6px var(--hi), inset 0 0 0 1px var(--edge);
+  --sh-out: 4px 4px 12px var(--lo), -3px -3px 10px var(--hi), inset 0 0 0 1px var(--edge);
+  /* Layout cards: inset panel, bevelled corners (painted with the background colour, not clipped, so menus inside
+     are not cut off), neon brackets in the corners. */
+  --panel-radius: 0; --panel-shadow: inset 6px 6px 14px var(--lo), inset -6px -6px 14px var(--hi), inset 0 0 0 1px var(--edge);
+  --panel-bg: linear-gradient(135deg, var(--base) 0 15px, var(--edge) 15px 16.5px, transparent 16.5px) top left / 40px 40px no-repeat,
+    linear-gradient(-45deg, var(--base) 0 15px, var(--edge) 15px 16.5px, transparent 16.5px) bottom right / 40px 40px no-repeat,
+    linear-gradient(var(--accent), var(--accent)) top 6px right 6px / 22px 2px no-repeat,
+    linear-gradient(var(--accent), var(--accent)) top 6px right 6px / 2px 22px no-repeat,
+    linear-gradient(var(--accent2), var(--accent2)) bottom 6px left 6px / 22px 2px no-repeat,
+    linear-gradient(var(--accent2), var(--accent2)) bottom 6px left 6px / 2px 22px no-repeat,
+    var(--card);
+}
+[data-style="cyber"][data-mode="light"] { --edge: color-mix(in srgb, var(--accent-text) 45%, transparent); --grid: color-mix(in srgb, var(--accent-text) 9%, transparent); }
+
+[data-style="cyber"] body {
+  background:
+    linear-gradient(var(--grid) 1px, transparent 1px) 0 0 / 36px 36px,
+    linear-gradient(90deg, var(--grid) 1px, transparent 1px) 0 0 / 36px 36px,
+    var(--base);
+}
+[data-style="cyber"] .shell { position: relative; z-index: 1; }
+[data-style="cyber"] ::selection { background: var(--accent); color: var(--accent-ink); }
+[data-style="cyber"] a { color: var(--accent-text); }
+[data-style="cyber"] code, [data-style="cyber"] kbd, [data-style="cyber"] pre { font-family: var(--font-mono); }
+
+/* Layout: cards with a neon edge and bracket corners (--panel-*). The top one has no slab: title with a neon dash
+   under it and a "caution" stripe on the right. */
+[data-style="cyber"] .topbar { --panel-bg: transparent; --panel-shadow: none; --panel-blur: none; border-bottom: 1px solid var(--edge); padding-inline-start: 6px; }
+[data-style="cyber"] .topbar::before {
+  content: ""; position: absolute; inset-inline-end: 0; bottom: -5px; width: 120px; height: 8px; pointer-events: none;
+  background: repeating-linear-gradient(-55deg, var(--accent2) 0 8px, transparent 8px 14px);
+}
+[data-style="cyber"] .topbar h1 { font-size: 1.75em; letter-spacing: 0.14em; }
+[data-style="cyber"] .topbar-sub { font-family: var(--font-mono); font-size: 0.78em; letter-spacing: 0.04em; }
+[data-style="cyber"] .search-field { border-radius: 0; background: var(--card); font-family: var(--font-mono); font-size: 0.86em;
+  clip-path: polygon(10px 0, 100% 0, 100% calc(100% - 10px), calc(100% - 10px) 100%, 0 100%, 0 10px);
+  box-shadow: inset 3px 3px 8px var(--lo), inset -3px -3px 8px var(--hi), inset 0 0 0 1px var(--edge); }
+[data-style="cyber"] .topbar .icon-btn { border-radius: 0; color: var(--accent-text); box-shadow: inset 3px 3px 8px var(--lo), inset -3px -3px 8px var(--hi), inset 0 0 0 1px var(--edge);
+  clip-path: polygon(10px 0, 100% 0, 100% calc(100% - 10px), calc(100% - 10px) 100%, 0 100%, 0 10px); }
+/* Card headings: "// NAME" in monospace neon */
+[data-style="cyber"] :is(.metric, .flow-projects, .flow-chanhead) h2 { font: 600 0.78em var(--font-mono); letter-spacing: 0.12em; text-transform: uppercase; color: var(--accent-text); }
+[data-style="cyber"] :is(.metric, .flow-projects, .flow-chanhead) h2::before { content: "// "; color: var(--accent2); }
+[data-style="cyber"] .metric .btn { text-transform: uppercase; letter-spacing: 0.1em; font-size: 0.86em; }
+[data-style="cyber"] .metric-seg button { font-family: var(--font-mono); font-size: 0.8em; text-transform: uppercase; }
+/* Ring with rotating scales and "segmented" bars, today's is orange */
+[data-style="cyber"] .mring-svg :is(.spin, .ticks) { display: block; }
+[data-style="cyber"] .mring-svg .track { stroke-width: 8; }
+[data-style="cyber"] .mring-svg .arc { stroke-width: 8; stroke-linecap: butt; filter: drop-shadow(0 0 calc(var(--glow) * 6px) var(--accent)); }
+[data-style="cyber"] .mring-svg text { font-family: var(--font-mono); fill: var(--accent-text); }
+[data-style="cyber"] .mring-svg .rl { fill: var(--muted); font-size: 11px; }
+[data-style="cyber"] .mlegend b { font-family: var(--font-mono); color: var(--accent-text); }
+[data-style="cyber"] .mtrack { max-width: 20px; }
+[data-style="cyber"] .mbar { border-radius: 0; box-shadow: 0 0 calc(var(--glow) * 14px) -2px var(--accent);
+  background: repeating-linear-gradient(0deg, transparent 0 3px, rgba(0, 0, 0, 0.35) 3px 4px), linear-gradient(0deg, color-mix(in srgb, var(--accent) 15%, transparent), var(--accent)); }
+[data-style="cyber"] .mcol.today .mbar { box-shadow: 0 0 calc(var(--glow) * 14px) -2px var(--accent2);
+  background: repeating-linear-gradient(0deg, transparent 0 3px, rgba(0, 0, 0, 0.35) 3px 4px), linear-gradient(0deg, color-mix(in srgb, var(--accent2) 20%, transparent), var(--accent2)); }
+[data-style="cyber"] .mday { font-family: var(--font-mono); }
+/* Channels: names in caps, state as a diamond */
+[data-style="cyber"] .flow-channel-name { text-transform: uppercase; letter-spacing: 0.06em; }
+[data-style="cyber"] .flow-dot { border-radius: 1px; transform: rotate(45deg); }
+[data-style="cyber"] .topbar::after {
+  content: ""; position: absolute; inset-inline-start: 22px; bottom: 0; width: 180px; height: 3px; background: var(--accent);
+  box-shadow: 0 0 var(--gl) var(--neon); pointer-events: none;
+}
+[data-style="cyber"] .topbar h1 { text-transform: uppercase; letter-spacing: 0.12em; text-shadow: 0 0 var(--gl) color-mix(in srgb, var(--neon) 70%, transparent); }
+[data-style="cyber"][data-fx="on"] .topbar h1:hover { animation: cy-glitch 0.32s steps(2) 3; }
+[data-style="cyber"] .brand span { text-transform: uppercase; letter-spacing: 0.16em; }
+
+/* Section menu: stripe on the left, glow, »» */
+[data-style="cyber"] .nav-item { border-radius: 2px; position: relative; letter-spacing: 0.04em; }
+[data-style="cyber"] .nav-item[aria-current="page"] {
+  color: var(--accent-text); box-shadow: none;
+  background: linear-gradient(90deg, color-mix(in srgb, var(--accent) 16%, transparent), transparent);
+  text-shadow: 0 0 calc(var(--gl) * 0.6) color-mix(in srgb, var(--accent) 80%, transparent);
+}
+[data-style="cyber"] .nav-item[aria-current="page"]::before {
+  content: ""; position: absolute; inset-inline-start: 0; top: 7px; bottom: 7px; width: 3px; background: var(--accent); box-shadow: 0 0 var(--gl) var(--neon);
+}
+
+/* Cards and dialogs: inset panels, a diagonal in the corner and corner brackets */
+[data-style="cyber"] .content-card,
+[data-style="cyber"] .raised {
+  border-radius: 3px; box-shadow: var(--sh-in);
+  background:
+    linear-gradient(135deg, transparent 11px, var(--edge) 11px 12.5px, transparent 12.5px) top left / 28px 28px no-repeat,
+    linear-gradient(var(--accent), var(--accent)) top right / 18px 2px no-repeat,
+    linear-gradient(var(--accent), var(--accent)) top right / 2px 18px no-repeat,
+    linear-gradient(var(--accent2), var(--accent2)) bottom left / 18px 2px no-repeat,
+    linear-gradient(var(--accent2), var(--accent2)) bottom left / 2px 18px no-repeat,
+    var(--card);
+}
+[data-style="cyber"] .modal { clip-path: polygon(16px 0, 100% 0, 100% calc(100% - 16px), calc(100% - 16px) 100%, 0 100%, 0 16px); }
+[data-style="cyber"] .backdrop { background: color-mix(in srgb, var(--base) 70%, transparent); }
+[data-style="cyber"] .toast { border-radius: 2px; background: var(--card); color: var(--ink); box-shadow: inset 0 0 0 1px var(--edge), 0 0 var(--gl) color-mix(in srgb, var(--accent) 50%, transparent); }
+[data-style="cyber"] .toast.error { box-shadow: inset 0 0 0 1px var(--danger); color: var(--danger); }
+
+/* Buttons: bevelled corners, the primary one is neon with a running highlight */
+[data-style="cyber"] .btn {
+  border-radius: 0; letter-spacing: 0.04em; position: relative; overflow: hidden;
+  clip-path: polygon(9px 0, 100% 0, 100% calc(100% - 9px), calc(100% - 9px) 100%, 0 100%, 0 9px);
+  box-shadow: var(--sh-out-sm);
+}
+[data-style="cyber"] .btn:hover { color: var(--accent-text); background: color-mix(in srgb, var(--accent) 10%, var(--base)); }
+[data-style="cyber"] .btn.primary { background: var(--accent); color: var(--accent-ink); box-shadow: 0 0 var(--gl) color-mix(in srgb, var(--neon) 70%, transparent); }
+[data-style="cyber"] .btn.primary:hover { color: var(--accent-ink); filter: brightness(1.12); }
+[data-style="cyber"][data-fx="on"] .btn.primary::after {
+  content: ""; position: absolute; inset: 0; pointer-events: none;
+  right: auto; width: 45%; transform: translateX(-100%);
+  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.5), transparent);
+  animation: cy-sweep 3.2s ease-in-out infinite; opacity: var(--fx);
+}
+[data-style="cyber"] .btn:active { transform: scale(0.97); }
+[data-style="cyber"] .icon-btn { border-radius: 2px; }
+[data-style="cyber"] .icon-btn:hover { color: var(--accent-text); box-shadow: inset 0 0 0 1px var(--edge); }
+
+/* Fields, switches, sliders, segments */
+[data-style="cyber"] .input, [data-style="cyber"] .textarea, [data-style="cyber"] .select { border-radius: 2px; background-color: var(--card); }
+[data-style="cyber"] .input:focus, [data-style="cyber"] .textarea:focus, [data-style="cyber"] .select:focus {
+  border-color: var(--accent); box-shadow: var(--sh-in), 0 0 var(--gl) color-mix(in srgb, var(--accent) 40%, transparent);
+}
+[data-style="cyber"] .toggle .track { border-radius: 2px; }
+[data-style="cyber"] .toggle .track::after { border-radius: 1px; background: var(--muted); box-shadow: none; }
+[data-style="cyber"] .toggle input:checked + .track { background: color-mix(in srgb, var(--accent) 14%, var(--card)); }
+[data-style="cyber"] .toggle input:checked + .track::after { background: var(--accent); box-shadow: 0 0 var(--gl) var(--neon); }
+[data-style="cyber"] .check input { border-radius: 1px; }
+[data-style="cyber"] .check input:checked { box-shadow: 0 0 var(--gl) color-mix(in srgb, var(--accent) 60%, transparent); }
+[data-style="cyber"] .range { border-radius: 0; height: 6px; }
+[data-style="cyber"] .range::-webkit-slider-thumb { border-radius: 1px; transform: rotate(45deg); width: 16px; height: 16px; box-shadow: 0 0 var(--gl) var(--neon); border-color: var(--card); }
+[data-style="cyber"] .seg { border-radius: 2px; }
+[data-style="cyber"] .seg button { border-radius: 1px; letter-spacing: 0.04em; }
+[data-style="cyber"] .seg button[aria-pressed="true"] { background: var(--accent); color: var(--accent-ink); box-shadow: 0 0 var(--gl) color-mix(in srgb, var(--accent) 60%, transparent); }
+[data-style="cyber"] .badge { border-radius: 1px; }
+
+/* Lists: items and channels */
+[data-style="cyber"] .side-item, [data-style="cyber"] .menu-item, [data-style="cyber"] .flow-channel { border-radius: 2px; }
+[data-style="cyber"] .side-item.active, [data-style="cyber"] .flow-channel.active {
+  background: color-mix(in srgb, var(--accent) 10%, var(--card)); box-shadow: inset 0 0 0 1px var(--edge), inset 3px 0 0 var(--accent);
+}
+[data-style="cyber"] .flow-channel.active { color: var(--accent-text); }
+[data-style="cyber"] .nav-badge.waiting { background: var(--accent2); color: var(--accent2-ink); box-shadow: 0 0 var(--gl) var(--accent2); }
+
+/* Agent terminal: monospace, thin neon edge */
+[data-style="cyber"] .flow-term { border-radius: 2px; border-color: var(--edge); box-shadow: inset 0 0 40px color-mix(in srgb, var(--accent) 6%, transparent); }
+
+/* Scrollbars */
+[data-style="cyber"] * { scrollbar-width: thin; scrollbar-color: var(--accent) transparent; }
+[data-style="cyber"] ::-webkit-scrollbar { width: 6px; height: 6px; }
+[data-style="cyber"] ::-webkit-scrollbar-track { background: repeating-linear-gradient(0deg, var(--grid) 0 2px, transparent 2px 6px); }
+[data-style="cyber"] ::-webkit-scrollbar-thumb { background: var(--accent); border: 0; border-radius: 0; box-shadow: 0 0 var(--gl) var(--neon); }
+
+/* Background effects (ThemeFx, shared parts in fx.css) */
+.theme-fx .cy-scan {
+  position: absolute; left: 0; right: 0; top: 0; height: 140px;
+  background: linear-gradient(180deg, transparent, color-mix(in srgb, var(--accent) 6%, transparent) 70%, color-mix(in srgb, var(--accent) 16%, transparent) 98%, transparent);
+  animation: cy-scan 8s linear infinite;
+}
+.theme-fx .cy-lines { position: absolute; inset: 0; background: repeating-linear-gradient(0deg, rgba(0, 0, 0, 0.16) 0 1px, transparent 1px 3px); opacity: 0.4; }
+[data-mode="light"] .theme-fx .cy-lines { opacity: 0.12; }
+.theme-fx .cy-rain {
+  position: absolute; top: 0; transform: translateY(-100%); writing-mode: vertical-rl; white-space: nowrap; font: 11px/1.9 var(--font-mono);
+  letter-spacing: 0.2em; color: var(--accent); opacity: 0.16; animation: cy-rain linear infinite;
+}
+.theme-fx .cy-rain.alt { color: var(--accent2); }
+.theme-fx .cy-flare {
+  position: absolute; left: -10%; top: 60%; width: 120%; height: 1px; opacity: 0.5;
+  background: linear-gradient(90deg, transparent, var(--accent) 40%, #fff 50%, var(--accent2) 60%, transparent);
+  animation: cy-flare 4.5s ease-in-out infinite;
+}
+
+
+@keyframes cy-scan { from { transform: translateY(-160px); } to { transform: translateY(110vh); } }
+/* Only transform: animating top repaints the whole window and stutters in WebKitGTK. */
+@keyframes cy-rain { to { transform: translateY(110vh); } }
+@keyframes cy-flare { 0%, 100% { transform: translateX(-30%) scaleX(0.4); opacity: 0; } 50% { transform: none; opacity: 0.55; } }
+@keyframes cy-sweep { to { transform: translateX(330%); } }
+@keyframes cy-glitch {
+  0% { transform: translate(0); text-shadow: 2px 0 var(--accent2), -2px 0 var(--accent); }
+  50% { transform: translate(-2px, 1px); text-shadow: -3px 0 var(--accent2), 3px 0 var(--accent); }
+  100% { transform: translate(1px, -1px); }
+}

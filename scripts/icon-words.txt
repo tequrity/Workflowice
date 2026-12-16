@@ -1,0 +1,96 @@
+# Extra Ukrainian icon-search words (besides the names in note-icons.txt). Format: Ukrainian words | English tags.
+# A Ukrainian word finds all Lucide and Tabler icons whose tags contain any of the English words.
+стрілка стрілки | arrow
+вгору | up
+вниз | down
+ліворуч вліво | left
+праворуч вправо | right
+додати плюс | plus add
+мінус прибрати | minus remove
+закрити хрестик | x close
+галочка | check
+коло круг | circle
+квадрат | square
+зірка | star
+серце | heart
+людина користувач | user person
+люди група | users group
+дім будинок | home house
+офіс | office building
+гроші | money cash coin currency dollar
+гривня валюта | currency
+банк | bank building-bank
+рахунок | receipt invoice
+податок | tax receipt-tax
+документ файл | file document
+тека папка | folder
+архів | archive
+пошта лист | mail
+телефон дзвінок | phone call
+повідомлення | message chat
+час годинник | clock time
+календар дата | calendar
+тиждень | calendar-week
+нагадування будильник | alarm bell
+налаштування | settings
+інструмент ремонт | tool wrench hammer
+пошук | search
+замок | lock
+ключ | key
+безпека захист | shield
+око | eye
+камера фото | camera photo
+картинка зображення | photo image
+відео | video movie
+музика звук | music volume
+мікрофон | microphone
+друк принтер | printer
+комп'ютер | device-desktop computer laptop
+телефон смартфон | device-mobile smartphone
+мережа інтернет | world globe network wifi
+хмара | cloud
+погода | weather sun cloud
+сонце | sun
+дощ | rain
+сніг | snow
+вогонь | flame fire
+вода | droplet water
+дерево | tree
+квітка | flower
+тварина | paw pet
+кіт | cat
+собака | dog
+їжа | food tools-kitchen
+кава | coffee
+машина авто | car
+доставка | truck
+літак | plane
+карта мапа | map
+місце адреса | map-pin
+подарунок | gift
+свято | confetti party
+кошик покупки | shopping-cart basket
+магазин | building-store store
+книга | book
+навчання | school graduation
+робота | briefcase
+справи задачі | list-check checklist
+список | list
+графік діаграма | chart
+звіт | report file-analytics
+ідея | bulb lightbulb
+ціль | target
+прапор | flag
+нагорода | award trophy medal
+спорт | ball barbell
+здоров'я | heart-rate-monitor stethoscope
+ліки | pill
+дитина | baby
+кодування код | code
+помилка баг | bug
+увага попередження | alert
+інформація | info
+питання | question help
+корона | crown
+усмішка смайлик | mood-smile face-slightly-smiling
+сум | mood-sad

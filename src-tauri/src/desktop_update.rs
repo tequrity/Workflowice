@@ -1,0 +1,238 @@
+//! Desktop app updates via the sync server: like the APK for the phone, but with a package for each installation type
+//! (AppImage, .deb, .rpm, .msi). The official Tauri updater verifies the signature against the public key built into
+//! the app (`plugins.updater.pubkey` in tauri.conf.json) and installs the package. Requests go the same way sync does:
+//! only the pinned root, the addresses from the connection string and the device token.
+
+use crate::tr;
+use std::time::Duration;
+
+use serde::Serialize;
+use tauri::{AppHandle, Emitter};
+use tauri_plugin_updater::UpdaterExt;
+
+use crate::error::{AppError, AppResult};
+use crate::sync::engine;
+use crate::sync::net::tls_config;
+use crate::sync_runtime::AppDb;
+
+/// The kind of package this app was installed from, as the server names it (`{{target}}-{{arch}}-{{bundle_type}}`).
+/// `None` if the app cannot update itself (portable zip on Windows, running from the build folder).
+pub fn installed_kind() -> Option<&'static str> {
+    kind_of(
+        std::env::consts::OS,
+        std::env::consts::ARCH,
+        tauri::utils::platform::bundle_type()?,
+    )
+}
+
+pub fn kind_of(os: &str, arch: &str, b: tauri::utils::config::BundleType) -> Option<&'static str> {
+    use tauri::utils::config::BundleType as B;
+    if arch != "x86_64" {
+        return None;
+    }
+    match (os, b) {
+        ("linux", B::AppImage) => Some("linux-x86_64-appimage"),
+        ("linux", B::Deb) => Some("linux-x86_64-deb"),
+        ("linux", B::Rpm) => Some("linux-x86_64-rpm"),
+        ("windows", B::Msi) => Some("windows-x86_64-msi"),
+        _ => None,
+    }
+}
+
+/// Which package to ask about, so that an app that can't update itself can at least say that a new version is out.
+fn version_kind() -> &'static str {
+    if cfg!(windows) {
+        "windows-x86_64-msi"
+    } else {
+        "linux-x86_64-appimage"
+    }
+}
+
+#[derive(Debug, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct DesktopUpdateView {
+    pub version: String,
+    /// `false` means the update button won't work (portable version): only notify.
+    pub installable: bool,
+}
+
+#[tauri::command]
+pub async fn desktop_update_check(app: AppHandle) -> AppResult<Option<DesktopUpdateView>> {
+    let current = app.package_info().version.to_string();
+    let kind = installed_kind();
+    let found = engine::desktop_update(
+        &AppDb(app.clone()),
+        kind.unwrap_or(version_kind()),
+        &current,
+    )
+    .await?;
+    Ok(found.map(|(r, _)| DesktopUpdateView {
+        version: r.version,
+        installable: kind.is_some(),
+    }))
+}
+
+#[derive(Clone, Serialize)]
+struct Progress {
+    done: u64,
+    total: Option<u64>,
+}
+
+/// Downloads the update, verifies the signature, installs it and restarts. The descriptor is re-read right here, so the
+/// page can't slip in a different file or an older version.
+#[tauri::command]
+pub async fn desktop_update_install(app: AppHandle) -> AppResult<()> {
+    let kind = installed_kind().ok_or_else(|| AppError::Invalid(tr!(PortableNoSelfUpdate)))?;
+    let current = app.package_info().version.to_string();
+    let (_, conf) = engine::desktop_update(&AppDb(app.clone()), kind, &current)
+        .await?
+        .ok_or_else(|| AppError::NotFound(tr!(WhatNewerVersion)))?;
+    let mut update = updater(&app, &conf, kind)?
+        .check()
+        .await
+        .map_err(update_err)?
+        .ok_or_else(|| AppError::NotFound(tr!(WhatNewerVersion)))?;
+    pin_download(&mut update, &conf, kind)?;
+    let mut done = 0u64;
+    let ev = app.clone();
+    update
+        .download_and_install(
+            move |n, total| {
+                done += n as u64;
+                let _ = ev.emit("desktop-update-progress", Progress { done, total });
+            },
+            || {},
+        )
+        .await
+        .map_err(update_err)?;
+    log::info!("program updated to {}, restarting", update.version);
+    if relaunch_keeping_profile(&app) {
+        crate::quit::now(&app);
+        return Ok(());
+    }
+    app.restart();
+}
+
+/// Starts the new version with the same profile open (the key is passed through a pipe). `false` means no profile is
+/// open or the launch failed: do a regular restart to the sign-in screen.
+fn relaunch_keeping_profile(app: &AppHandle) -> bool {
+    use tauri::Manager;
+    let st = app.state::<crate::state::AppState>();
+    let Ok((id, key)) = st.with(|s| Ok((s.meta.id.clone(), s.key.clone()))) else {
+        return false;
+    };
+    let Ok(bin) = tauri::process::current_binary(&app.env()) else {
+        return false;
+    };
+    match crate::relaunch::spawn(&bin, &id, &key) {
+        Ok(()) => true,
+        Err(e) => {
+            log::warn!("relaunch with profile failed: {e}");
+            false
+        }
+    }
+}
+
+/// Updater that connects the same way as this profile's sync.
+pub fn updater<R: tauri::Runtime>(
+    app: &AppHandle<R>,
+    conf: &engine::Conf,
+    kind: &str,
+) -> AppResult<tauri_plugin_updater::Updater> {
+    let n = engine::net_of(conf)?;
+    let token = n.token().unwrap_or_default().to_string();
+    let endpoint = n
+        .desktop_endpoint(kind)
+        .parse()
+        .map_err(|e| AppError::Other(tr!(UpdateUrl, e = e)))?;
+    let tls = tls_config(&conf.server.ca_der()?)?;
+    let (host, addrs) = (conf.server.h.clone(), conf.server.addrs());
+    app.updater_builder()
+        .endpoints(vec![endpoint])
+        .map_err(|e| AppError::Other(e.to_string().into()))?
+        .header("Authorization", format!("Bearer {token}"))
+        .map_err(|e| AppError::Other(e.to_string().into()))?
+        .configure_client(move |b| {
+            b.use_preconfigured_tls(tls.clone())
+                .resolve_to_addrs(&host, &addrs)
+                .https_only(true)
+                .connect_timeout(Duration::from_secs(10))
+        })
+        .timeout(Duration::from_secs(30 * 60))
+        .build()
+        .map_err(|e| AppError::Other(e.to_string().into()))
+}
+
+/// The package comes only from the server the profile is connected to, at the address from the connection string, not
+/// the one in the descriptor: a server behind a gateway sees the container's internal address and would write that. The
+/// updater still verifies the signature.
+pub fn pin_download(
+    update: &mut tauri_plugin_updater::Update,
+    conf: &engine::Conf,
+    kind: &str,
+) -> AppResult<()> {
+    let n = engine::net_of(conf)?;
+    update.download_url = format!("{}/file", n.desktop_endpoint(kind))
+        .parse()
+        .map_err(|e| AppError::Other(tr!(UpdateUrl, e = e)))?;
+    Ok(())
+}
+
+/// The version in the update descriptor must match the one the package was signed for (`desktop publish` signs with
+/// `--app-version`). Otherwise a compromised server could offer an old signed package under a new version number and
+/// roll the app back to a version with known flaws. The updater compares them after verifying the signature over that
+/// comment; `plugins.updater.requireSignedVersion` in tauri.conf.json makes it refuse a signature without a version.
+pub fn update_err(e: tauri_plugin_updater::Error) -> AppError {
+    use tauri_plugin_updater::Error as E;
+    if let E::SignedVersionMismatch { announced, .. } = &e {
+        return AppError::Conflict(tr!(UpdateVersionMismatch, version = announced));
+    }
+    let m = e.to_string();
+    if m.to_lowercase().contains("signature") {
+        AppError::Conflict(tr!(UpdateSignatureMismatch))
+    } else {
+        AppError::Other(tr!(UpdateFailed, m = m))
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use tauri::utils::config::BundleType as B;
+
+    /// The shipped configuration, not a test one: the rollback check must be enabled in released builds.
+    #[test]
+    fn the_program_accepts_only_packages_signed_for_a_named_version() {
+        let conf: serde_json::Value =
+            serde_json::from_str(include_str!("../tauri.conf.json")).unwrap();
+        assert_eq!(conf["plugins"]["updater"]["requireSignedVersion"], true);
+    }
+
+    #[test]
+    fn the_package_kind_names_match_the_server() {
+        assert_eq!(
+            kind_of("linux", "x86_64", B::AppImage),
+            Some("linux-x86_64-appimage")
+        );
+        assert_eq!(kind_of("linux", "x86_64", B::Deb), Some("linux-x86_64-deb"));
+        assert_eq!(kind_of("linux", "x86_64", B::Rpm), Some("linux-x86_64-rpm"));
+        assert_eq!(
+            kind_of("windows", "x86_64", B::Msi),
+            Some("windows-x86_64-msi")
+        );
+        for k in [
+            "linux-x86_64-appimage",
+            "linux-x86_64-deb",
+            "linux-x86_64-rpm",
+            "windows-x86_64-msi",
+        ] {
+            assert!(workflowice_sync::apps::DESKTOP_KINDS.contains(&k), "{k}");
+        }
+    }
+
+    #[test]
+    fn other_installers_and_architectures_do_not_update_themselves() {
+        assert_eq!(kind_of("windows", "x86_64", B::Nsis), None);
+        assert_eq!(kind_of("linux", "aarch64", B::Deb), None);
+    }
+}

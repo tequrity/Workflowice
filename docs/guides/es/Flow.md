@@ -1,0 +1,197 @@
+# Flow
+
+## Qué es esta página
+
+Aquí trabajan los agentes de IA: Claude Code, OpenCode, Gemini CLI, Codex o cualquier comando propio. Cada **canal** es un agente en un terminal real que funciona en una carpeta de proyecto. A la izquierda está la tarjeta «Canales»; en el centro, el terminal del canal elegido con su nombre y su carpeta encima. A la derecha, las métricas del agente («Tokens», «Semana», «Controles») y debajo tu carpeta «Proyectos» con su propio desplazamiento.
+
+## Qué puedes hacer aquí
+
+- iniciar un agente en una carpeta de proyecto con ▶ y detenerlo con ■;
+- tener varios canales en marcha y cambiar entre ellos con <kbd>Ctrl+1</kbd>…<kbd>Ctrl+9</kbd>;
+- cerrar un canal con su cruz, con clic central o con el menú del clic derecho; cambiar el nombre de un canal;
+- abrir terminales normales (el icono de terminal de la tarjeta «Canales» o clic central en un hueco vacío de la lista de canales);
+- ver a la derecha cuántos tokens usó el agente hoy, en 7 o en 30 días, qué parte de su entrada salió de caché (el anillo) y cómo fue el trabajo día a día;
+- ver dónde escribió algo un agente mientras estabas en otro sitio (punto azul) y dónde **te espera** (punto amarillo + notificación);
+- ver el estado de git de cada proyecto: archivos sin commit y, por separado para cada servidor (GitHub, Forgejo…), si todo está enviado;
+- crear carpetas y notas `.md` en la carpeta de proyectos, cambiarles el nombre o moverlas a la papelera;
+- abrir archivos `.md` (un plan, `README.md`, `PLAN.md`) en el editor aquí mismo.
+
+## Cómo empezar a trabajar en un proyecto
+
+1. A la derecha, pulsa <kbd>Elegir carpeta de proyectos</kbd> y elige la carpeta con tus proyectos (una sola vez; cámbiala en Ajustes → Flow).
+2. Pulsa ▶ <kbd>Iniciar</kbd> junto a un proyecto. Aparece un canal con el nombre de la carpeta y el agente se inicia en él.
+3. Habla con el agente en el terminal como siempre. Si ya hablaste con Claude en esta carpeta, la conversación continúa.
+4. Para detener el agente, pulsa ■ <kbd>Detener</kbd> junto al proyecto o arriba del canal. Todo lo que el agente inició (servidores de desarrollo, comandos en segundo plano) termina con él, en Linux y en Windows. La pantalla se queda hasta que vuelvas a iniciar el canal.
+
+## Cómo cerrar un canal
+
+1. Pasa el ratón sobre un canal de la lista de la izquierda: en lugar de su número aparece una cruz.
+2. Haz clic en la cruz. O haz clic central en el canal, o clic derecho → <kbd>Cerrar</kbd>.
+3. Si hay algo en marcha en el canal, la app pregunta primero: pulsa <kbd>Detener y cerrar</kbd>. El agente o el terminal se detiene y el canal desaparece de la lista.
+
+La conversación del agente no se pierde: ▶ junto al proyecto de la derecha abre un canal nuevo y Claude continúa la misma conversación.
+
+Con clic derecho en un canal también puedes <kbd>Cambiar nombre</kbd>, <kbd>Detener</kbd> o <kbd>Iniciar</kbd> y abrir <kbd>Ajustes del canal</kbd>.
+
+![Menú del canal](../../img/flow-channel-menu.png)
+
+## Cómo abrir un terminal normal
+
+1. En la tarjeta «Canales» pulsa el icono de terminal junto a <kbd>+</kbd>. O haz clic central en un hueco vacío de la lista de canales.
+2. En la lista aparece «Terminal 1» (luego 2, 3…), ya abierto en tu carpeta personal.
+3. Es tu shell habitual con tu configuración: zsh lee `~/.zshrc`, bash sus propios archivos, igual que el terminal del sistema.
+4. Cámbiale el nombre con clic derecho → <kbd>Cambiar nombre</kbd>. Ciérralo como cualquier canal (cruz, clic central, menú).
+
+El terminal funciona en tmux, como los agentes: cerrar la app no lo detiene. El tiempo en un terminal no cuenta como trabajo de agentes.
+
+![Terminal en Flow](../../img/flow-terminal.png)
+
+## Cómo crear un canal tú mismo
+
+1. En la tarjeta «Canales» pulsa <kbd>+</kbd> (<kbd>Nuevo canal</kbd>).
+2. Escribe un nombre, pulsa <kbd>Elegir carpeta</kbd> y elige un agente.
+3. Para <kbd>Comando propio</kbd>, escribe un comando (por ejemplo, `npm run dev`) o déjalo vacío para un terminal normal.
+4. Pulsa <kbd>Guardar</kbd> y después <kbd>Iniciar</kbd>.
+
+Cambia un canal con ⚙ en su parte superior o con doble clic en la lista. Arrastra los canales para reordenarlos: una línea azul muestra dónde caerá el canal.
+
+## Cómo trabajar con los archivos del proyecto
+
+1. Haz clic en una carpeta a la derecha para expandirla.
+2. Clic derecho o <kbd>⋯</kbd>: <kbd>Nueva carpeta</kbd>, <kbd>Nueva nota .md</kbd>, <kbd>Cambiar nombre</kbd>, <kbd>Mover a la papelera</kbd>.
+3. Haz clic en un archivo `.md` para abrirlo en el centro; se guarda solo. Vuelve con <kbd>Volver al terminal</kbd>.
+
+## Cómo ver qué está enviado
+
+Las marcas de git están bajo el nombre del canal y en la cabecera del terminal. Pasa el ratón por encima para ver los detalles.
+
+- <kbd>✎3</kbd> — 3 archivos cambiados o añadidos sin commit;
+- <kbd>origin ✓</kbd> — el servidor `origin` lo tiene todo;
+- <kbd>forgejo ↑2</kbd> — 2 commits aún sin enviar a `forgejo`; «etiqueta» — una etiqueta (p. ej., una versión nueva) sin enviar;
+- <kbd>origin ↓</kbd> — el servidor tiene commits más nuevos que tú;
+- <kbd>forgejo ⚠</kbd> (discontinua) — el servidor no respondió en 10 segundos (apagado o sin red).
+
+El proyecto de la derecha tiene una sola marca: la más importante de estas. Los servidores se comprueban cada 5 minutos, al volver a la ventana, cuando termina un agente y con el botón ↻ junto a las marcas. La app solo lee el estado de los servidores y nunca cambia tus repositorios.
+
+## Cuando un agente te espera
+
+Si un agente terminó o pide permiso mientras estás en otro canal, página o ventana, el punto del canal se vuelve amarillo, suena un sonido, aparece una notificación del sistema y la app parpadea en la barra de tareas. La marca desaparece en cuanto abres el canal.
+
+- Desactiva las notificaciones en Ajustes → Flow; elige el sonido en Ajustes → Notificaciones (<kbd>Sin sonido</kbd> para quitarlo).
+- La app considera que un agente espera cuando hace sonar la campana del terminal, o cuando trabajó y luego se quedó en silencio 10 segundos.
+
+El número de agentes que te esperan se ve también desde otras páginas: un número amarillo junto a <kbd>Flow</kbd> en el menú izquierdo. Un punto rojo ahí significa que un agente terminó con error y aún no has abierto el canal.
+
+Los agentes funcionan en tmux (si está instalado): cierra la ventana o bloquea el perfil y el agente sigue trabajando; al volver a abrir la app, el canal se une a la misma sesión. Recargar la ventana (<kbd>F5</kbd>) tampoco interrumpe a los agentes.
+
+Después de apagar el equipo (o de un corte de luz), o sin tmux tras cerrar la app, los canales que estaban en marcha se vuelven a iniciar solos en cuanto entras y continúan su conversación. Los canales que detuviste con <kbd>Detener</kbd>, o cuyo agente terminó solo (p. ej., `/exit`), no se restauran. Desactívalo en «Ajustes → Flow → Restaurar agentes tras reiniciar».
+
+## Cómo elegir si Claude Code pide permiso
+
+Normalmente Claude Code pregunta en el terminal antes de ejecutar un comando o cambiar un archivo (sus propios ajustes deciden cuándo). En un perfil nuevo la app lo deja así. Para que trabaje sin preguntar:
+
+1. Abre <kbd>Ajustes</kbd> → <kbd>Agentes</kbd> y activa <kbd>Permitir que Claude Code trabaje sin pedir permiso</kbd> en la tarjeta de Claude Code.
+2. Detén el canal e inícialo de nuevo.
+
+**Cuidado:** Claude Code se inicia entonces con `--dangerously-skip-permissions`. Ejecuta cualquier comando y cambia o borra cualquier archivo al que tenga acceso tu cuenta, sin preguntar antes. El texto que lee en un proyecto o en una página web también puede influir en lo que hace.
+
+Los demás agentes se inician sin opciones de este tipo y siguen sus propios ajustes.
+
+## Cómo pegar un comando listo
+
+1. En la cabecera del canal haz clic en <kbd>Comandos</kbd>.
+2. Elige un comando: el texto va al terminal del agente (y se envía enseguida si así está configurado).
+3. Tus propios comandos: <kbd>Editar comandos…</kbd> en el mismo menú (abre «Ajustes → Flow»).
+
+## Cómo abrir un terminal junto al agente
+
+1. El agente tiene que funcionar en tmux. En la cabecera del canal haz clic en el botón de dividir.
+2. Elige <kbd>Terminal a la derecha</kbd> o <kbd>Terminal abajo</kbd>: se abre un shell en la carpeta del proyecto.
+3. Cambia entre las partes con el ratón. Ciérralo con `exit`; el agente sigue trabajando.
+
+## Cómo ver qué cambió el agente
+
+1. En la cabecera del canal haz clic en <kbd>Cambios</kbd>.
+2. Arriba, el commit desde el que se cuentan los cambios y cuántos commits hizo el agente; debajo, los archivos (`+` líneas añadidas, `−` quitadas, «nuevo» — aún no está en git).
+3. Haz clic en un archivo para expandir o contraer sus cambios. Cierra con ✕.
+
+![Cambios de esta sesión](../../img/flow-diff.png)
+
+El punto de partida es el estado de la carpeta cuando el agente se inició por última vez. Es solo para ver: no se revierte nada.
+
+## Cuánto cuesta un agente
+
+De un vistazo, a la derecha y sin clics: la tarjeta «Tokens» muestra los tokens nuevos (lo que el agente leyó por primera vez y escribió), la salida, cuánto se releyó de caché y el importe del periodo elegido en «Controles» (<kbd>Hoy</kbd>, <kbd>7 días</kbd>, <kbd>30 días</kbd>); el anillo muestra qué parte de la entrada leyó el agente de caché (cuanto más, más barato). Lo releído de caché es la conversación entera que el agente vuelve a leer antes de cada respuesta: llega fácilmente a decenas de millones al día, pero cuesta diez veces menos, así que no se suma a los tokens. «Semana» muestra los tokens nuevos de cada uno de los últimos 7 días; la barra de hoy es la última. Las cifras se actualizan cada dos minutos.
+
+En detalle:
+
+1. En la tarjeta «Controles» de la derecha haz clic en <kbd>Gastos</kbd>.
+2. Elige un periodo: <kbd>Hoy</kbd>, <kbd>7 días</kbd> o <kbd>30 días</kbd>.
+3. Ves el total, los tokens por día y por modelo. Los precios de los modelos se cambian en «Ajustes → Flow → Precios de modelos».
+
+![Gastos de agentes](../../img/flow-costs.png)
+
+De momento los gastos solo se cuentan para Claude Code. Con suscripción Pro/Max los tokens no se cobran: es una estimación con precios de API.
+
+## Cómo encontrar algo en las conversaciones con agentes
+
+1. Haz clic en el campo <kbd>Buscar en conversaciones</kbd> de la tarjeta superior o pulsa <kbd>Ctrl+Mayús+F</kbd> (funciona también en el terminal).
+2. Escribe una palabra o frase, desde 2 caracteres. Da igual mayúsculas o minúsculas.
+3. La lista muestra quién lo dijo (<kbd>Tú</kbd> o <kbd>Agente</kbd>), el proyecto y la hora. Elige una fila con ↑↓ y pulsa <kbd>Enter</kbd> (o haz clic).
+4. La conversación se abre en el centro en el lugar encontrado, con las coincidencias resaltadas. Cierra con ✕.
+
+![Buscar en conversaciones](../../img/flow-search.png)
+
+Busca en todas las conversaciones con Claude Code de este equipo, aunque los registros de conversaciones estén desactivados. La primera búsqueda puede tardar un segundo.
+
+## Cómo se cuenta el tiempo de trabajo del agente
+
+Mientras un agente trabaja o le escribes, el chat muestra en marcha el temporizador de la tarea «canal · agente». Si el agente y tú estáis en silencio más de 5 minutos, el temporizador se detiene en la última acción y vuelve a iniciarse cuando sigue el trabajo. Una tarea por canal y por día.
+
+- Este tiempo no aparece en el informe, que trata de tu propio trabajo. El tiempo, los commits y el gasto de cada canal están en <kbd>Estadísticas</kbd> → <kbd>Agentes</kbd>.
+- ¿No quieres contar este canal hoy? Haz clic en «Terminar» en su tarea del chat.
+- Para desactivarlo del todo: «Ajustes → Flow → Medir el tiempo de trabajo de los agentes».
+
+## Cómo copiar una respuesta larga del agente
+
+La selección en el propio terminal no va más allá de la pantalla visible, por eso la salida larga se copiaba solo en parte. Para tomarla entera:
+
+1. Pulse <kbd>Texto del canal</kbd> (el icono de copiar sobre el terminal).
+2. Se abre una ventana con todo el historial del canal como texto plano, desplazada hasta abajo — a lo más reciente.
+3. Seleccione con el ratón lo que necesite (puede desplazarse mientras selecciona) — se copia al instante; o pulse <kbd>Copiar todo</kbd>.
+4. <kbd>Esc</kbd> o <kbd>Cerrar</kbd> — de vuelta al terminal.
+
+Las líneas largas de este texto no están cortadas por el ancho de la pantalla, y las tablas del agente se convierten en tablas de verdad al pegarlas en el chat.
+
+## Teclas en el terminal
+
+- <kbd>Ctrl+C</kbd> funciona como en cualquier terminal: interrumpe al agente;
+- <kbd>Ctrl+Mayús+C</kbd> copia la selección, <kbd>Ctrl+V</kbd> o <kbd>Ctrl+Mayús+V</kbd> pega;
+- el botón central del ratón pega lo último que seleccionaste (aquí o en otra app), una vez; el botón derecho no pega nada en el terminal;
+- <kbd>Ctrl+1</kbd>…<kbd>Ctrl+9</kbd> cambian de canal, <kbd>F1</kbd> abre esta ayuda.
+- Desplazar la salida: rueda del ratón o <kbd>PageUp</kbd> / <kbd>Mayús+PageUp</kbd>; <kbd>PageDown</kbd> o <kbd>q</kbd> te devuelve abajo. En Claude Code y otros programas de pantalla completa que gestionan el ratón por sí mismos, desplaza el propio programa.
+- Si empiezas a escribir con el historial desplazado hacia arriba, el terminal salta abajo y el texto va al programa.
+- <kbd>Comandos</kbd>, <kbd>Cambios</kbd> y <kbd>Gastos</kbd> solo existen en los canales de agentes, no en un terminal normal.
+
+## Si algo salió mal
+
+- **Claude Code se ve oscuro en el tema claro** (tus mensajes aparecen como una barra gris oscura). La app inicia Claude Code con el mismo tema que el suyo —claro u oscuro— conservando tu variante (por ejemplo, la apta para daltónicos). El agente toma el tema al iniciarse, así que si se inició con otro tema (antes de una actualización o de un cambio de tema), sobre el terminal aparece una barra con <kbd>Reiniciar</kbd>: púlsalo; la conversación continúa.
+
+- **En una conversación con un agente aparecieron palabras que no enviaste** (por ejemplo, nombres de botones de otra página). Un pegado llega al agente solo justo después de que pulses en el terminal: clic central, <kbd>Ctrl+V</kbd>, <kbd>Ctrl+Mayús+V</kbd> o <kbd>Mayús+Insert</kbd>. Si aun así aparecen esas palabras, cuenta qué hiciste justo antes y envía el registro (<kbd>Ajustes</kbd> → <kbd>Acerca de</kbd> → <kbd>Abrir la carpeta de registros</kbd>): muestra cuándo y de dónde vino el pegado (sin el texto en sí).
+
+- **Git dice «Another git process seems to be running… index.lock».** Si ahora no hay ningún git en marcha, borra `.git/index.lock` en la carpeta del proyecto y vuelve a intentarlo.
+- **El canal terminó enseguida (punto rojo).** Lee el terminal. Normalmente el agente no está instalado o no tiene sesión iniciada: vuelve a iniciarlo en el canal e inicia sesión como pida el agente.
+- **«No se pudo iniciar…».** Falta el programa del agente. Instálalo o elige otro agente en ⚙.
+- **«La carpeta de proyectos no está disponible».** El disco con tus proyectos no está conectado. Conéctalo y pulsa ↻ <kbd>Actualizar</kbd>.
+- **No se ven los archivos nuevos.** La lista se actualiza al volver a la ventana de la app o con ↻.
+- **El agente se cerró al instante y luego se volvió a iniciar.** Es lo esperado: en esta carpeta no había conversación que continuar, así que la app inició el agente con una nueva.
+- **Falta el agente o no tiene sesión iniciada.** Mira Ajustes → Agentes: muestra el estado de cada agente y tiene un botón <kbd>Instalar</kbd>.
+- **⚠ junto a un servidor que funciona.** El servidor pide una contraseña o clave que la app no puede escribir. Comprueba que `git push` funciona en un terminal sin contraseña (p. ej., con una clave SSH).
+- **Llega «El agente te espera» mientras el agente aún trabaja.** El agente no imprimió nada durante un rato (p. ej., esperando a la red). Es raro; las notificaciones se pueden desactivar en los ajustes.
+- **Los agentes se detuvieron solos.** Sin tmux se detienen al bloquearse el perfil o cerrarse la app; al entrar vuelven a iniciarse solos y continúan la conversación (salvo que «Restaurar agentes tras reiniciar» esté desactivado). Para mantenerlos en marcha, instala el paquete `tmux` y revisa el interruptor en «Ajustes → Flow».
+- **No puedo seleccionar texto con el ratón.** En tmux el ratón desplaza y cambia de panel; mantén <kbd>Mayús</kbd> al seleccionar.
+- **No hay botón de dividir.** El agente funciona sin tmux. Activa tmux en los ajustes y vuelve a iniciar el canal.
+- **«La carpeta del canal no está en git» en los cambios.** Los cambios solo se muestran en carpetas con git.
+- **La búsqueda no encuentra nada.** De momento solo se busca en las conversaciones con Claude Code. Comprueba que la palabra está escrita como en la conversación.
+- **El temporizador del agente corre aunque no estoy trabajando.** El agente está imprimiendo algo (p. ej., una compilación larga): ese es su trabajo. Detén el agente ■ o desactiva la medición en los ajustes.
+- **«sin precio» en los gastos.** El modelo no está en la tabla de precios: añádelo en «Ajustes → Flow → Precios de modelos».

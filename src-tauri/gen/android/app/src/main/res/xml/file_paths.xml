@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- What can be handed to other apps: only temporary copies of attachments the user opened. Deliberately narrower than
+     the Tauri template, which exposes all external storage and the whole cache. -->
+<paths>
+    <cache-path name="open" path="open/" />
+</paths>

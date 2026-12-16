@@ -1,0 +1,8 @@
+# The only image built from this repository is the sync server's (server/Dockerfile): send just what it needs.
+*
+!LICENSE
+!THIRD-PARTY-NOTICES.txt
+!server/Cargo.toml
+!server/Cargo.lock
+!server/rust-toolchain.toml
+!server/src

@@ -1,0 +1,356 @@
+/* Winter Forest: monochrome frosted glass over a forest, pills, a dotted slider, thin vertical scales. Three moods
+   (data-mood): Fog: graphite glass over a deep blue foggy forest, selected section is a light pill; Frost: hairlines,
+   near-square corners, small-caps titles, cold steel, spruces and birches, selected is a thin dash beside it; Dusk:
+   blue hour, moon and snow, selected is a small glowing dot under the icon. Each mood has a dark and a light theme.
+   Backgrounds are paintings from winterArt.ts (ThemeFx injects the --wf-* variables). Glass: with effects, a real
+   blur (like Frosted Glass); without effects, a pre-blurred painting under the same tint (glass colours =
+   WINTER_SCENE.glass in tokens.ts, a test checks this). Motion is transform and opacity only: fog drifts slowly
+   between trees, light snow; it pauses when the window is unfocused (fx.css) and is disabled by Reduce motion and
+   effects strength 0. */
+
+[data-style="winter"] {
+  /* Fog, dark: glass rgba(12,18,30), dense enough (0.5) for text contrast over the forest light. */
+  --wf-glass: rgba(12, 18, 30, 0.5); /* = WINTER_SCENE.fog.dark.glass */
+  --wf-edge: rgba(255, 255, 255, 0.12);
+  --wf-fill: rgba(255, 255, 255, 0.1);
+  --wf-faint: rgba(238, 242, 246, 0.18);
+  --wf-well: rgba(4, 7, 13, 0.55);
+  --wf-sh: inset 0 1px 0 rgba(255, 255, 255, 0.07), 0 calc(var(--depth) * 24px) calc(var(--depth) * 48px) rgba(0, 0, 0, 0.35);
+  --wf-pill-sh: 0 8px 22px rgba(0, 0, 0, 0.45);
+  --wf-r: 28px;      /* cards */
+  --wf-pr: 999px;    /* pills, buttons, fields */
+  --wf-row: 20px;    /* entries */
+  --wf-rail: 36px;   /* section bar */
+  --wf-blur: blur(22px) saturate(115%);
+  --wf-base: #070b14;
+  --term-cursor: var(--ink);
+  --panel-border: 1px solid var(--wf-edge);
+  --panel-radius: var(--wf-r);
+  --panel-shadow: var(--wf-sh);
+}
+[data-style="winter"][data-mode="light"] {
+  /* Morning fog: glass 0.74, so dimmed text over the dark near trunk stays ≥ 4.5:1. */
+  --wf-glass: rgba(244, 247, 250, 0.74); /* = WINTER_SCENE.fog.light.glass */
+  --wf-edge: rgba(255, 255, 255, 0.78);
+  --wf-fill: rgba(21, 25, 28, 0.07);
+  --wf-faint: rgba(20, 26, 34, 0.15);
+  --wf-well: rgba(255, 255, 255, 0.6);
+  --wf-sh: inset 0 1px 0 rgba(255, 255, 255, 0.85), 0 calc(var(--depth) * 18px) calc(var(--depth) * 40px) rgba(60, 75, 90, 0.16);
+  --wf-pill-sh: 0 8px 22px rgba(0, 0, 0, 0.18);
+  --wf-base: #ccd6e1;
+}
+/* Frost: strict hairlines, near-square corners, cold steel. */
+[data-style="winter"][data-mood="frost"] {
+  --wf-glass: rgba(200, 225, 240, 0.05); /* = WINTER_SCENE.frost.dark.glass */
+  --wf-edge: rgba(190, 215, 230, 0.17);
+  --wf-fill: rgba(190, 215, 230, 0.09);
+  --wf-faint: rgba(190, 215, 230, 0.16);
+  --wf-well: rgba(2, 4, 6, 0.5);
+  --wf-r: 6px;
+  --wf-pr: 6px;
+  --wf-row: 6px;
+  --wf-rail: 6px;
+  --wf-blur: blur(18px) saturate(115%);
+  --wf-base: #080b0e;
+}
+[data-style="winter"][data-mood="frost"][data-mode="light"] {
+  --wf-glass: rgba(255, 255, 255, 0.62); /* = WINTER_SCENE.frost.light.glass */
+  --wf-edge: rgba(40, 60, 75, 0.18);
+  --wf-fill: rgba(40, 60, 75, 0.07);
+  --wf-faint: rgba(40, 60, 75, 0.16);
+  --wf-well: rgba(255, 255, 255, 0.55);
+  --wf-base: #d2d9dd;
+}
+/* Dusk: blue hour, moon and snow; the glass is dark enough that the moon behind a card doesn't wash out text. */
+[data-style="winter"][data-mood="dusk"] {
+  --wf-glass: rgba(10, 15, 30, 0.55); /* = WINTER_SCENE.dusk.dark.glass */
+  --wf-edge: rgba(180, 200, 240, 0.14);
+  --wf-fill: rgba(180, 200, 240, 0.11);
+  --wf-faint: rgba(196, 212, 240, 0.16);
+  --wf-well: rgba(4, 6, 14, 0.55);
+  --wf-r: 20px;
+  --wf-row: 16px;
+  --wf-rail: 24px;
+  --wf-blur: blur(18px) saturate(115%);
+  --wf-base: #080b13;
+}
+[data-style="winter"][data-mood="dusk"][data-mode="light"] {
+  --wf-glass: rgba(246, 248, 251, 0.72); /* = WINTER_SCENE.dusk.light.glass */
+  --wf-edge: rgba(255, 255, 255, 0.8);
+  --wf-fill: rgba(19, 25, 36, 0.07);
+  --wf-faint: rgba(19, 25, 36, 0.14);
+  --wf-well: rgba(255, 255, 255, 0.6);
+  --wf-base: #c3ccd9;
+}
+/* Glass is declared on the cards themselves (not the root), so --wf-glass overridden for dialogs really changes their glass.
+   With effects, a real blur of what is behind the glass (fog and snow drift under the cards too); without them, a blurred painting. */
+[data-style="winter"] :is(.side, .topbar, .right, .main > .topbar + :not(.help-panel):not(.flow), .flow-channels, .flow-center, .right > *, .modal, .auth-card, .help-panel) {
+  --panel-bg: linear-gradient(var(--wf-glass), var(--wf-glass)), var(--wf-soft) center / cover no-repeat fixed, var(--wf-base);
+}
+[data-style="winter"][data-fx="on"] :is(.side, .topbar, .right, .main > .topbar + :not(.help-panel):not(.flow), .flow-channels, .flow-center, .right > *, .modal, .auth-card, .help-panel) {
+  --panel-bg: linear-gradient(var(--wf-glass), var(--wf-glass)); --panel-blur: var(--wf-blur);
+}
+
+/* ── Background: the mood's forest over the whole window ─────────────────────────────────────────────────── */
+[data-style="winter"] body { background: var(--wf-bg) center / cover no-repeat fixed, var(--wf-base); }
+[data-style="winter"] .shell { position: relative; z-index: 1; }
+[data-style="winter"] :is(code, kbd, pre, .mono) { font-family: var(--font-mono); }
+[data-style="winter"] a { color: var(--accent); }
+[data-style="winter"] .tabular, [data-style="winter"] .cal-day, [data-style="winter"] .mlegend b { font-variant-numeric: tabular-nums; }
+
+/* ── Cards: frosted glass ─────────────────────────────────────────────────────────────────────────────────── */
+[data-style="winter"] :is(.modal, .auth-card) { background: var(--panel-bg); border: var(--panel-border); border-radius: var(--panel-radius); box-shadow: var(--panel-shadow); -webkit-backdrop-filter: var(--panel-blur); backdrop-filter: var(--panel-blur); }
+/* Dialogs and help sit above content: denser glass so the text underneath doesn't show through. */
+[data-style="winter"] :is(.modal, .auth-card, .help-panel) { --wf-glass: color-mix(in srgb, var(--wf-base) 92%, transparent); }
+[data-style="winter"][data-mode="light"] :is(.modal, .auth-card, .help-panel) { --wf-glass: rgba(246, 248, 251, 0.94); }
+[data-style="winter"] .help-panel { background: var(--panel-bg); border: var(--panel-border); -webkit-backdrop-filter: var(--panel-blur); backdrop-filter: var(--panel-blur); }
+/* The right column is separate cards (Week, Tokens, Projects); the column itself is transparent. */
+[data-style="winter"] .shell:not([data-page="flow"]) .right { background: none; box-shadow: none; border: 0; padding: 0 0 var(--gap); gap: 16px; -webkit-backdrop-filter: none; backdrop-filter: none; }
+[data-style="winter"] :is(.shell:not([data-page="flow"]) .right > *, .shell[data-page="flow"] .right > *) {
+  background: var(--panel-bg); border: var(--panel-border); box-shadow: var(--panel-shadow); border-radius: var(--panel-radius);
+  -webkit-backdrop-filter: var(--panel-blur); backdrop-filter: var(--panel-blur);
+}
+[data-style="winter"] .shell:not([data-page="flow"]) .right > * { padding: 18px 20px; flex: none; }
+[data-style="winter"] .shell:not([data-page="flow"]) .right > :empty { display: none; }
+[data-style="winter"] .shell[data-page="flow"] .right > * { padding: 16px 18px; }
+
+/* ── Titles: light and large (Fog, Dusk); in Frost, regular weight with letter spacing; card headings small ─────── */
+[data-style="winter"] :is(h1, h2, h3) { font-family: var(--font-head); }
+[data-style="winter"] .topbar { padding-block: 14px; padding-inline: 24px 16px; min-height: 76px; }
+[data-style="winter"] .topbar h1 { font-weight: 300; font-size: 1.85em; line-height: 1.15; letter-spacing: -0.01em; color: var(--ink); }
+[data-style="winter"] .topbar h1 > .muted { font-size: 0.5em; font-weight: 400; letter-spacing: 0; color: var(--muted); }
+[data-style="winter"][data-mood="frost"] .topbar h1 { font-weight: 400; letter-spacing: 0.01em; }
+[data-style="winter"] .topbar-sub { color: var(--muted); font-size: 0.9em; }
+[data-style="winter"] :is(.right h2, .right h3, .flow-chanhead h2, .metric h2) { font-size: 1em; font-weight: 500; letter-spacing: 0; color: var(--ink); }
+[data-style="winter"][data-mood="frost"] :is(.right h2, .right h3, .flow-chanhead h2, .metric h2, .modal-head h2, .cal-head) {
+  font-size: 0.75em; font-weight: 500; text-transform: uppercase; letter-spacing: 0.16em; color: var(--muted);
+}
+[data-style="winter"] .modal-head h2 { font-weight: 400; font-size: 1.3em; }
+[data-style="winter"] .empty { color: var(--muted); }
+
+/* ── Search and round buttons of the top card: glass pills without shadow ─────────────────────────────────── */
+[data-style="winter"] .search-field {
+  min-height: 40px; border-radius: var(--wf-pr); background: var(--wf-fill); border: 1px solid var(--wf-edge); box-shadow: none; color: var(--muted);
+}
+[data-style="winter"] .search-field:hover, [data-style="winter"] .search-field:focus-visible { color: var(--ink); border-color: var(--wf-faint); }
+[data-style="winter"] .search-field kbd { border-color: var(--wf-edge); background: none; }
+[data-style="winter"] :is(.topbar .mode-toggle, .topbar .icon-btn) {
+  min-height: 40px; border-radius: var(--wf-pr); background: var(--wf-fill); border: 1px solid var(--wf-edge); box-shadow: none; color: var(--ink);
+}
+[data-style="winter"] .topbar .icon-btn { width: 40px; height: 40px; }
+[data-style="winter"] .topbar .mode-toggle::after { display: none; }
+[data-style="winter"] .icon-btn { color: var(--muted); border-radius: var(--wf-pr); box-shadow: none; background: transparent; }
+[data-style="winter"] .icon-btn:hover, [data-style="winter"] .icon-btn[aria-pressed="true"] { color: var(--ink); background: var(--wf-fill); }
+
+/* ── Section bar: a glass column; the selected section depends on the mood ─────────────────────────────────── */
+[data-style="winter"] .side { border-radius: var(--wf-rail); }
+[data-style="winter"] .brand span { font-weight: 500; letter-spacing: 0.02em; }
+[data-style="winter"] .nav-item { position: relative; color: var(--muted); border-radius: var(--wf-pr); box-shadow: none; background: transparent; }
+[data-style="winter"] .nav-item:hover { color: var(--ink); background: var(--wf-fill); }
+[data-style="winter"] .shell:not(.nav-wide) .side .nav-item { width: 48px; min-height: 48px; }
+/* Fog: a light pill with a dark icon (on light theme, dark with white). */
+[data-style="winter"] .side .nav-item[aria-current="page"] { color: var(--accent-btn-ink); background: var(--accent-btn); box-shadow: var(--wf-pill-sh); }
+/* Frost: a thin dash beside it and a barely visible fill. */
+[data-style="winter"][data-mood="frost"] .side .nav-item[aria-current="page"] { color: var(--ink); background: var(--wf-fill); box-shadow: none; border-radius: 4px; }
+[data-style="winter"][data-mood="frost"] .side .nav-item[aria-current="page"]::before {
+  content: ""; position: absolute; inset-inline-start: -12px; top: 10px; bottom: 10px; width: 2px; background: var(--accent);
+}
+/* Dusk: a light icon with a small glowing dot under it. */
+[data-style="winter"][data-mood="dusk"] .side .nav-item[aria-current="page"] { color: var(--ink); background: transparent; box-shadow: none; }
+[data-style="winter"][data-mood="dusk"] .side .nav-item[aria-current="page"]::after {
+  content: ""; position: absolute; left: 50%; bottom: 3px; width: 5px; height: 5px; margin-left: -2.5px; border-radius: 50%;
+  background: var(--accent); box-shadow: 0 0 calc(4px + 8px * var(--glow)) var(--accent), 0 0 2px var(--accent);
+}
+[data-style="winter"][data-mood="dusk"][data-mode="light"] .side .nav-item[aria-current="page"]::after { box-shadow: 0 0 6px color-mix(in srgb, var(--accent) 50%, transparent); }
+/* Wide bar with labels: a full-row pill; Dusk has a dot before the icon. */
+[data-style="winter"][data-mood="dusk"] .nav-wide .side .nav-item[aria-current="page"]::after { left: auto; inset-inline-start: 4px; top: 50%; bottom: auto; margin: -2.5px 0 0; }
+[data-style="winter"] .nav-badge { background: var(--ink); color: var(--base); box-shadow: none; }
+[data-style="winter"] .nav-toggle { color: var(--muted); }
+[data-style="winter"] .avatar { background: var(--wf-fill); color: var(--ink); border: 1px solid var(--wf-edge); box-shadow: none; }
+[data-style="winter"] .profile-chip { background: transparent; box-shadow: none; }
+
+/* ── Lists: Flow channels, chat topics, notes, settings sections; the selected item gets a glass fill and border ── */
+[data-style="winter"] :is(.flow-channel, .side-item, .side-sub, .note-row) { border-radius: var(--wf-row); border: 1px solid transparent; box-shadow: none; }
+[data-style="winter"] :is(.flow-channel, .side-item, .side-sub, .note-row, .menu-item):hover { background: var(--wf-fill); }
+[data-style="winter"] :is(.flow-channel.active, .side-item.active, .side-sub.active, .note-row.active, .settings-nav .nav-item[aria-current="page"]) {
+  color: var(--ink); background: var(--wf-fill); border-color: var(--wf-edge); box-shadow: none;
+}
+[data-style="winter"] .settings-nav .nav-item[aria-current="page"]::before, [data-style="winter"] .settings-nav .nav-item[aria-current="page"]::after { display: none; }
+[data-style="winter"][data-mood="frost"] :is(.flow-channel.active, .side-item.active, .settings-nav .nav-item[aria-current="page"]) { border-inline-start: 2px solid var(--accent); }
+[data-style="winter"] .chat-side { border-inline-end-color: var(--wf-edge); }
+[data-style="winter"] .flow-key { border-color: var(--wf-edge); border-radius: 4px; }
+[data-style="winter"] .flow-dot { box-shadow: none; }
+[data-style="winter"] .flow-dot.running { background: var(--ink); }
+[data-style="winter"] .flow-dot.unread { box-shadow: 0 0 0 2px var(--wf-glass), 0 0 0 3.5px var(--accent); }
+[data-style="winter"][data-fx="on"] .flow-dot.running { animation: wf-breathe 3.2s ease-in-out infinite; }
+
+/* ── Flow terminal: a quiet well under the glass ──────────────────────────────────────────────────────────── */
+[data-style="winter"] .flow-term { border-radius: calc(var(--wf-row) * 0.7); border: 1px solid var(--wf-edge); background: var(--term-bg); box-shadow: inset 0 1px 8px rgba(0, 0, 0, 0.35); }
+[data-style="winter"][data-mode="light"] .flow-term { box-shadow: inset 0 1px 6px rgba(60, 75, 90, 0.12); }
+
+/* ── Chat: entries are glass rows; an event is a thin pill ──────────────────────────────── */
+[data-style="winter"] :is(.content-card.msg-card, .content-card.step-bubble) {
+  border-radius: var(--wf-row); border: 1px solid var(--wf-edge); color: var(--ink); background: var(--wf-fill); box-shadow: none;
+}
+[data-style="winter"] :is(.msg-wrap.msg-selected > .content-card.msg-card, .step-msg.step-selected > .content-card.step-bubble, .content-card.active-task.selected) {
+  border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent), 0 0 calc(var(--glow) * 18px) -6px var(--accent);
+}
+[data-style="winter"] .md blockquote { border-inline-start: 2px solid var(--wf-faint); color: var(--muted); }
+[data-style="winter"] .md :not(pre) > code { background: var(--wf-fill); border-radius: 4px; }
+[data-style="winter"] .md pre { background: var(--wf-well); border: 1px solid var(--wf-edge); border-radius: 8px; }
+[data-style="winter"] .feed .inset, [data-style="winter"] .chat-main .inset.row { border: 1px solid var(--wf-edge) !important; background: transparent; box-shadow: none; border-radius: var(--wf-pr) !important; }
+[data-style="winter"] .inset { background: var(--wf-well); box-shadow: inset 0 0 0 1px var(--wf-edge); border-radius: calc(var(--wf-row) * 0.6); }
+[data-style="winter"] .content-card { background: var(--wf-fill); box-shadow: inset 0 0 0 1px var(--wf-edge); border-radius: calc(var(--wf-row) * 0.7); }
+/* Sections inside a glass card: a thin border and a barely visible fill, not a solid slab. Dialogs and the login
+   card also have the .raised class; without the exception this rule (higher specificity) would make their dense
+   glass almost transparent. */
+[data-style="winter"] .raised:not(.popover, .modal, .auth-card) { background: var(--wf-fill); box-shadow: inset 0 0 0 1px var(--wf-edge); border-radius: var(--wf-row); }
+/* Entry field is a glass pill, Send is an accent pill. */
+[data-style="winter"] .composer { border-radius: min(var(--wf-pr), 28px); background: var(--wf-fill); box-shadow: none; border: 1px solid var(--wf-edge); }
+[data-style="winter"] .composer-sendbox { box-shadow: none !important; gap: 4px; }
+[data-style="winter"] .btn.composer-send, [data-style="winter"] .btn.composer-more { border-radius: var(--wf-pr) !important; }
+
+/* ── Buttons: glass pills; the primary one is an accent pill (light on dark theme, dark on light) ─────────── */
+[data-style="winter"] .btn {
+  min-height: 40px; padding: 0 18px; border-radius: var(--wf-pr); border: 1px solid var(--wf-edge); background: var(--wf-fill); color: var(--ink);
+  box-shadow: none; font-weight: 500;
+}
+[data-style="winter"] .btn:hover { border-color: var(--wf-faint); background: color-mix(in srgb, var(--wf-fill), var(--ink) 6%); }
+[data-style="winter"] :is(.btn:active, .btn[aria-pressed="true"]) { background: var(--wf-faint); }
+[data-style="winter"] .btn.sm { min-height: 30px; padding: 0 12px; }
+[data-style="winter"] .btn.primary { color: var(--accent-btn-ink); background: var(--accent-btn); border-color: transparent; box-shadow: var(--wf-pill-sh); font-weight: 600; }
+[data-style="winter"] .btn.primary:hover { color: var(--accent-btn-ink); background: var(--accent-btn); filter: brightness(1.06); }
+[data-style="winter"] .btn.danger { color: var(--danger); }
+[data-style="winter"] .btn.ghost { background: transparent; border-color: transparent; }
+[data-style="winter"] .btn.ghost:hover { background: var(--wf-fill); }
+[data-style="winter"] .btn:disabled { opacity: 0.5; }
+
+/* ── Fields, switches, checkboxes, dotted slider, segments ────────────────────────────────────────────────── */
+[data-style="winter"] :is(.input, .textarea, .select) { background: var(--wf-well); border: 1px solid var(--wf-edge); box-shadow: none; border-radius: calc(var(--wf-row) * 0.6); color: var(--ink); }
+[data-style="winter"] :is(.input, .textarea, .select):focus { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
+[data-style="winter"] .toggle .track { background: var(--wf-fill); box-shadow: inset 0 0 0 1px var(--wf-edge); border-radius: var(--wf-pr); }
+[data-style="winter"] .toggle .track::after { background: var(--muted); box-shadow: none; border-radius: var(--wf-pr); }
+[data-style="winter"] .toggle input:checked + .track { background: var(--accent-btn); box-shadow: none; }
+[data-style="winter"] .toggle input:checked + .track::after { background: var(--accent-btn-ink); }
+[data-style="winter"] :is(.check input, input[type="checkbox"]:not(.toggle input)) { background: transparent; box-shadow: inset 0 0 0 1.5px var(--wf-faint); border-radius: min(var(--wf-pr), 6px); }
+[data-style="winter"] :is(.check input, input[type="checkbox"]:not(.toggle input)):checked { background: var(--accent-btn); box-shadow: none; }
+[data-style="winter"] .check input:checked::after { border-color: var(--accent-btn-ink); }
+/* The slider is a row of dots and a thin vertical tick instead of a thumb. */
+[data-style="winter"] .range {
+  height: 20px; border-radius: 0; box-shadow: none;
+  background: radial-gradient(circle, var(--wf-faint) 0 2px, transparent 2.5px) 0 50% / 18px 18px repeat-x;
+}
+[data-style="winter"][data-mode="light"] .range { background: radial-gradient(circle, rgba(20, 26, 34, 0.28) 0 2px, transparent 2.5px) 0 50% / 18px 18px repeat-x; }
+[data-style="winter"] .range::-webkit-slider-thumb { width: 4px; height: 22px; border: 0; border-radius: 2px; background: var(--ink); box-shadow: 0 0 0 4px transparent; }
+[data-style="winter"] .range::-moz-range-thumb { width: 3px; height: 22px; border: 0; border-radius: 2px; background: var(--ink); }
+[data-style="winter"] .seg { border-radius: var(--wf-pr); background: var(--wf-fill); box-shadow: inset 0 0 0 1px var(--wf-edge); padding: 3px; }
+[data-style="winter"] .seg button { border-radius: var(--wf-pr); color: var(--muted); font-weight: 500; }
+[data-style="winter"] .seg button[aria-pressed="true"] { color: var(--accent-btn-ink); background: var(--accent-btn); box-shadow: none; }
+
+/* ── Status badges: thin outlined pills; the timer is monospace ───────────────────────────────────────────── */
+[data-style="winter"] .badge { border-radius: var(--wf-pr); border: 1px solid var(--wf-edge); background: transparent; color: var(--muted); font-weight: 500; padding: 1px 9px; }
+[data-style="winter"] .badge.ok { color: var(--ok); border-color: color-mix(in srgb, var(--ok) 45%, transparent); }
+[data-style="winter"] .badge.progress { color: var(--ink); border-color: var(--wf-faint); }
+[data-style="winter"] :is(.badge.danger, .badge.failed) { color: var(--danger); border-color: color-mix(in srgb, var(--danger) 45%, transparent); }
+[data-style="winter"] :is(.badge.warn, .badge.waiting) { color: var(--ink); border-style: dashed; border-color: var(--wf-faint); }
+[data-style="winter"] .badge.chip { padding-inline: 8px 3px; }
+[data-style="winter"] .badge:has(> .tabular) { padding: 2px 10px; background: var(--wf-fill); color: var(--ink); }
+[data-style="winter"] .badge > .tabular, [data-style="winter"] .ev-timer { font-variant-numeric: tabular-nums; font-weight: 500; }
+[data-style="winter"] .badge.ok:has(> .tabular) { color: var(--ink); border-color: var(--wf-faint); }
+[data-style="winter"] .ev-timer { display: inline-flex; align-items: center; gap: 6px; padding: 2px 10px; border-radius: var(--wf-pr); border: 1px solid var(--wf-edge); background: var(--wf-fill); color: var(--ink); }
+
+/* ── Calendar: today is an accent pill; events are dots ───────────────────────────────────────────────────── */
+[data-style="winter"] .cal-head { color: var(--ink); font-weight: 500; }
+[data-style="winter"] .cal-wd { color: var(--muted); font-weight: 500; }
+[data-style="winter"] .cal-day { border-radius: var(--wf-pr); }
+[data-style="winter"] .cal-day:hover { background: var(--wf-fill); }
+[data-style="winter"] .cal-day.today { color: var(--accent-btn-ink) !important; background: var(--accent-btn); box-shadow: none; font-weight: 600; }
+[data-style="winter"] .cal-day[aria-selected="true"]:not(.today) { box-shadow: inset 0 0 0 1px var(--accent); }
+[data-style="winter"] .cal-day:is(.has-report, .has-event):not(.today)::after, [data-style="winter"] .cal-day.has-event:not(.today)::before { background: var(--muted); }
+[data-style="winter"] .cal-day.in-range { background: var(--wf-fill); border-radius: 0; }
+[data-style="winter"] .cal-day.range-edge { background: var(--wf-faint); border-radius: var(--wf-pr); color: var(--ink); }
+
+/* ── Stats: the ring is a thin line; the week is thin vertical scales, today in full text colour ──────────── */
+[data-style="winter"] .mring-svg .track { stroke: var(--wf-faint); stroke-width: 3; }
+[data-style="winter"] .mring-svg .arc { stroke: var(--ink); stroke-width: 3; stroke-linecap: butt; }
+[data-style="winter"] .mring-svg text { font-weight: 300; fill: var(--ink); }
+[data-style="winter"] .mring-svg .rl { fill: var(--muted); font-weight: 400; }
+[data-style="winter"] .mlegend b { font-weight: 500; }
+[data-style="winter"] .mbars { gap: 6px; justify-content: space-around; }
+[data-style="winter"] .mcol { align-items: center; }
+[data-style="winter"] .mtrack { max-width: 6px; border-radius: 3px; background: var(--wf-faint); overflow: hidden; }
+[data-style="winter"][data-mood="frost"] .mtrack { max-width: 2px; border-radius: 0; }
+[data-style="winter"] .mbar { border-radius: 3px; background: var(--muted); opacity: 0.55; }
+[data-style="winter"] .mcol.today .mbar { background: var(--ink); opacity: 1; }
+[data-style="winter"] .mday { font-weight: 400; color: var(--muted); }
+[data-style="winter"] .mcol.today .mday { color: var(--ink); }
+
+/* ── Dialogs, menus, news, scrollbars ─────────────────────────────────────────────────────────────────────── */
+[data-style="winter"] .backdrop { background: rgba(3, 5, 10, 0.55); backdrop-filter: none; }
+[data-style="winter"][data-mode="light"] .backdrop { background: rgba(120, 135, 150, 0.35); }
+[data-style="winter"] :is(.popover, .popover.raised) { background: var(--base); border: 1px solid var(--wf-edge); border-radius: calc(var(--wf-row) * 0.7); box-shadow: var(--wf-sh); }
+[data-style="winter"][data-mode="light"] :is(.popover, .popover.raised) { background: #f6f8fb; }
+[data-style="winter"] .menu-item { border-radius: calc(var(--wf-row) * 0.5); }
+[data-style="winter"] .menu-sep { background: var(--wf-edge); }
+[data-style="winter"] .toast { background: var(--base); color: var(--ink); border: 1px solid var(--wf-edge); border-radius: var(--wf-pr); box-shadow: var(--wf-sh); }
+[data-style="winter"][data-mode="light"] .toast { background: #f6f8fb; }
+[data-style="winter"] .toast.error { color: var(--danger); border-color: color-mix(in srgb, var(--danger) 50%, transparent); }
+[data-style="winter"] * { scrollbar-width: thin; scrollbar-color: var(--wf-faint) transparent; }
+[data-style="winter"] ::-webkit-scrollbar-thumb { background: var(--wf-faint); border-radius: 6px; }
+
+/* ── ThemeFx layers: fog drifting between trees, near trees on top of it, light snow ───────────────────────── */
+/* The layer doesn't fade out entirely with Effects strength: the near trees must stay where they are in the background. */
+[data-style="winter"] .theme-fx { opacity: 1; }
+[data-style="winter"] .theme-fx .wf-near { position: absolute; inset: 0; background: var(--wf-near) center / cover no-repeat; will-change: transform; }
+[data-style="winter"] .theme-fx .wf-mist {
+  position: absolute; left: -50%; width: 200%; height: 30%; will-change: transform, opacity;
+  background: var(--wf-mist) center / 100% 100% no-repeat; opacity: calc(0.35 + 0.5 * var(--fx));
+}
+[data-style="winter"] .theme-fx .wf-mist.m1 { top: 40%; }
+[data-style="winter"] .theme-fx .wf-mist.m2 { top: 66%; height: 34%; }
+[data-style="winter"][data-fx="on"] .theme-fx .wf-mist.m1 { animation: wf-drift 140s ease-in-out infinite alternate; }
+[data-style="winter"][data-fx="on"] .theme-fx .wf-mist.m2 { animation: wf-drift 190s ease-in-out -60s infinite alternate-reverse; }
+[data-style="winter"] .theme-fx .wf-snow { position: absolute; inset: 0; opacity: calc(0.4 + 0.6 * var(--fx)); }
+[data-style="winter"] .theme-fx .wf-snow > i {
+  position: absolute; top: 0; width: 2px; height: 2px; border-radius: 50%; background: #eef3fa; opacity: 0.55; will-change: transform;
+}
+[data-style="winter"] .theme-fx .wf-snow > i.b { width: 3px; height: 3px; opacity: 0.7; }
+[data-style="winter"] .theme-fx .wf-snow > i.s { width: 1.5px; height: 1.5px; opacity: 0.4; }
+[data-style="winter"][data-mode="light"] .theme-fx .wf-snow > i { background: #ffffff; box-shadow: 0 0 0 0.5px rgba(90, 110, 135, 0.35); }
+[data-style="winter"][data-fx="on"] .theme-fx .wf-snow > i { animation: wf-fall linear infinite; }
+
+@keyframes wf-drift { 0% { transform: translate3d(-12%, 0, 0); } 100% { transform: translate3d(12%, 0, 0); } }
+@keyframes wf-fall { 0% { transform: translate3d(0, -30px, 0); } 100% { transform: translate3d(var(--dx), var(--dy), 0); } }
+@keyframes wf-breathe { 0%, 100% { opacity: 1; } 50% { opacity: 0.45; } }
+
+/* ── Phone (≤ 640 px, as in mobile.css): sections at the bottom as a glass pill ───────────────────────────── */
+@media (max-width: 640px) {
+  [data-style="winter"] body { background: var(--wf-bg-p) center / cover no-repeat fixed, var(--wf-base); }
+  [data-style="winter"] { --wf-r: 24px; }
+  [data-style="winter"][data-mood="frost"] { --wf-r: 6px; }
+  [data-style="winter"][data-mood="dusk"] { --wf-r: 20px; }
+  [data-style="winter"]:not([data-fx="on"]) :is(.side, .topbar, .right, .main > .topbar + :not(.help-panel):not(.flow), .flow-channels, .flow-center, .right > *, .modal, .auth-card, .help-panel) {
+    --panel-bg: linear-gradient(var(--wf-glass), var(--wf-glass)), var(--wf-soft-p) center / cover no-repeat fixed, var(--wf-base);
+  }
+  [data-style="winter"] .theme-fx .wf-near { background-image: var(--wf-near-p); }
+  [data-style="winter"] .topbar { padding-block: 10px; padding-inline: 16px 10px; min-height: 60px; }
+  [data-style="winter"] .topbar h1 { font-size: 1.5em; }
+  [data-style="winter"] .shell .side { border-radius: var(--wf-pr); padding: 6px; }
+  [data-style="winter"][data-mood="frost"] .shell .side { border-radius: 6px; }
+  /* The touch target stays 48+ px while the pill is 40 px. */
+  [data-style="winter"] .shell .side .nav-item, [data-style="winter"] .shell .side .nav-item:hover { background: transparent; box-shadow: none; }
+  [data-style="winter"] .shell .side .nav-item::before {
+    content: ""; position: absolute; left: 50%; top: 50%; width: 40px; height: 40px; margin: -20px 0 0 -20px; border-radius: var(--wf-pr); z-index: 0; pointer-events: none;
+  }
+  [data-style="winter"] .shell .side .nav-item > svg { position: relative; z-index: 1; }
+  [data-style="winter"] .shell .side .nav-item[aria-current="page"] { background: transparent; box-shadow: none; }
+  [data-style="winter"] .shell .side .nav-item[aria-current="page"]::before { background: var(--accent-btn); box-shadow: 0 6px 16px rgba(0, 0, 0, 0.3); }
+  [data-style="winter"][data-mood="frost"] .shell .side .nav-item[aria-current="page"]::before {
+    inset-inline-start: auto; top: auto; bottom: 2px; left: 50%; width: 22px; height: 2px; margin: 0 0 0 -11px; border-radius: 0; background: var(--accent); box-shadow: none;
+  }
+  [data-style="winter"][data-mood="dusk"] .shell .side .nav-item[aria-current="page"]::before { background: none; box-shadow: none; }
+  [data-style="winter"][data-mood="dusk"] .shell .side .nav-item[aria-current="page"]::after { bottom: 4px; }
+}
+
+/* Right-to-left: selected-item marks sit at the start of the row (logical properties above); the Dusk dot and the
+   background forest are symmetric and are not mirrored. */

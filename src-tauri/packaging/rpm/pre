@@ -1,0 +1,33 @@
+#!/bin/sh
+# Workflowice: don't install an older version over a newer one.
+# dnf5 (Fedora 41+) silently installs an older package over a newer one as "Downgrading" — so we check ourselves.
+# This package's version is written by ./Workflowice.sh sync-version: rpm doesn't pass it to its scriptlets.
+# To deliberately go back to an older one: WORKFLOWICE_ALLOW_DOWNGRADE=1 (see docs/operations.md).
+THIS="0.58.1"
+
+installed="$(rpm -q --qf '%{VERSION}\n' workflowice 2>/dev/null | head -n 1)"
+case "$installed" in ''|*' '*) exit 0 ;; esac   # not installed ("package … is not installed")
+[ "$installed" = "$THIS" ] && exit 0
+newest="$(printf '%s\n%s\n' "$installed" "$THIS" | sort -V | tail -n 1)"
+[ "$newest" = "$THIS" ] && exit 0               # upgrade
+
+if [ "${WORKFLOWICE_ALLOW_DOWNGRADE:-}" = 1 ]; then
+  echo "Workflowice: installing older version $THIS over $installed, allowed by WORKFLOWICE_ALLOW_DOWNGRADE=1." >&2
+  exit 0
+fi
+# ASCII only: dnf5 without a UTF-8 locale (containers, console) strips other characters from the output.
+# All lines are shorter than 70 characters: dnf5 truncates scriptlet output to 80 columns.
+cat >&2 <<MSG
+
+Workflowice $installed is installed, this package is older ($THIS):
+refusing to downgrade. Your installed version keeps working.
+
+An older version may not understand data written by a newer one.
+
+What to do: get the package of version $installed or newer.
+If you really need to go back to $THIS, first save a copy
+of your data (Settings > Export...), and then run:
+  sudo WORKFLOWICE_ALLOW_DOWNGRADE=1 dnf install <file>.rpm
+
+MSG
+exit 1

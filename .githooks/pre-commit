@@ -1,0 +1,10 @@
+#!/usr/bin/env bash
+# Before committing: scan staged changes for secrets and check that docs and version match the code.
+set -euo pipefail
+cd "$(git rev-parse --show-toplevel)"
+./Workflowice.sh scan-secrets --staged
+staged="$(git diff --cached --name-only)"  # not via a pipe: grep -q under pipefail causes SIGPIPE on a long list
+if grep -qE '^(src/|src-tauri/src/|Workflowice\.sh)' <<<"$staged"; then
+  ./Workflowice.sh check-version
+  ./Workflowice.sh check-docs
+fi

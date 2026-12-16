@@ -1,0 +1,27 @@
+#!/bin/sh
+# Workflowice: don't install an older version over a newer one.
+# An older program may not understand data already written by a newer one, and corrupt it.
+# dpkg calls this script as: "install [version]", "upgrade <installed> <this>", "abort-upgrade <installed>".
+# To deliberately go back to an older one: WORKFLOWICE_ALLOW_DOWNGRADE=1 (see docs/operations.md).
+set -e
+
+if [ "$1" = upgrade ] && [ -n "$2" ] && [ -n "$3" ] && dpkg --compare-versions "$2" gt "$3"; then
+  if [ "${WORKFLOWICE_ALLOW_DOWNGRADE:-}" = 1 ]; then
+    echo "Workflowice: installing older version $3 over $2, allowed by WORKFLOWICE_ALLOW_DOWNGRADE=1." >&2
+  else
+    cat >&2 <<MSG
+
+Workflowice: a newer version ($2) is already installed, this package is older ($3):
+refusing to downgrade. An older version may not understand data written by a newer one.
+The installed version $2 stays and keeps working.
+
+What to do: get the package of version $2 or newer.
+If you really need to go back to $3, first save a copy of your data
+(Settings → Export…), and then run:
+  sudo WORKFLOWICE_ALLOW_DOWNGRADE=1 apt install ./<package file>.deb
+
+MSG
+    exit 1
+  fi
+fi
+exit 0

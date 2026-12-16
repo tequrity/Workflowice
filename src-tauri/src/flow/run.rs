@@ -1,0 +1,141 @@
+//! Runs a short helper program (git, tmux, an agent's `--version`, the shell) with a time limit.
+
+use std::io::Read;
+use std::process::{Child, ExitStatus};
+use std::sync::mpsc::{Receiver, channel};
+use std::sync::{Arc, Mutex};
+use std::time::{Duration, Instant};
+
+const POLL: Duration = Duration::from_millis(15);
+/// How long after the program's exit to wait for the end of its output. Everything it wrote is already in the pipe;
+/// the pipe itself may stay open longer if the program left something running in the background (a shell profile
+/// starting an agent).
+const DRAIN: Duration = Duration::from_secs(1);
+
+pub struct Finished {
+    pub status: ExitStatus,
+    /// Empty if the stream wasn't piped.
+    pub stdout: Vec<u8>,
+    pub stderr: Vec<u8>,
+}
+
+/// Wait until `child` exits, reading its piped output at the same time: a program that has filled the pipe buffer
+/// (64 KB) with nobody reading stops until the timeout. `None`: it didn't finish within `timeout` and was killed.
+pub fn finish(mut child: Child, timeout: Duration) -> Option<Finished> {
+    let deadline = Instant::now() + timeout;
+    let stdout = child.stdout.take().map(Drain::start);
+    let stderr = child.stderr.take().map(Drain::start);
+    let status = loop {
+        match child.try_wait() {
+            Ok(Some(s)) => break s,
+            Ok(None) if Instant::now() < deadline => std::thread::sleep(POLL),
+            _ => {
+                let _ = child.kill();
+                let _ = child.wait();
+                return None;
+            }
+        }
+    };
+    let until = Instant::now() + DRAIN;
+    Some(Finished {
+        status,
+        stdout: stdout.map(|d| d.take(until)).unwrap_or_default(),
+        stderr: stderr.map(|d| d.take(until)).unwrap_or_default(),
+    })
+}
+
+/// One stream being read in its own thread.
+struct Drain {
+    data: Arc<Mutex<Vec<u8>>>,
+    /// Disconnects when the stream ends.
+    end: Receiver<()>,
+}
+
+impl Drain {
+    fn start(mut from: impl Read + Send + 'static) -> Self {
+        let data = Arc::new(Mutex::new(Vec::new()));
+        let (alive, end) = channel();
+        let to = data.clone();
+        std::thread::spawn(move || {
+            let _alive = alive;
+            let mut buf = [0u8; 16 * 1024];
+            loop {
+                match from.read(&mut buf) {
+                    Ok(0) => break,
+                    Ok(n) => match to.lock() {
+                        Ok(mut d) => d.extend_from_slice(&buf[..n]),
+                        Err(_) => break,
+                    },
+                    Err(e) if e.kind() == std::io::ErrorKind::Interrupted => {}
+                    Err(_) => break,
+                }
+            }
+        });
+        Self { data, end }
+    }
+
+    fn take(self, until: Instant) -> Vec<u8> {
+        let _ = self
+            .end
+            .recv_timeout(until.saturating_duration_since(Instant::now()));
+        self.data
+            .lock()
+            .map(|mut d| std::mem::take(&mut *d))
+            .unwrap_or_default()
+    }
+}
+
+#[cfg(all(test, unix))]
+mod tests {
+    use super::*;
+    use std::process::{Command, Stdio};
+
+    fn sh(script: &str) -> Child {
+        Command::new("sh")
+            .args(["-c", script])
+            .stdin(Stdio::null())
+            .stdout(Stdio::piped())
+            .stderr(Stdio::piped())
+            .spawn()
+            .unwrap()
+    }
+
+    #[test]
+    fn output_larger_than_a_pipe_buffer_is_read_in_full_from_both_streams() {
+        let big = "head -c 300000 /dev/zero | tr '\\0'";
+        let r = finish(
+            sh(&format!("{big} x; {big} y >&2")),
+            Duration::from_secs(10),
+        )
+        .expect("finished in time");
+        assert!(r.status.success());
+        assert_eq!(r.stdout, vec![b'x'; 300_000]);
+        assert_eq!(r.stderr, vec![b'y'; 300_000]);
+    }
+
+    #[test]
+    fn a_program_that_does_not_finish_is_killed_at_the_timeout() {
+        let child = sh("exec sleep 30");
+        let pid = child.id() as i32;
+        let start = Instant::now();
+        assert!(finish(child, Duration::from_millis(200)).is_none());
+        assert!(start.elapsed() < Duration::from_secs(5));
+        // SAFETY: signal 0 only checks whether the process exists.
+        assert_eq!(unsafe { libc::kill(pid, 0) }, -1, "killed and reaped");
+    }
+
+    #[test]
+    fn a_failure_keeps_its_status_and_message() {
+        let r = finish(sh("echo why >&2; exit 3"), Duration::from_secs(5)).unwrap();
+        assert_eq!(r.status.code(), Some(3));
+        assert_eq!(r.stderr, b"why\n");
+    }
+
+    #[test]
+    fn a_background_process_holding_the_output_open_does_not_delay_the_answer() {
+        let start = Instant::now();
+        let r = finish(sh("echo ready; sleep 20 &"), Duration::from_secs(15)).unwrap();
+        assert_eq!(r.stdout, b"ready\n");
+        assert!(start.elapsed() < Duration::from_secs(10));
+    }
+}

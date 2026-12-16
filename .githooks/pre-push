@@ -1,0 +1,11 @@
+#!/usr/bin/env bash
+# Before pushing: scan every outgoing commit for secrets.
+set -euo pipefail
+cd "$(git rev-parse --show-toplevel)"
+export PATH="${WORKFLOWICE_TOOLS_DIR:-${XDG_DATA_HOME:-$HOME/.local/share}/Workflowice-dev}/bin:$PATH"
+zero=0000000000000000000000000000000000000000
+while read -r _ local_sha _ remote_sha; do
+  [[ "$local_sha" == "$zero" ]] && continue
+  if [[ "$remote_sha" == "$zero" ]]; then range="$local_sha"; else range="$remote_sha..$local_sha"; fi
+  gitleaks git --no-banner --redact --config .gitleaks.toml --log-opts="$range"
+done

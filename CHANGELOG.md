@@ -1,0 +1,38 @@
+# Changelog
+
+All notable changes to Workflowice are documented in this file. The format is based on
+[Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project follows
+[Semantic Versioning](https://semver.org/).
+
+## [0.58.1] — 2026-12-16
+
+First public release.
+
+### Added
+
+- **Chat** — a work log that feels like a messenger: every entry can have a timer, steps, attachments and an emoji mark; several tasks can run at once.
+- **Report** — a daily report that builds itself from the chat, with an editor, version history, and Markdown copy and export.
+- **Planner** — month and week views, recurring events, several reminders per event, comments and outcomes.
+- **Notes** — nested folders, tables, media, `[[links]]`, `#tags`, templates and history; stored encrypted or as a plain, Obsidian-compatible Markdown folder.
+- **Processes and statistics** — step-by-step details for any task or event, and working time by day, week, month or custom range.
+- **Flow** — AI coding agents (Claude Code, Codex, Gemini CLI, OpenCode or any command) in real terminals, one channel per project, with git status and session diffs; for Claude Code also token usage, cost estimates and conversation search.
+- **Encryption** — each profile's records and attachments are encrypted under its own password, with a recovery key and full backups.
+- **Sync** — optional, with end-to-end encrypted records, through a self-hosted Docker server or directly from your own PC.
+- **Android app** — chat, reports, processes, planner, notes and statistics, with QR pairing and fingerprint unlock.
+- **Appearance and languages** — 12 visual styles, each with a light and a dark theme, and 12 interface languages with built-in help.
+- **Packages** — `.deb`, `.rpm` and AppImage for Linux, `.msi` and a portable `zip` for Windows, APK for Android; each contains the license and the notices of all third-party components.
+
+### Changed since the pre-release builds
+
+- **Claude Code permission prompts** — starting Claude Code without permission prompts is now a switch in **Settings → Agents**. It is off in new profiles. Existing profiles keep it on, as it always was; turn it off there if you want Claude Code to ask.
+- **Quick commands** — the default commands are translated, change nothing in your project and are only inserted, not sent. Commands you saved stay as they are.
+- **Language** — on a new installation, an unsupported system language now gives an English interface instead of a Ukrainian one.
+
+### Fixed
+
+- **Tables in the report** — editing a report no longer removes tables from it, and the steps stay under an entry after the report editor has reformatted its text.
+- **Phone name** — a phone being linked for sync is called "Phone" by default, not "PC". Devices that are already linked keep their names.
+- **Report on a phone** — the **Edit** button and its neighbors are no longer cut off at the edge: buttons that do not fit move to the next row, in every style and language.
+- **Agents' working time** — the hint in Settings and the guides now say correctly that it is shown in **Statistics → Agents** and is not part of the report.
+- **Flow badge** — the number next to **Flow** is readable in the light theme of every style.
+- **Pause and quit** — if a timer cannot be paused, the app shows the error and stays open instead of quitting silently.

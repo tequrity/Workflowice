@@ -1,0 +1,10 @@
+[Desktop Entry]
+Categories=Office;
+Comment=Your workday in one window: AI agents, chat, report, planner and notes
+Comment[uk]=Робочий потік в одному вікні: агенти ШІ, чат, звіт, планер і нотатки
+Exec=Workflowice
+StartupWMClass=Workflowice
+Icon=Workflowice-0.58.1
+Name=Workflowice
+Terminal=false
+Type=Application

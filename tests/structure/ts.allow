@@ -1,0 +1,12 @@
+# Accepted findings of `deslop-please --allow`: one entry per line, anything not listed fails `check-structure`.
+# `--update` rewrites this file and drops the reasons below: put them back.
+
+# Small independent helpers that are meant to be used directly.
+shallow-module workflowice/src/lib
+# Flat lists of components and helpers, with their tests next to them.
+wide-directory src/components/
+wide-directory src/lib/
+# One file per page plus its tests; there are 8 pages.
+wide-directory src/pages/
+# Made-up data and a fake core for demo mode: long, but no product code depends on it.
+long-file e2e/demo.ts

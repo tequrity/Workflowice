@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Network: HTTPS only and system roots only; certificates the user added to Android are not trusted. The sync server
+     is verified in the app core instead (only the root from the QR code and only for the server address), so there's no
+     need to install a CA on the phone. -->
+<network-security-config>
+    <base-config cleartextTrafficPermitted="false">
+        <trust-anchors>
+            <certificates src="system" />
+        </trust-anchors>
+    </base-config>
+</network-security-config>

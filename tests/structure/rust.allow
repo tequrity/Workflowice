@@ -1,0 +1,13 @@
+# Accepted findings of `deslop-please --allow`: one entry per line, anything not listed fails `check-structure`.
+# `--update` rewrites this file and drops the reasons below: put them back.
+
+# One thin function per interface command; the logic lives in the modules they call, so nearly all of them are public.
+shallow-module workflowice_lib::commands
+# One module per table; each shows the queries that the commands and sync call.
+shallow-module workflowice_lib::store
+# The crate root: one file per area, the larger areas already have their own directories.
+wide-directory src/
+# One file per Flow concern (terminals, agents, git, usage, logs...); 17 files, two over the limit.
+wide-directory src/flow/
+# A flat table of messages in 12 languages. It grows with the languages, not with the logic.
+long-file src/i18n/texts.rs

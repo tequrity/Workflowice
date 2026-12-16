@@ -1,0 +1,72 @@
+/* Phone: window narrower than 640 px. Sections at the bottom, one column, touch targets from 48 px.
+   Same breakpoint as PHONE_QUERY in lib/platform.ts. Rules live only here so the desktop layout is not affected. */
+@media (max-width: 640px) {
+  :root { --gap: 8px; }
+  .shell, .shell.nav-wide {
+    grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr) auto;
+    padding: max(var(--gap), env(safe-area-inset-top)) max(var(--gap), env(safe-area-inset-right)) max(var(--gap), env(safe-area-inset-bottom)) max(var(--gap), env(safe-area-inset-left));
+  }
+  .shell .side, .shell.nav-wide .side {
+    grid-row: 2; flex-direction: row; align-items: center; justify-content: space-around;
+    width: auto; min-width: 0; max-width: none; padding: 4px; gap: 0;
+  }
+  .shell .side :is(.brand, .profile-chip, .nav-toggle) { display: none; }
+  /* Keyboard open (Android sets the class): sections hide, the input field sits right above the keyboard. */
+  .kb-open .shell .side { display: none; }
+  /* Readability on a narrow screen: with a large system font, desktop width limits would leave 15–20 characters per
+     line, and deep process steps just a few letters. */
+  .msg-row { max-width: 100%; gap: 6px; }
+  .msg-row > .avatar.msg-avatar { width: 28px; height: 28px; font-size: 0.66em; }
+  .msg-card { padding: 8px 12px; }
+  .md blockquote { margin: 0.4em 0; padding-block: 2px; padding-inline: 10px 0; }
+  .step-card { padding: 8px 10px; margin-inline-start: calc(var(--depth, 0) * 10px); }
+  .step-row { flex-wrap: wrap; }
+  .step-row > .grow { flex: 1 1 0; min-width: 0; }
+  .step-actions { flex: 1 0 100%; justify-content: flex-end; }
+  /* Report expand arrows sized for a finger (48 dp touch targets), without shifting the row. */
+  .md .rep-toggle { width: 40px; height: 40px; margin-block: -12px; margin-inline: -10px 2px; vertical-align: middle; }
+  .shell .side .nav-item, .shell.nav-wide .side .nav-item { flex: 1 1 0; width: auto; min-width: 0; max-width: 72px; min-height: 52px; padding: 0; justify-content: center; }
+  .shell .side .nav-item > span:not(.nav-badges) { display: none; }
+  .shell .side .nav-badges { position: absolute; top: 3px; inset-inline-end: 6px; }
+  .right { display: none; }
+  .topbar { min-height: 56px; padding-block: 6px; padding-inline: 14px 8px; gap: 6px; flex-wrap: wrap; row-gap: 4px; }
+  /* Buttons that don't fit go to the next row: in a scrolling row the last one stayed cut off at the edge.
+     `--topbar-emblem`: space a theme keeps for its emblem beside the title; the button rows below use it too. */
+  .topbar-actions { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 6px; order: 2; flex: 1 1 100%; min-width: 0; padding: 2px;
+    margin-inline-start: calc(-1 * var(--topbar-emblem, 0px)); }
+  .topbar-actions > * { flex: none; max-width: 100%; white-space: nowrap; }
+  .topbar-actions > .topbar-break { display: block; flex-basis: 100%; height: 0; }
+  /* A page's single button sits on the title row, not on a separate row. */
+  .topbar-actions:has(> :is(.icon-btn, .btn):only-child) { order: 0; flex: none; margin-inline-start: 0; }
+  .topbar h1 { font-size: 1.15em; }
+  .topbar .mode-toggle { display: none; }
+  .page { padding: 12px; }
+  /* Notifications at the top, full width: at the bottom they would cover the sections, the dialog buttons and the
+     chat input. */
+  .toasts, .shell[data-page="chat"] ~ .toasts, body:has(.shell[data-page="chat"]) .toasts {
+    top: max(8px, env(safe-area-inset-top)); bottom: auto; width: calc(100vw - 16px); align-items: stretch;
+  }
+  .toast { max-width: none; }
+}
+
+/* Chat: the topics panel is a drawer over the feed; the input field has only photo, file and send. Emoji and formatting
+   come from the phone keyboard; a link is pasted as text. */
+@media (max-width: 640px) {
+  .chat-body { position: relative; }
+  .chat-side { position: absolute; inset: 0; z-index: 6; width: auto !important; max-width: none !important; border-inline-end: 0;
+    background: var(--base); border-radius: 0 0 var(--panel-radius) var(--panel-radius); }
+  .chat-side .side-resize { display: none; }
+  .active-tasks { padding: 6px 12px; gap: 6px; }
+  /* An expanded strip on a phone takes no more than a third of the height; the rest scrolls inside. */
+  .active-tasks.open .active-tasks-list { max-height: 33vh; overflow-y: auto; }
+  :is(.composer-format, .composer-emoji, .composer-link) { display: none !important; }
+}
+
+/* Planner on a phone: calendar and the day's events in one column. */
+.plan-phone { display: flex; flex-direction: column; gap: 16px; }
+
+/* Notes on a phone: tree at full width; an open note replaces the tree. */
+@media (max-width: 640px) {
+  .notes-side { width: auto; flex: 1; border-inline-end: 0; }
+  .note-editor { padding: 8px 10px 0; }
+}
