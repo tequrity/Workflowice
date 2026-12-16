@@ -1904,8 +1904,11 @@ const handlers: Record<string, (a: Record<string, unknown>) => unknown> = {
     // Like the core: a title (in the demo always "full screen") and the saved screen.
     const screen = `${E}?25h${screens[c.id] ?? ""}`;
     const body = new TextEncoder().encode(EN ? toEn(screen) : screen);
-    const head = new Uint8Array(17);
-    new DataView(head.buffer).setBigUint64(9, BigInt(body.length), true);
+    const head = new Uint8Array(21);
+    const v = new DataView(head.buffer);
+    v.setBigUint64(9, BigInt(body.length), true);
+    v.setUint16(17, 160, true);
+    v.setUint16(19, 45, true);
     setTimeout(() => send([...head, ...body]), 30);
     senders[c.id] = (bytes) => send(bytes);
   },
@@ -1913,6 +1916,10 @@ const handlers: Record<string, (a: Record<string, unknown>) => unknown> = {
   flow_input: () => undefined,
   flow_resize: () => undefined,
   flow_tmux_available: () => true,
+  flow_shells: () => [
+    { path: "/bin/bash", name: "bash" },
+    { path: "/usr/bin/zsh", name: "zsh" },
+  ],
   // "Channel text": the agent's whole history — longer than the screen; ?chanText=xterm — a channel without tmux (text from xterm.js).
   flow_text: () =>
     q.get("chanText") === "xterm"

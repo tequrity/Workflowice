@@ -6,7 +6,7 @@
 A private, encrypted work log that feels like a chat — with timers, reports, a planner, notes and AI coding agents.</p>
 
 <p align="center">
-<img src="https://img.shields.io/badge/version-0.58.1-5b5ff0" alt="Version">
+<img src="https://img.shields.io/badge/version-0.59.0-5b5ff0" alt="Version">
 <img src="https://img.shields.io/badge/platforms-Linux%20·%20Windows%20·%20Android-4a5568" alt="Platforms: Linux, Windows, Android">
 <img src="https://img.shields.io/badge/data-encrypted-2e9e6b" alt="Encrypted data">
 <img src="https://img.shields.io/badge/languages-12-4a5568" alt="12 languages">
@@ -113,8 +113,9 @@ Six of the twelve; every style has a light and a dark version.
 
 ## Install
 
-Ready-made packages will appear on the [Releases](https://github.com/tequrity/Workflowice/releases) page with the first
-release. Until then, or if there is no package for your platform, [build it from source](#build-packages).
+Ready-made packages are on the [Releases](https://github.com/tequrity/Workflowice/releases) page. If there is none for your
+platform, [build it from source](#build-packages). The app can update itself: from your own sync server, or from GitHub if
+you allow it in **Settings → About**.
 
 | System | Installer | Without installing |
 |---|---|---|
@@ -206,6 +207,9 @@ Packages are written to `builds/`. Read more in the [command reference](docs/ope
 [architecture overview](docs/architecture.md) and the [changelog](CHANGELOG.md).
 
 ## Contributing
+
+Workflowice is designed and maintained by [tequrity](https://github.com/tequrity); most of the code is written by
+[Claude](https://claude.com/claude-code), Anthropic's AI model, which is credited as a co-author of the commits.
 
 Bug reports, ideas and pull requests are welcome; start with [CONTRIBUTING.md](CONTRIBUTING.md). Please report security
 problems privately, as described in [SECURITY.md](SECURITY.md).

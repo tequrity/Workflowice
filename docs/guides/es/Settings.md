@@ -20,6 +20,7 @@ En el teléfono primero aparece la lista de secciones; la elegida se abre en su 
 - elegir dónde se guardan las notas: cifradas en el perfil o en una carpeta normal de archivos `.md` (para Obsidian);
 - elegir la carpeta de proyectos y el agente para los canales nuevos de Flow, activar los registros de conversaciones;
 - activar o desactivar la medición del tiempo de trabajo de los agentes y la ejecución de agentes en tmux, cambiar los comandos rápidos y los precios de modelos para los gastos;
+- elegir el shell de los terminales normales de Flow (**Shell de los terminales**): en Windows es PowerShell de forma predeterminada;
 - ver qué agentes de IA están instalados y con sesión iniciada, instalar un agente, añadir una clave de API;
 - elegir los sonidos de notificaciones y recordatorios («Sonido del tema» va con el estilo elegido);
 - iniciar con el sistema y minimizar a la bandeja;
@@ -180,7 +181,7 @@ Si el PC está conectado a un servidor de sincronización (o a un PC que compart
 4. Con .deb y .rpm el sistema pide la contraseña de administrador; en Windows, permiso para hacer cambios. AppImage se actualiza sin contraseña.
 5. La app se reinicia con la versión nueva, en el mismo perfil sin contraseña, en la misma página y con el mismo borrador del chat. Los datos y ajustes se conservan. (En Windows el instalador cierra la app por sí mismo, así que ahí escribes la contraseña tras la actualización.)
 
-Si la sincronización no está conectada, el bloque **Actualizaciones** lo indica: las actualizaciones llegan a través de tu servidor o de un PC que comparte la sincronización. Si la búsqueda falló, pulsa <kbd>Volver a buscar</kbd>.
+¿La sincronización no está conectada o el servidor no siempre está disponible? Activa allí mismo **Obtener actualizaciones también de GitHub**: la aplicación consulta GitHub solo cuando tu servidor no responde o no tiene nada más nuevo. La firma del paquete se comprueba igual. GitHub ve tu dirección IP, como cualquier sitio web; para ocultarla, rellena **Proxy (opcional)**, por ejemplo con Tor en tu ordenador: `socks5://127.0.0.1:9050`. Si la búsqueda falló, pulsa <kbd>Volver a buscar</kbd>.
 
 La versión portable de Windows (zip) no se actualiza sola: solo muestra que hay una versión nueva; descomprime el archivo nuevo sobre la carpeta antigua.
 

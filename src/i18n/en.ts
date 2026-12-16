@@ -693,12 +693,18 @@ export const en: Record<Key, string> = {
   "fp.turnOn": "Turn on fingerprint unlock",
   "fp.turnOff": "Turn off fingerprint unlock",
   "fp.on": "Fingerprint unlock is on",
+  "upd.github": "Also get updates from GitHub",
+  "upd.githubHint":
+    "Used when your sync server is not connected, does not respond or has nothing newer. GitHub sees your IP address, as any website does, but nothing about you or your records is sent.",
+  "upd.proxy": "Proxy (optional)",
+  "upd.proxyHint":
+    "Hides your IP address from GitHub, for example Tor: socks5://127.0.0.1:9050. If the proxy is not running, the app does not connect directly.",
   "upd.title": "Updates",
   "upd.checking": "Checking for updates…",
-  "upd.none": "You have the newest version {v} your sync server or PC offers.",
+  "upd.none": "You have the newest version {v}.",
   "upd.noSync":
-    "Version {v}. Updates come through sync: connect this device to your server or to a PC that shares sync (Settings → Sync), or install a new package by hand.",
-  "upd.failed": "Could not check for updates — the sync server is unreachable.",
+    "Version {v}. There is nowhere to check for updates: connect sync (Settings → Sync) or turn on updates from GitHub below.",
+  "upd.failed": "Could not check for updates — there is no connection to the sync server, GitHub or the proxy.",
   "upd.retry": "Check again",
   "upd.available": "Version {v} is available ({mb} MB).",
   "upd.hint":
@@ -1079,6 +1085,9 @@ export const en: Record<Key, string> = {
   "set.agentSound": "Agent is waiting for you",
   "flow.badgeWaiting": "Agents waiting for you: {n}",
   "flow.badgeFailed": "An agent exited with an error",
+  "set.flowShell": "Shell for terminals",
+  "set.flowShellHint": "Opens in channels without an agent. Applies to newly started terminals.",
+  "set.flowShellDefault": "System default",
   "set.flowTmux": "Run agents in tmux",
   "set.flowTmuxHint":
     "The agent keeps working when the window is closed or the profile is locked; when the app opens, the channel attaches to the same session. Applies to new starts.",

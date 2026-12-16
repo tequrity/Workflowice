@@ -674,12 +674,17 @@ export const zhCN: Record<Key, string> = {
   "fp.turnOn": "开启指纹解锁",
   "fp.turnOff": "关闭指纹解锁",
   "fp.on": "指纹解锁已开启",
+  "upd.github": "也从 GitHub 获取更新",
+  "upd.githubHint":
+    "当同步服务器未连接、无响应或没有更新版本时使用。与任何网站一样，GitHub 会看到您的 IP 地址，但不会发送任何关于您或您的记录的信息。",
+  "upd.proxy": "代理（可选）",
+  "upd.proxyHint":
+    "对 GitHub 隐藏您的 IP 地址，例如使用 Tor：socks5://127.0.0.1:9050。代理未运行时，应用不会直接连接。",
   "upd.title": "更新",
   "upd.checking": "正在检查更新…",
-  "upd.none": "你已是同步服务器或电脑提供的最新版本 {v}。",
-  "upd.noSync":
-    "版本 {v}。更新通过同步获取：将此设备连接到你的服务器或共享同步的电脑（“设置”→“同步”），或手动安装新安装包。",
-  "upd.failed": "无法检查更新：同步服务器无法访问。",
+  "upd.none": "您使用的是最新版本 {v}。",
+  "upd.noSync": "版本 {v}。没有可检查更新的来源：请连接同步（“设置”→“同步”），或在下方开启从 GitHub 更新。",
+  "upd.failed": "无法检查更新：无法连接到同步服务器、GitHub 或代理。",
   "upd.retry": "再次检查",
   "upd.available": "有新版本 {v}（{mb} MB）。",
   "upd.hint":
@@ -1035,6 +1040,9 @@ export const zhCN: Record<Key, string> = {
   "set.agentSound": "智能体在等你",
   "flow.badgeWaiting": "等你的智能体：{n}",
   "flow.badgeFailed": "有智能体出错退出",
+  "set.flowShell": "终端使用的 Shell",
+  "set.flowShellHint": "在没有智能体的通道中打开。对新启动的终端生效。",
+  "set.flowShellDefault": "系统默认",
   "set.flowTmux": "在 tmux 中运行智能体",
   "set.flowTmuxHint": "窗口关闭或档案锁定时智能体继续工作；应用打开后，通道会连接到同一个会话。对新启动的通道生效。",
   "set.flowTmuxMissing": "tmux 未安装，智能体会随应用一起停止。安装 tmux 软件包即可让它们保持运行。",

@@ -1129,13 +1129,16 @@ function FlowSettings() {
   const { settings, setSetting, fail } = useApp();
   const [agents, setAgents] = useState<{ id: string; name: string }[]>([]);
   const [tmux, setTmux] = useState<boolean | null>(null);
+  const [shells, setShells] = useState<{ path: string; name: string }[]>([]);
   useEffect(() => {
     api.flowAgents().then(setAgents).catch(fail);
+    api.flowShells().then(setShells).catch(fail);
     api
       .flowTmuxAvailable()
       .then(setTmux)
       .catch(() => setTmux(null));
   }, [fail]);
+  const shell = shells.some((s) => s.path === settings.flowShell) ? (settings.flowShell as string) : "";
   const root = typeof settings.flowRoot === "string" ? settings.flowRoot : "";
   const pick = async () => {
     const dir = await openDialog({ directory: true, multiple: false, defaultPath: root || undefined });
@@ -1167,6 +1170,21 @@ function FlowSettings() {
                 {a.name}
               </option>
             ))}
+        </select>
+      </Field>
+      <Field label={t("set.flowShell")} hint={t("set.flowShellHint")}>
+        <select
+          className="input"
+          style={{ maxWidth: 320 }}
+          value={shell}
+          onChange={(e) => setSetting("flowShell", e.target.value).catch(fail)}
+        >
+          <option value="">{t("set.flowShellDefault")}</option>
+          {shells.map((s) => (
+            <option key={s.path} value={s.path}>
+              {s.name}
+            </option>
+          ))}
         </select>
       </Field>
       {tmux !== null &&

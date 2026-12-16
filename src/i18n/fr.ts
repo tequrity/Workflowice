@@ -711,12 +711,19 @@ export const fr: Record<Key, string> = {
   "fp.turnOn": "Activer le déverrouillage par empreinte",
   "fp.turnOff": "Désactiver le déverrouillage par empreinte",
   "fp.on": "Le déverrouillage par empreinte est activé",
+  "upd.github": "Recevoir aussi les mises à jour de GitHub",
+  "upd.githubHint":
+    "Utilisé quand votre serveur de synchronisation n'est pas connecté, ne répond pas ou n'a rien de plus récent. GitHub voit votre adresse IP, comme tout site web, mais rien sur vous ni vos entrées n'est envoyé.",
+  "upd.proxy": "Proxy (facultatif)",
+  "upd.proxyHint":
+    "Masque votre adresse IP à GitHub, par exemple avec Tor : socks5://127.0.0.1:9050. Si le proxy ne fonctionne pas, l'application ne se connecte pas directement.",
   "upd.title": "Mises à jour",
   "upd.checking": "Recherche de mises à jour…",
-  "upd.none": "Vous avez la version la plus récente {v} proposée par votre serveur de synchronisation ou votre PC.",
+  "upd.none": "Vous avez la version la plus récente, {v}.",
   "upd.noSync":
-    "Version {v}. Les mises à jour arrivent via la synchronisation : connectez cet appareil à votre serveur ou à un PC qui partage la synchronisation (Paramètres → Synchronisation), ou installez un nouveau paquet manuellement.",
-  "upd.failed": "Impossible de rechercher les mises à jour — le serveur de synchronisation est injoignable.",
+    "Version {v}. Aucune source de mises à jour : connectez la synchronisation (Paramètres → Synchronisation) ou activez ci-dessous les mises à jour de GitHub.",
+  "upd.failed":
+    "Impossible de vérifier les mises à jour — pas de connexion au serveur de synchronisation, à GitHub ou au proxy.",
   "upd.retry": "Vérifier à nouveau",
   "upd.available": "La version {v} est disponible ({mb} Mo).",
   "upd.hint":
@@ -1102,6 +1109,9 @@ export const fr: Record<Key, string> = {
   "set.agentSound": "Un agent vous attend",
   "flow.badgeWaiting": "Agents qui vous attendent : {n}",
   "flow.badgeFailed": "Un agent s'est terminé avec une erreur",
+  "set.flowShell": "Shell des terminaux",
+  "set.flowShellHint": "S'ouvre dans les canaux sans agent. S'applique aux terminaux lancés ensuite.",
+  "set.flowShellDefault": "Par défaut du système",
   "set.flowTmux": "Exécuter les agents dans tmux",
   "set.flowTmuxHint":
     "L'agent continue de travailler quand la fenêtre est fermée ou le profil verrouillé ; à l'ouverture de l'application, le canal se rattache à la même session. S'applique aux nouveaux lancements.",

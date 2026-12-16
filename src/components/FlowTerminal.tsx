@@ -117,11 +117,15 @@ if (typeof document !== "undefined" && document.fonts?.addEventListener) {
     for (const e of cache.values()) {
       // Same family as a different string, so xterm sees an option change and re-measures the cell.
       e.t.options.fontFamily = e.t.options.fontFamily === FONT ? `${FONT} ` : FONT;
-      if (!e.host.offsetWidth) continue;
-      e.fit.fit();
-      if (e.live) api.flowResize(e.id, e.t.cols, e.t.rows).catch(() => {});
+      if (e.host.offsetWidth) fitToBox(e);
     }
   });
+}
+
+/** Fit the terminal to its card and tell the program the new size. */
+function fitToBox(e: Entry) {
+  e.fit.fit();
+  if (e.live) api.flowResize(e.id, e.t.cols, e.t.rows).catch(() => {});
 }
 
 function create(id: number, appearance: Parameters<typeof cursorOptions>[0]): Entry {
@@ -294,12 +298,12 @@ export function FlowTerminal({ channel, session }: { channel: FlowChannel; sessi
       );
     }
     let pending = 0;
+    let replaying = false;
     const ro = new ResizeObserver(() => {
       cancelAnimationFrame(pending);
       pending = requestAnimationFrame(() => {
-        if (!box.current?.offsetWidth) return;
-        e.fit.fit();
-        if (e.live) api.flowResize(id, e.t.cols, e.t.rows).catch(() => {});
+        // While the saved screen is being drawn the terminal keeps the size it was printed for; `fit` follows.
+        if (box.current?.offsetWidth && !replaying) fitToBox(e);
       });
     });
     ro.observe(box.current!);
@@ -325,22 +329,30 @@ export function FlowTerminal({ channel, session }: { channel: FlowChannel; sessi
         first = false;
         const h = parseAttach(bytes);
         if (h.full) e.t.reset();
+        // Draw the output at the size it was printed for (while hidden, the window or the font may have changed, and a
+        // session picked up after a restart has its own size); otherwise its lines land in the wrong places. Only then
+        // fit the card, which makes the program redraw.
+        if (e.t.cols !== h.cols || e.t.rows !== h.rows) e.t.resize(h.cols, h.rows);
         e.mark = h.mark;
         bytes = h.rest;
       } else if (e.mark) {
         e.mark = { ...e.mark, end: e.mark.end + bytes.length };
       }
       const replay = gate.begin();
-      e.t.write(bytes, replay ? () => gate.end() : undefined);
+      if (!replay) return e.t.write(bytes);
+      replaying = true;
+      e.t.write(bytes, () => {
+        gate.end();
+        replaying = false;
+        if (alive) fitToBox(e);
+      });
     };
-    e.fit.fit();
     const attached = api.flowAttach(id, e.mark, ch);
     attached
       .then(() => {
         e.t.focus();
         markChannelSeen(id);
         shown = { t: e.t, id, live: () => e.live };
-        if (e.live) return api.flowResize(id, e.t.cols, e.t.rows);
       })
       .catch(fail);
     return () => {
@@ -358,8 +370,12 @@ export function FlowTerminal({ channel, session }: { channel: FlowChannel; sessi
   return <div className="flow-term" data-testid="flow-terminal" ref={box} />;
 }
 
-/** Terminal size for starting a process (before it appears on screen). */
+/** Terminal size for starting a process (before it appears on screen): exact if a terminal is already on the page. */
 export function guessSize(el: HTMLElement | null): { cols: number; rows: number } {
+  for (const e of cache.values()) {
+    const d = e.opened && e.host.isConnected ? e.fit.proposeDimensions() : undefined;
+    if (d?.cols && d.rows) return { cols: Math.max(40, d.cols), rows: Math.max(10, d.rows) };
+  }
   const w = el?.clientWidth ?? 900;
   const h = el?.clientHeight ?? 500;
   return { cols: Math.max(40, Math.floor((w - 16) / 8.4)), rows: Math.max(10, Math.floor((h - 16) / 17)) };

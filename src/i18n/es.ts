@@ -703,12 +703,19 @@ export const es: Record<Key, string> = {
   "fp.turnOn": "Activar el desbloqueo con huella",
   "fp.turnOff": "Desactivar el desbloqueo con huella",
   "fp.on": "El desbloqueo con huella está activado",
+  "upd.github": "Obtener actualizaciones también de GitHub",
+  "upd.githubHint":
+    "Se usa cuando tu servidor de sincronización no está conectado, no responde o no tiene nada más nuevo. GitHub ve tu dirección IP, como cualquier sitio web, pero no se envía nada sobre ti ni tus registros.",
+  "upd.proxy": "Proxy (opcional)",
+  "upd.proxyHint":
+    "Oculta tu dirección IP a GitHub, por ejemplo con Tor: socks5://127.0.0.1:9050. Si el proxy no funciona, la aplicación no se conecta directamente.",
   "upd.title": "Actualizaciones",
   "upd.checking": "Buscando actualizaciones…",
-  "upd.none": "Tienes la versión más reciente {v} que ofrece tu servidor de sincronización o tu PC.",
+  "upd.none": "Tienes la versión más reciente, {v}.",
   "upd.noSync":
-    "Versión {v}. Las actualizaciones llegan por la sincronización: conecta este dispositivo a tu servidor o a un PC que comparta la sincronización (Ajustes → Sincronización), o instala un paquete nuevo a mano.",
-  "upd.failed": "No se pudo buscar actualizaciones: el servidor de sincronización no responde.",
+    "Versión {v}. No hay dónde buscar actualizaciones: conecta la sincronización (Ajustes → Sincronización) o activa abajo las actualizaciones de GitHub.",
+  "upd.failed":
+    "No se pudieron buscar actualizaciones: no hay conexión con el servidor de sincronización, GitHub o el proxy.",
   "upd.retry": "Volver a buscar",
   "upd.available": "Está disponible la versión {v} ({mb} MB).",
   "upd.hint":
@@ -1095,6 +1102,9 @@ export const es: Record<Key, string> = {
   "set.agentSound": "Un agente te espera",
   "flow.badgeWaiting": "Agentes que te esperan: {n}",
   "flow.badgeFailed": "Un agente terminó con error",
+  "set.flowShell": "Shell de los terminales",
+  "set.flowShellHint": "Se abre en los canales sin agente. Se aplica a los terminales que inicies a partir de ahora.",
+  "set.flowShellDefault": "Predeterminado del sistema",
   "set.flowTmux": "Ejecutar agentes en tmux",
   "set.flowTmuxHint":
     "El agente sigue trabajando con la ventana cerrada o el perfil bloqueado; al abrir la app, el canal se une a la misma sesión. Se aplica a los nuevos inicios.",

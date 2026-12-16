@@ -349,6 +349,21 @@ before you build. Never commit anything from `secrets/`.
 
 A PC that shares sync can offer phone updates too: **Settings → Sync → Phone updates → Choose APK…**
 
+## App updates from GitHub
+
+A user can allow updates from the project's public releases in **Settings → About**. The app asks GitHub only when the sync
+server has nothing newer or does not respond, and only through the proxy if one is set.
+
+To prepare a release, put the AppImage, `.deb`, `.rpm`, `.msi`, portable `zip` and APK of one version in a directory and run:
+
+```bash
+./Workflowice.sh desktop github-release /path/to/packages
+```
+
+It signs the packages with the desktop update key and writes `latest.json`, `latest-android.json` and `SHA256SUMS.txt`.
+Nothing is uploaded. Create a release with the tag `v<version>` on GitHub and attach **all** files from the directory;
+without the two `latest` files the app does not see the release. Mark it as the latest release, not as a pre-release.
+
 ## Fonts for some languages
 
 Chinese, Japanese, Hindi, Bengali and Arabic use system fonts. Windows and Android include them. If you see empty boxes on

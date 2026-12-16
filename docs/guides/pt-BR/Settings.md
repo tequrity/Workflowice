@@ -20,6 +20,7 @@ No celular, a lista de seções vem primeiro; a escolhida abre no lugar dela, e 
 - escolher onde as notas ficam guardadas: criptografadas no perfil ou em uma pasta comum de arquivos `.md` (para o Obsidian);
 - escolher a pasta de projetos e o agente para novos canais do Flow, ativar os registros de conversas;
 - ativar ou desativar o registro do tempo de trabalho dos agentes e a execução dos agentes no tmux, alterar os comandos rápidos e os preços dos modelos para os custos;
+- escolher o shell dos terminais comuns do Flow (**Shell dos terminais**): no Windows, o padrão é o PowerShell;
 - ver quais agentes de IA estão instalados e conectados, instalar um agente, adicionar uma chave de API;
 - escolher os sons de notificação e de lembrete (“Som do tema” combina com o estilo escolhido);
 - iniciar com o sistema e minimizar para a bandeja;
@@ -180,7 +181,7 @@ Se o PC estiver conectado a um servidor de sincronização (ou a um PC que compa
 4. Para .deb e .rpm, o sistema pede a senha de administrador; no Windows — permissão para fazer alterações. O AppImage se atualiza sem senha.
 5. O app reinicia com a nova versão — no mesmo perfil, sem senha, na mesma página e com o mesmo rascunho do chat. Os dados e as configurações permanecem. (No Windows, o instalador fecha o app sozinho, então ali você digita a senha depois da atualização.)
 
-Se a sincronização não estiver conectada, o bloco **Atualizações** avisa: as atualizações chegam pelo seu servidor ou por um PC que compartilha a sincronização. Se a verificação falhar, pressione <kbd>Verificar de novo</kbd>.
+A sincronização não está conectada ou o servidor nem sempre está disponível? Ative no mesmo lugar **Receber atualizações também do GitHub**: o app consulta o GitHub só quando seu servidor não responde ou não tem nada mais novo. A assinatura do pacote é verificada da mesma forma. O GitHub vê seu endereço IP, como qualquer site; para ocultá-lo, preencha **Proxy (opcional)**, por exemplo com o Tor no seu computador: `socks5://127.0.0.1:9050`. Se a verificação falhar, pressione <kbd>Verificar de novo</kbd>.
 
 A versão portátil para Windows (zip) não se atualiza sozinha: ela só mostra que saiu uma nova versão — descompacte o novo arquivo por cima da pasta antiga.
 

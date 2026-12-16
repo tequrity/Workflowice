@@ -127,11 +127,52 @@ cmd_desktop_publish() {
   ok "Packages published: ${#files[@]} (version $v)"
 }
 
+# Files for a GitHub release, next to the packages in DIR: latest.json (Tauri updater format, signed packages),
+# latest-android.json (what the phone checks) and SHA256SUMS.txt. Nothing is uploaded.
+cmd_desktop_github_release() {
+  local dir="${1:-}" v f name kv tmp pass rows=()
+  [[ -d "$dir" ]] || die "Specify the directory with the release packages: ./Workflowice.sh desktop github-release <dir>"
+  v="$(version)"
+  [[ -f "$DESKTOP_KEY" ]] || die "There is no desktop update key yet. First run: ./Workflowice.sh desktop key"
+  local apk="$dir/Workflowice_${v}_arm64.apk"
+  for name in "Workflowice_${v}_amd64.AppImage" "Workflowice_${v}_amd64.deb" "Workflowice-${v}-1.x86_64.rpm" "Workflowice_${v}_x64_en-US.msi" "$(basename "$apk")"; do
+    [[ -f "$dir/$name" ]] || die "$name is missing in $dir — a release without it would leave its users without the update"
+  done
+  pass="$(android_key_pass)" || exit 1
+  tmp="$(umask 077; mktemp -d "${XDG_RUNTIME_DIR:-${TMPDIR:-/tmp}}/wf-desktop-sig.XXXXXX")" || die "Failed to create a temporary directory"
+  # shellcheck disable=SC2064  # the path is known now
+  trap "rm -rf '$tmp'" EXIT
+  for f in "$dir"/Workflowice*; do
+    name="$(basename "$f")"
+    kv="$(desktop_kind "$name")" || continue
+    [[ "${kv#* }" == "$v" ]] || die "$name is not version $v — leave only the packages of one release in $dir"
+    desktop_sign "$f" "$tmp" "$v" "$pass"
+    rows+=("${kv% *}" "$name" "$(tr -d '[:space:]' < "$tmp/$name.sig")")
+  done
+  python3 - "$dir" "$v" "$apk" "${rows[@]}" <<'PY' || die "Could not write the release descriptions"
+import hashlib, json, os, sys
+out, v, apk, rows = sys.argv[1], sys.argv[2], sys.argv[3], sys.argv[4:]
+base = f"https://github.com/tequrity/Workflowice/releases/download/v{v}/"
+platforms = {k: {"url": base + n, "signature": s} for k, n, s in zip(rows[0::3], rows[1::3], rows[2::3])}
+a, b, c = map(int, v.split("."))
+def write(name, data):
+    with open(os.path.join(out, name), "w", encoding="utf-8") as f:
+        json.dump(data, f, indent=2); f.write("\n")
+write("latest.json", {"version": v, "platforms": platforms})
+write("latest-android.json", {"version": v, "code": a * 1000000 + b * 1000 + c, "size": os.path.getsize(apk),
+                              "sha256": hashlib.sha256(open(apk, "rb").read()).hexdigest()})
+PY
+  (cd "$dir" && sha256sum Workflowice* > SHA256SUMS.txt) || die "Could not write SHA256SUMS.txt"
+  rm -rf "$tmp"; trap - EXIT
+  ok "Release files for v$v are ready in $dir. Upload the packages, latest.json, latest-android.json and SHA256SUMS.txt"
+}
+
 cmd_desktop() {
   local c="${1:-help}"; shift || true
   case "$c" in
     key) cmd_desktop_key "$@";;
     publish) cmd_desktop_publish "$@";;
+    github-release) cmd_desktop_github_release "$@";;
     *) cat <<EOF
 Desktop app updates — ./Workflowice.sh desktop <command>
   key                 create the desktop update key in secrets/desktop/ (once; same password as the Android
@@ -139,6 +180,8 @@ Desktop app updates — ./Workflowice.sh desktop <command>
   publish [ssh-host]  sign the current version's packages from builds/ (AppImage, .deb, .rpm, .msi) and put them on the
                       sync server — desktops will offer to update (server on another machine — over ssh, e.g.
                       user@server; same host as remembered by android publish)
+  github-release <dir>  sign the release packages in <dir> and write latest.json, latest-android.json and SHA256SUMS.txt
+                      next to them, for the app's updates from GitHub (nothing is uploaded)
 EOF
        [[ "$c" == help ]] || die "Unknown command: $c";;
   esac

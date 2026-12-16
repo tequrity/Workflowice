@@ -484,18 +484,21 @@ describe("window-level paste into an agent terminal", () => {
 
 describe("saved channel terminals", () => {
   const head = (full: boolean, epoch: number, end: number, rest: number[]) => {
-    const b = new Uint8Array(17 + rest.length);
+    const b = new Uint8Array(21 + rest.length);
     const v = new DataView(b.buffer);
     b[0] = full ? 0 : 1;
     v.setBigUint64(1, BigInt(epoch), true);
     v.setBigUint64(9, BigInt(end), true);
-    b.set(rest, 17);
+    v.setUint16(17, 120, true);
+    v.setUint16(19, 32, true);
+    b.set(rest, 21);
     return b;
   };
 
   it("first message header: full screen or only new output, timestamp and remaining bytes", () => {
     const a = parseAttach(head(true, 7, 1234, [104, 105]));
     expect([a.full, a.mark, [...a.rest]]).toEqual([true, { epoch: 7, end: 1234 }, [104, 105]]);
+    expect([a.cols, a.rows]).toEqual([120, 32]);
     const b = parseAttach(head(false, 7, 1300, []));
     expect([b.full, b.mark.end, b.rest.length]).toEqual([false, 1300, 0]);
   });
@@ -503,7 +506,7 @@ describe("saved channel terminals", () => {
   it("the header is read even from a message inside a larger buffer", () => {
     const big = new Uint8Array(40);
     big.set(head(false, 3, 99, [1]), 5);
-    const p = parseAttach(big.subarray(5, 23));
+    const p = parseAttach(big.subarray(5, 27));
     expect([p.full, p.mark, [...p.rest]]).toEqual([false, { epoch: 3, end: 99 }, [1]]);
   });
 

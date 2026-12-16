@@ -329,22 +329,46 @@ impl Tmux {
 
     /// Split screen: next to the agent, the user's shell in the channel folder (`npm run dev`, etc.). Its exit just
     /// closes the pane and doesn't count as the agent exiting. Returns the new pane's id.
-    pub fn split(&self, name: &str, dir: &Path, vertical: bool) -> Option<String> {
+    /// `shell`: the program and its arguments; empty means the user's own shell.
+    pub fn split(
+        &self,
+        name: &str,
+        dir: &Path,
+        vertical: bool,
+        shell: &[String],
+    ) -> Option<String> {
         let d = dir.to_string_lossy();
-        let pane = self.run(&[
+        let target = agent_pane(name);
+        let mut args = vec![
             "split-window",
             if vertical { "-v" } else { "-h" },
             "-t",
-            &agent_pane(name),
+            &target,
             "-c",
             &d,
             "-P",
             "-F",
             "#{pane_id}",
-        ])?;
+        ];
+        args.extend(shell.iter().map(String::as_str));
+        let pane = self.run(&args)?;
         let pane = pane.trim().to_string();
         self.run(&["set-option", "-p", "-t", &pane, "remain-on-exit", "off"])?;
         Some(pane)
+    }
+
+    /// The size the session is drawn at now. Attaching at another size makes every program in it redraw, which leaves
+    /// broken lines in the history.
+    pub fn size(&self, name: &str) -> Option<(u16, u16)> {
+        let s = self.run(&[
+            "display-message",
+            "-p",
+            "-t",
+            &agent_pane(name),
+            "#{window_width} #{window_height}",
+        ])?;
+        let (w, h) = s.trim().split_once(' ')?;
+        Some((w.parse().ok()?, h.parse().ok()?))
     }
 
     /// The command the agent was started with in the session (`#{pane_start_command}`): shows which theme it runs with.
@@ -1033,13 +1057,18 @@ mod tests {
             &tm.wrap(&sh("echo агент; sleep 60", d.path()), name, (80, 24)),
         );
         std::thread::sleep(Duration::from_millis(800));
-        let pane = tm.split(name, d.path(), false).expect("pane");
+        let pane = tm.split(name, d.path(), false, &[]).expect("pane");
         assert_eq!(
             tm.run(&["list-panes", "-t", &format!("={name}:0"), "-F", "x"])
                 .unwrap()
                 .lines()
                 .count(),
             2
+        );
+        assert_eq!(
+            tm.size(name),
+            Some((80, 24)),
+            "the whole window, not one pane"
         );
         // The user closed the shell in the adjacent pane.
         tm.run(&["kill-pane", "-t", &pane]).unwrap();

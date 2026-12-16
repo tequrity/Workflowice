@@ -240,6 +240,13 @@ fn skip_permissions(conn: &rusqlite::Connection) -> AppResult<bool> {
     Ok(v.and_then(|v| v.as_bool()).unwrap_or(false))
 }
 
+/// The shell for plain terminals chosen in Settings; empty or missing means the system default.
+fn chosen_shell(conn: &rusqlite::Connection) -> AppResult<Option<String>> {
+    let v = settings::get(conn, crate::flow::shells::SETTING)?;
+    Ok(v.and_then(|v| v.as_str().map(str::to_string))
+        .filter(|s| !s.is_empty()))
+}
+
 /// Start a channel. `resume`: continue the last conversation; if the agent exits with an error right away when
 /// resuming, the channel is started again without it (the CLI's behavior without saved conversations is undocumented).
 fn launch(
@@ -249,12 +256,20 @@ fn launch(
     size: (u16, u16),
     resume: bool,
 ) -> AppResult<()> {
-    let (ch, key, root, ui_dark, skip_permissions) = state.with(|s| {
+    let (ch, key, root, ui_dark, skip_permissions, shell) = state.with(|s| {
         let ch = channels::get(&s.conn, id)?;
         let key = agent_keys::get(&s.conn, &ch.agent)?;
         let ui_dark = settings::get(&s.conn, UI_DARK)?.and_then(|v| v.as_bool());
         let skip = skip_permissions(&s.conn)?;
-        Ok((ch, key, crate::flow_claude::root(&s.conn)?, ui_dark, skip))
+        let shell = chosen_shell(&s.conn)?;
+        Ok((
+            ch,
+            key,
+            crate::flow_claude::root(&s.conn)?,
+            ui_dark,
+            skip,
+            shell,
+        ))
     })?;
     if ch.agent == "claude" {
         crate::flow_claude::before_launch(&agents::shell_env(), root, Path::new(&ch.dir))?;
@@ -267,6 +282,10 @@ fn launch(
         agents::Launch {
             resume,
             skip_permissions,
+            shell: Some(crate::flow::shells::interactive(
+                shell.as_deref(),
+                &agents::shell_env(),
+            )),
         },
     )?;
     let user_theme = (ch.agent == "claude")
@@ -648,7 +667,13 @@ fn reattach(app: &AppHandle, state: &AppState, list: &[channels::Channel]) -> Ve
         let has_client = st.iter().any(|s| s.id == ch.id && s.running);
         if !has_client
             && live.contains(&name)
-            && let Err(e) = launch(app, state, ch.id, (120, 32), false)
+            && let Err(e) = launch(
+                app,
+                state,
+                ch.id,
+                tm.size(&name).unwrap_or((120, 32)),
+                false,
+            )
         {
             log::warn!(
                 "Flow: attaching to channel {} session: {}",
@@ -666,12 +691,18 @@ fn reattach(app: &AppHandle, state: &AppState, list: &[channels::Channel]) -> Ve
 /// Split the channel screen: a shell in the channel folder next to the agent. Only for channels in tmux.
 #[tauri::command]
 pub async fn flow_split(state: S<'_>, id: i64, vertical: bool) -> AppResult<()> {
-    let dir = state.with(|s| channels::get(&s.conn, id))?.dir;
+    let (dir, shell) =
+        state.with(|s| Ok((channels::get(&s.conn, id)?.dir, chosen_shell(&s.conn)?)))?;
     let (tm, name) = tmux_for(&state, id).ok_or_else(|| AppError::Invalid(tr!(SplitNeedsTmux)))?;
     if !tm.alive(&name) {
         return Err(AppError::Invalid(tr!(ChannelNotInTmux)));
     }
-    tm.split(&name, Path::new(&dir), vertical)
+    // Without a choice tmux opens the user's own shell itself.
+    let shell = shell
+        .map(|s| crate::flow::shells::interactive(Some(&s), &agents::shell_env()))
+        .map(|(program, args)| [vec![program], args].concat())
+        .unwrap_or_default();
+    tm.split(&name, Path::new(&dir), vertical, &shell)
         .map(|_| ())
         .ok_or_else(|| AppError::Other(tr!(TmuxSplitFailed)))
 }
@@ -683,6 +714,12 @@ pub async fn flow_text(state: S<'_>, id: i64) -> AppResult<Option<String>> {
     Ok(tmux_for(&state, id)
         .filter(|(tm, name)| tm.alive(name))
         .and_then(|(tm, name)| tm.text(&name)))
+}
+
+/// Shells installed on this computer, for the choice in Settings.
+#[tauri::command]
+pub async fn flow_shells() -> Vec<crate::flow::shells::Shell> {
+    crate::flow::shells::installed(&agents::shell_env())
 }
 
 #[tauri::command]

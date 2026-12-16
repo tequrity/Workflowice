@@ -141,6 +141,20 @@ assert j['version'] == '$v' and j['file'] == '$n' and j['size'] == os.path.getsi
 assert j['sha256'] == hashlib.sha256(open(f, 'rb').read()).hexdigest()
 assert base64.b64decode(j['signature']).decode() == 'sig $n $v', j['signature']"
 }
+gr="$(mktemp -d)"; for f in "Workflowice_${v}_amd64.AppImage" "Workflowice_${v}_amd64.deb" "Workflowice-${v}-1.x86_64.rpm" "Workflowice_${v}_x64_en-US.msi"; do head -c 500 /dev/urandom > "$gr/$f"; done
+check "desktop github-release without the APK — refusal, nothing written" bash -c "$(declare -f dk); fc='$fc' fs='$fs' e='$e'; ! dk '$d' desktop github-release '$gr' >'$fs/out' 2>&1 && grep -q 'arm64.apk is missing' '$fs/out' && [[ ! -e '$gr/latest.json' ]]"
+head -c 700 /dev/urandom > "$gr/Workflowice_${v}_arm64.apk"
+check "desktop github-release describes every package with its signature and checksum" bash -c "$(declare -f dk); fc='$fc' fs='$fs' e='$e'; dk '$d' desktop github-release '$gr' >'$fs/out' 2>&1 \
+  && (cd '$gr' && sha256sum --quiet -c SHA256SUMS.txt) && [[ -z \$(ls -A '$fs/run') ]] && python3 -c \"
+import json, base64, hashlib
+m = json.load(open('$gr/latest.json')); a = json.load(open('$gr/latest-android.json'))
+assert m['version'] == a['version'] == '$v'
+assert sorted(m['platforms']) == ['linux-x86_64-appimage', 'linux-x86_64-deb', 'linux-x86_64-rpm', 'windows-x86_64-msi']
+for p in m['platforms'].values():
+    n = p['url'].rsplit('/', 1)[1]
+    assert p['url'].endswith('/releases/download/v$v/' + n) and base64.b64decode(p['signature']).decode() == 'sig ' + n + ' $v'
+assert a['size'] == 700 and a['sha256'] == hashlib.sha256(open('$gr/Workflowice_${v}_arm64.apk', 'rb').read()).hexdigest()
+\""
 check "desktop publish without a local server or host — hint about server deploy" bash -c "$(declare -f dk); fc='$fc' fs='$fs' e='$e'; WORKFLOWICE_SYNC_DIR='$fs/nosync' dk '$d' desktop publish 2>&1 | grep -q 'server deploy'"
 check "desktop publish puts signed .deb and .msi on this machine's server, no zip and no .sig in builds/" bash -c "$(declare -f dk json_ok); fc='$fc' fs='$fs' e='$e' v='$v'; WORKFLOWICE_SYNC_DIR='$rt' dk '$d' desktop publish >'$fs/out' 2>&1 \
   && json_ok '$rt/data/app' linux-x86_64-deb '$d/builds/linux-x86_64/Workflowice_${v}_amd64.deb' \

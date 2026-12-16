@@ -42,14 +42,17 @@ pub struct Mark {
 }
 
 /// Header of the first message after attaching: 1 byte (0: full screen, clear the terminal;
-/// 1: only new output after the mark) + run and end of output (8 bytes each, little-endian).
-pub const HEADER_BYTES: usize = 17;
+/// 1: only new output after the mark) + run and end of output (8 bytes each, little-endian) + the size the output was
+/// drawn for (columns and rows, 2 bytes each): the UI draws it at that size first and only then fits its own.
+pub const HEADER_BYTES: usize = 21;
 
-fn header(full: bool, m: Mark) -> [u8; HEADER_BYTES] {
+fn header(full: bool, m: Mark, (cols, rows): (u16, u16)) -> [u8; HEADER_BYTES] {
     let mut h = [0u8; HEADER_BYTES];
     h[0] = u8::from(!full);
     h[1..9].copy_from_slice(&m.epoch.to_le_bytes());
-    h[9..].copy_from_slice(&m.end.to_le_bytes());
+    h[9..17].copy_from_slice(&m.end.to_le_bytes());
+    h[17..19].copy_from_slice(&cols.to_le_bytes());
+    h[19..].copy_from_slice(&rows.to_le_bytes());
     h
 }
 
@@ -58,6 +61,8 @@ struct Shared {
     /// The run and how many bytes it has output in total (`buf` holds only the tail).
     epoch: u64,
     total: u64,
+    /// Current terminal size: columns and rows.
+    size: (u16, u16),
     /// Terminal modes from the whole output; `buf` holds only the tail.
     modes: modes::Modes,
     sink: Option<Sink>,
@@ -154,7 +159,8 @@ impl Terminals {
         {
             return Err(AppError::Conflict(tr!(ChannelAlreadyRunning)));
         }
-        let pair = native_pty_system().openpty(size(cols, rows)).map_err(err)?;
+        let initial = size(cols, rows);
+        let pair = native_pty_system().openpty(initial).map_err(err)?;
         let mut cmd = CommandBuilder::new(&spec.program);
         cmd.args(&spec.args);
         cmd.cwd(&spec.cwd);
@@ -172,11 +178,12 @@ impl Terminals {
         let tree = super::tree::Tree::of(&*child);
         let run = self.runs.fetch_add(1, Ordering::Relaxed) + 1;
         let mut reader = pair.master.try_clone_reader().map_err(err)?;
-        let writer = pair.master.take_writer().map_err(err)?;
+        let writer = Arc::new(Mutex::new(pair.master.take_writer().map_err(err)?));
         let shared = Arc::new(Mutex::new(Shared {
             buf: VecDeque::new(),
             epoch: EPOCH.fetch_add(1, std::sync::atomic::Ordering::Relaxed),
             total: 0,
+            size: (initial.cols, initial.rows),
             modes: Default::default(),
             sink: None,
             sink_id: 0,
@@ -210,26 +217,42 @@ impl Terminals {
             }
         });
         let (sh, on_unread) = (shared.clone(), on_event.clone());
+        let mut console =
+            cfg!(windows).then(|| (super::conpty::Handshake::default(), writer.clone()));
         std::thread::spawn(move || {
-            let mut chunk = [0u8; 16 * 1024];
-            while let Ok(n) = reader.read(&mut chunk) {
+            let mut raw = [0u8; 16 * 1024];
+            while let Ok(n) = reader.read(&mut raw) {
                 if n == 0 {
                     break;
                 }
+                let mut chunk = std::borrow::Cow::Borrowed(&raw[..n]);
+                if let Some((handshake, writer)) = &mut console {
+                    let (out, reply) = handshake.feed(&chunk);
+                    if !reply.is_empty()
+                        && let Ok(mut w) = writer.lock()
+                        && let Err(e) = w.write_all(&reply).and_then(|_| w.flush())
+                    {
+                        log::warn!("Flow: console handshake not answered: {e}");
+                    }
+                    if out.is_empty() {
+                        continue;
+                    }
+                    chunk = out.into();
+                }
                 let Ok(mut s) = sh.lock() else { break };
                 let signal = if s.watch {
-                    s.att.output(&chunk[..n], std::time::Instant::now())
+                    s.att.output(&chunk, std::time::Instant::now())
                 } else {
                     None
                 };
                 s.act.output(crate::store::now_ms());
-                s.modes.feed(&chunk[..n]);
-                s.buf.extend(&chunk[..n]);
-                s.total += n as u64;
+                s.modes.feed(&chunk);
+                s.buf.extend(chunk.iter());
+                s.total += chunk.len() as u64;
                 let extra = s.buf.len().saturating_sub(BUFFER_BYTES);
                 s.buf.drain(..extra);
                 match &s.sink {
-                    Some(f) => f(&chunk[..n]),
+                    Some(f) => f(&chunk),
                     None if !s.unread => {
                         s.unread = true;
                         on_unread(Event::Unread);
@@ -260,7 +283,7 @@ impl Terminals {
                 run,
                 started: std::time::SystemTime::now(),
                 master: pair.master,
-                writer: Arc::new(Mutex::new(writer)),
+                writer,
                 tree,
                 killer,
                 shared,
@@ -341,11 +364,11 @@ impl Terminals {
         let msg = match from {
             Some(skip) => {
                 let tail: Vec<u8> = s.buf.range(skip..).copied().collect();
-                [&header(false, mark)[..], &tail].concat()
+                [&header(false, mark, s.size)[..], &tail].concat()
             }
             None => {
                 let (a, b) = s.buf.as_slices();
-                [&header(true, mark)[..], a, b, &s.modes.restore()].concat()
+                [&header(true, mark, s.size)[..], a, b, &s.modes.restore()].concat()
             }
         };
         sink(&msg);
@@ -407,10 +430,15 @@ impl Terminals {
         let t = map
             .get(&id)
             .ok_or_else(|| AppError::NotFound(tr!(WhatRunningChannel)))?;
+        let new = size(cols, rows);
         if let Ok(mut s) = t.shared.lock() {
+            if s.size == (new.cols, new.rows) {
+                return Ok(());
+            }
             s.act.quiet(crate::store::now_ms()); // a redraw for the new size isn't work
+            s.size = (new.cols, new.rows);
         }
-        t.master.resize(size(cols, rows)).map_err(err)
+        t.master.resize(new).map_err(err)
     }
 
     /// Stop: the process gets a termination signal, and the closed terminal is a "hangup" for everything it started.
@@ -816,6 +844,29 @@ mod tests {
             (HEADER_BYTES, 0),
             "only the \"full screen\" header"
         );
+        t.close_all();
+    }
+
+    /// The UI draws the saved screen at the size it was printed for; otherwise its lines land in the wrong places.
+    #[test]
+    fn the_header_carries_the_size_the_output_was_drawn_for() {
+        let t = Terminals::default();
+        t.start(21, &sh("sleep 30"), (120, 32), |_| {}, |_| {})
+            .unwrap();
+        let size = || {
+            let (tx, rx) = mpsc::channel::<Vec<u8>>();
+            t.attach(21, None, move |b| {
+                let _ = tx.send(b.to_vec());
+            })
+            .unwrap();
+            let m = rx.recv_timeout(Duration::from_secs(1)).unwrap();
+            t.detach(21, None);
+            let n = |at: usize| u16::from_le_bytes([m[at], m[at + 1]]);
+            (n(17), n(19))
+        };
+        assert_eq!(size(), (120, 32));
+        t.resize(21, 150, 45).unwrap();
+        assert_eq!(size(), (150, 45));
         t.close_all();
     }
 

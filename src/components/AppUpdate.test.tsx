@@ -1,7 +1,14 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-const app = { toast: vi.fn(), fail: vi.fn() };
+const app = {
+  toast: vi.fn(),
+  fail: vi.fn(),
+  settings: {} as Record<string, unknown>,
+  setSetting: vi.fn(async (k: string, v: unknown) => {
+    app.settings = { ...app.settings, [k]: v };
+  }),
+};
 vi.mock("../state/app", () => ({ useApp: () => app }));
 const api = {
   appUpdateCheck: vi.fn(),
@@ -21,6 +28,7 @@ const { remember, restore, SNAPSHOT_KEY } = await import("../lib/snapshot");
 beforeEach(() => {
   vi.clearAllMocks();
   localStorage.clear();
+  app.settings = {};
   platform.android = true;
   api.syncStatus.mockResolvedValue({ connected: true, source: null });
 });
@@ -120,9 +128,32 @@ describe("what About shows when there is no update source", () => {
     platform.android = false;
     api.syncStatus.mockResolvedValue({ connected: false, source: null });
     render(<AppUpdate current="0.47.0" />);
-    expect(await screen.findByText(/Оновлення приходять через синхронізацію/)).toBeTruthy();
+    expect(await screen.findByText(/Перевіряти оновлення ніде/)).toBeTruthy();
     expect(screen.queryByText(/найновішу/)).toBeNull();
     expect(api.desktopUpdateCheck).not.toHaveBeenCalled();
+  });
+  it("sync not connected, but GitHub is allowed: checks there", async () => {
+    platform.android = false;
+    api.syncStatus.mockResolvedValue({ connected: false, source: null });
+    app.settings = { updateGithub: true };
+    api.desktopUpdateCheck.mockResolvedValue({ version: "0.60.0", installable: true });
+    render(<AppUpdate current="0.59.0" />);
+    expect(await screen.findByText(/Є нова версія 0.60.0/)).toBeTruthy();
+  });
+  it("GitHub is off until the user turns it on, and the proxy field appears only then", async () => {
+    platform.android = false;
+    api.desktopUpdateCheck.mockResolvedValue(null);
+    const { rerender } = render(<AppUpdate current="0.59.0" />);
+    const toggle = await screen.findByRole("checkbox", { name: /GitHub/ });
+    expect((toggle as HTMLInputElement).checked).toBe(false);
+    expect(screen.queryByPlaceholderText(/socks5/)).toBeNull();
+    fireEvent.click(toggle);
+    expect(app.setSetting).toHaveBeenCalledWith("updateGithub", true);
+    rerender(<AppUpdate current="0.59.0" />);
+    const proxy = screen.getByPlaceholderText(/socks5/);
+    fireEvent.change(proxy, { target: { value: " socks5://127.0.0.1:9050 " } });
+    fireEvent.blur(proxy);
+    expect(app.setSetting).toHaveBeenCalledWith("updateProxy", "socks5://127.0.0.1:9050");
   });
   it('check failed: explanation and "Check again"', async () => {
     platform.android = false;

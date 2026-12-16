@@ -141,7 +141,8 @@ pub fn new_md(root: &Path, parent: &Path, name: &str) -> AppResult<Entry> {
 
 pub fn rename(root: &Path, path: &Path, name: &str) -> AppResult<Entry> {
     let from = inside(root, path)?;
-    if from == root.canonicalize()? {
+    // Both sides canonical: on Windows the canonical form has a `\\?\` prefix and never equals the path as given.
+    if from.canonicalize()? == root.canonicalize()? {
         return Err(AppError::Invalid(tr!(ProjectsRootRename)));
     }
     let n = check_name(name)?;

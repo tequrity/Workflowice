@@ -4,6 +4,19 @@ All notable changes to Workflowice are documented in this file. The format is ba
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project follows
 [Semantic Versioning](https://semver.org/).
 
+## [0.59.0] — 2026-12-16
+
+### Added
+
+- **Updates from GitHub** — the app can update itself from the project's releases when your sync server is not connected, does not respond or has nothing newer. Turn it on in **Settings → About**. It is off by default, because GitHub sees your IP address; an optional proxy, for example Tor, hides it.
+- **Shell for terminals** — choose which shell plain Flow terminals open in **Settings → Flow**: PowerShell, Command Prompt or Git Bash on Windows, any installed shell on Linux. Without a choice, Windows now opens PowerShell instead of Command Prompt.
+
+### Fixed
+
+- **Black terminal on Windows** — terminals and agents in Flow no longer stay black and unresponsive on Windows.
+- **Projects folder on Windows** — Flow no longer lets you rename the projects folder itself.
+- **Garbled terminal** — a Flow terminal that is opened after a restart, or after the window size changed, no longer shows shifted and broken lines.
+
 ## [0.58.1] — 2026-12-16
 
 First public release.

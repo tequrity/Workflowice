@@ -15,6 +15,7 @@ pub mod flow_commands;
 pub mod flow_logs;
 pub mod flow_worklog;
 pub mod fsutil;
+pub mod github_update;
 #[cfg(desktop)]
 pub mod hub;
 #[cfg(desktop)]
@@ -562,6 +563,7 @@ pub fn run() {
             flow_commands::flow_logs_open,
             flow_commands::flow_git,
             flow_commands::flow_tmux_available,
+            flow_commands::flow_shells,
             flow_commands::flow_text,
             flow_commands::flow_split,
             flow_commands::flow_diff,

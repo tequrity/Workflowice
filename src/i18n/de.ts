@@ -709,12 +709,18 @@ export const de: Record<Key, string> = {
   "fp.turnOn": "Entsperren per Fingerabdruck einschalten",
   "fp.turnOff": "Entsperren per Fingerabdruck ausschalten",
   "fp.on": "Entsperren per Fingerabdruck ist eingeschaltet",
+  "upd.github": "Updates auch von GitHub beziehen",
+  "upd.githubHint":
+    "Wird genutzt, wenn Ihr Sync-Server nicht verbunden ist, nicht antwortet oder nichts Neueres hat. GitHub sieht Ihre IP-Adresse wie jede Website, aber nichts über Sie oder Ihre Einträge wird gesendet.",
+  "upd.proxy": "Proxy (optional)",
+  "upd.proxyHint":
+    "Verbirgt Ihre IP-Adresse vor GitHub, zum Beispiel mit Tor: socks5://127.0.0.1:9050. Läuft der Proxy nicht, verbindet sich die App nicht direkt.",
   "upd.title": "Updates",
   "upd.checking": "Suche nach Updates…",
-  "upd.none": "Sie haben die neueste Version {v}, die Ihr Synchronisierungsserver oder PC anbietet.",
+  "upd.none": "Sie haben die neueste Version {v}.",
   "upd.noSync":
-    "Version {v}. Updates kommen über die Synchronisierung: Verbinden Sie dieses Gerät mit Ihrem Server oder einem PC, der die Synchronisierung freigibt (Einstellungen → Synchronisierung), oder installieren Sie ein neues Paket von Hand.",
-  "upd.failed": "Updates konnten nicht geprüft werden — der Synchronisierungsserver ist nicht erreichbar.",
+    "Version {v}. Es gibt keine Quelle für Updates: Verbinden Sie die Synchronisierung (Einstellungen → Synchronisierung) oder schalten Sie unten Updates von GitHub ein.",
+  "upd.failed": "Updates konnten nicht geprüft werden — keine Verbindung zum Sync-Server, zu GitHub oder zum Proxy.",
   "upd.retry": "Erneut prüfen",
   "upd.available": "Version {v} ist verfügbar ({mb} MB).",
   "upd.hint":
@@ -1099,6 +1105,9 @@ export const de: Record<Key, string> = {
   "set.agentSound": "Agent wartet auf Sie",
   "flow.badgeWaiting": "Agenten warten auf Sie: {n}",
   "flow.badgeFailed": "Ein Agent wurde mit Fehler beendet",
+  "set.flowShell": "Shell für Terminals",
+  "set.flowShellHint": "Öffnet sich in Kanälen ohne Agent. Gilt für neu gestartete Terminals.",
+  "set.flowShellDefault": "Systemstandard",
   "set.flowTmux": "Agenten in tmux ausführen",
   "set.flowTmuxHint":
     "Der Agent arbeitet weiter, wenn das Fenster geschlossen oder das Profil gesperrt ist; beim Öffnen der App verbindet sich der Kanal mit derselben Sitzung. Gilt für neue Starts.",

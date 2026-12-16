@@ -1,5 +1,5 @@
-// App updates via your sync server or a desktop that serves sync: an APK on the phone, a signed package of the matching
-// kind on desktop.
+// App updates via your sync server, a desktop that serves sync or, if allowed, GitHub: an APK on the phone, a signed
+// package of the matching kind on desktop.
 import { listen } from "@tauri-apps/api/event";
 import { SNAPSHOT_KEY, snapshot } from "../lib/snapshot";
 import { useCallback, useEffect, useState } from "react";
@@ -8,6 +8,7 @@ import { useT } from "../i18n";
 import { isAndroid } from "../lib/platform";
 import { useApp } from "../state/app";
 import { Icon } from "./Icon";
+import { Field, Toggle } from "./ui";
 
 const EVERY = 6 * 3600_000;
 const TOLD = "wf.update.told";
@@ -56,7 +57,9 @@ export function UpdateWatcher() {
 /** Settings → About. */
 export function AppUpdate({ current }: { current: string | undefined }) {
   const t = useT();
-  const { fail } = useApp();
+  const { fail, settings, setSetting } = useApp();
+  const github = settings.updateGithub === true;
+  const proxy = typeof settings.updateProxy === "string" ? settings.updateProxy : "";
   // null: nothing newer; "nosync": nowhere to get updates from; "error": the check failed.
   const [rel, setRel] = useState<Found | null | "nosync" | "error" | undefined>(undefined);
   const [busy, setBusy] = useState(false);
@@ -65,15 +68,18 @@ export function AppUpdate({ current }: { current: string | undefined }) {
     api
       .syncStatus()
       .then((s): Promise<Found | null | "nosync"> =>
-        !s.connected || s.source === "hub" ? Promise.resolve("nosync") : check(),
+        !github && (!s.connected || s.source === "hub") ? Promise.resolve("nosync") : check(),
       )
       .then(setRel)
       .catch(() => setRel("error"));
-  }, []);
+  }, [github]);
   useEffect(load, [load]);
   const recheck = () => {
     setRel(undefined);
     load();
+  };
+  const save = (key: string, value: unknown) => {
+    setSetting(key, value).then(recheck).catch(fail);
   };
   useEffect(() => {
     if (isAndroid()) return;
@@ -135,6 +141,27 @@ export function AppUpdate({ current }: { current: string | undefined }) {
             </span>
           )}
         </>
+      )}
+      <Toggle
+        checked={github}
+        label={t("upd.github")}
+        hint={t("upd.githubHint")}
+        onChange={(v) => save("updateGithub", v)}
+      />
+      {github && (
+        <Field label={t("upd.proxy")} hint={t("upd.proxyHint")}>
+          <input
+            className="input mono"
+            style={{ maxWidth: 320 }}
+            dir="ltr"
+            spellCheck={false}
+            autoCapitalize="off"
+            placeholder="socks5://127.0.0.1:9050"
+            defaultValue={proxy}
+            onBlur={(e) => e.target.value.trim() !== proxy && save("updateProxy", e.target.value.trim())}
+            onKeyDown={(e) => e.key === "Enter" && e.currentTarget.blur()}
+          />
+        </Field>
       )}
     </div>
   );

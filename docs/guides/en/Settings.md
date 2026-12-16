@@ -20,6 +20,7 @@ On a phone the list of sections comes first; the chosen one opens in its place, 
 - choose where notes are kept: encrypted in the profile or in a regular folder of `.md` files (for Obsidian);
 - choose the projects folder and the agent for new Flow channels, turn on conversation logs;
 - turn tracking agents' working time and running agents in tmux on or off, change quick commands and model prices for costs;
+- choose the shell for plain Flow terminals (**Shell for terminals**): on Windows it is PowerShell by default;
 - see which AI agents are installed and signed in, install an agent, add an API key;
 - choose notification and reminder sounds (“Theme sound” matches the chosen style);
 - start with the system and minimise to the tray;
@@ -180,7 +181,7 @@ If the PC is connected to a sync server (or to a PC that shares sync), new versi
 4. For .deb and .rpm the system asks for the administrator password, on Windows — permission to make changes. AppImage updates without a password.
 5. The app restarts with the new version — in the same profile without a password, on the same page and with the same chat draft. Data and settings stay. (On Windows the installer closes the app itself, so there you enter the password after the update.)
 
-If sync is not connected, the **Updates** block says so: updates come through your server or a PC that shares sync. If the check failed, press <kbd>Check again</kbd>.
+Sync is not connected, or the server is not always available? Turn on **Also get updates from GitHub** in the same place: the app asks GitHub only when your server does not respond or has nothing newer. The package signature is checked the same way. GitHub sees your IP address, as any website does; to hide it, fill in **Proxy (optional)**, for example Tor running on your computer: `socks5://127.0.0.1:9050`. If the check failed, press <kbd>Check again</kbd>.
 
 The portable Windows version (zip) does not update itself: it only shows that a new version is out — unpack the new archive over the old folder.
 

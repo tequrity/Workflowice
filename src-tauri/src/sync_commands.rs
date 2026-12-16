@@ -6,10 +6,11 @@ use serde::Serialize;
 use tauri::{AppHandle, State};
 
 use crate::error::{AppError, AppResult};
+use crate::github_update::{self, Github};
 use crate::phone_open::PhoneOpen;
 use crate::state::AppState;
 use crate::sync::engine::{self, Db, PairView};
-use crate::sync::net::Device;
+use crate::sync::net::{AppRelease, Device};
 use crate::sync::outbox;
 use crate::sync_runtime::{AppDb, Status, runtime};
 use crate::tr;
@@ -183,13 +184,25 @@ pub async fn sync_now(app: AppHandle) -> AppResult<()> {
     Ok(())
 }
 
-/// Phone: whether the sync server has a newer app. `None` without sync.
+/// Phone: a newer app and where it is: on the sync server, or on GitHub if the server has nothing newer or doesn't
+/// answer and the user allowed GitHub.
+async fn find_apk(app: &AppHandle) -> AppResult<Option<(AppRelease, Option<Github>)>> {
+    let current = app.package_info().version.to_string();
+    let db = AppDb(app.clone());
+    let own = engine::android_update(&db, &current).await;
+    if let Ok(Some(rel)) = own {
+        return Ok(Some((rel, None)));
+    }
+    let Some(g) = db.with(|c, _, _| github_update::source(c))? else {
+        return own.map(|_| None);
+    };
+    let rel = g.android(&current).await?;
+    Ok(rel.map(|r| (r, Some(g))))
+}
+
 #[tauri::command]
 pub async fn app_update_check(app: AppHandle) -> AppResult<Option<engine::AppReleaseView>> {
-    let current = app.package_info().version.to_string();
-    Ok(engine::android_update(&AppDb(app.clone()), &current)
-        .await?
-        .map(Into::into))
+    Ok(find_apk(&app).await?.map(|(rel, _)| rel.into()))
 }
 
 /// Downloads the newer app (verified by SHA-256) and hands it to the Android installer. The descriptor is re-read right
@@ -199,11 +212,14 @@ pub async fn app_update_download(
     app: AppHandle,
     state: State<'_, AppState>,
 ) -> AppResult<PhoneOpen> {
-    let db = AppDb(app.clone());
-    let rel = engine::android_update(&db, &app.package_info().version.to_string())
+    let (rel, github) = find_apk(&app)
         .await?
         .ok_or_else(|| AppError::NotFound(tr!(WhatNewerVersion)))?;
-    let path = engine::download_android(&db, &rel, &state.temp_dir.join("update")).await?;
+    let dir = state.temp_dir.join("update");
+    let path = match github {
+        Some(g) => g.download_android(&rel, &dir).await?,
+        None => engine::download_android(&AppDb(app.clone()), &rel, &dir).await?,
+    };
     Ok(PhoneOpen::new(
         &path,
         "application/vnd.android.package-archive",

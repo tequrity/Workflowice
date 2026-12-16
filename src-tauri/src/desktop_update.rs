@@ -1,4 +1,4 @@
-//! Desktop app updates via the sync server: like the APK for the phone, but with a package for each installation type
+//! Desktop app updates via the sync server, or from GitHub if the user allowed it (`github_update.rs`): like the APK for the phone, but with a package for each installation type
 //! (AppImage, .deb, .rpm, .msi). The official Tauri updater verifies the signature against the public key built into
 //! the app (`plugins.updater.pubkey` in tauri.conf.json) and installs the package. Requests go the same way sync does:
 //! only the pinned root, the addresses from the connection string and the device token.
@@ -11,7 +11,8 @@ use tauri::{AppHandle, Emitter};
 use tauri_plugin_updater::UpdaterExt;
 
 use crate::error::{AppError, AppResult};
-use crate::sync::engine;
+use crate::github_update::{self, Github};
+use crate::sync::engine::{self, Db};
 use crate::sync::net::tls_config;
 use crate::sync_runtime::AppDb;
 
@@ -56,18 +57,33 @@ pub struct DesktopUpdateView {
     pub installable: bool,
 }
 
+/// Where a newer version was found.
+enum Source {
+    Sync(Box<engine::Conf>),
+    Github(Github),
+}
+
+/// The sync server first; GitHub only if the server has nothing newer or doesn't answer.
+async fn find(app: &AppHandle, kind: &str) -> AppResult<Option<(String, Source)>> {
+    let current = app.package_info().version.to_string();
+    let db = AppDb(app.clone());
+    let own = engine::desktop_update(&db, kind, &current).await;
+    if let Ok(Some((rel, conf))) = own {
+        return Ok(Some((rel.version, Source::Sync(Box::new(conf)))));
+    }
+    let Some(g) = db.with(|c, _, _| github_update::source(c))? else {
+        return own.map(|_| None);
+    };
+    let version = g.desktop(kind, &current).await?;
+    Ok(version.map(|v| (v, Source::Github(g))))
+}
+
 #[tauri::command]
 pub async fn desktop_update_check(app: AppHandle) -> AppResult<Option<DesktopUpdateView>> {
-    let current = app.package_info().version.to_string();
     let kind = installed_kind();
-    let found = engine::desktop_update(
-        &AppDb(app.clone()),
-        kind.unwrap_or(version_kind()),
-        &current,
-    )
-    .await?;
-    Ok(found.map(|(r, _)| DesktopUpdateView {
-        version: r.version,
+    let found = find(&app, kind.unwrap_or(version_kind())).await?;
+    Ok(found.map(|(version, _)| DesktopUpdateView {
+        version,
         installable: kind.is_some(),
     }))
 }
@@ -83,16 +99,24 @@ struct Progress {
 #[tauri::command]
 pub async fn desktop_update_install(app: AppHandle) -> AppResult<()> {
     let kind = installed_kind().ok_or_else(|| AppError::Invalid(tr!(PortableNoSelfUpdate)))?;
-    let current = app.package_info().version.to_string();
-    let (_, conf) = engine::desktop_update(&AppDb(app.clone()), kind, &current)
-        .await?
-        .ok_or_else(|| AppError::NotFound(tr!(WhatNewerVersion)))?;
-    let mut update = updater(&app, &conf, kind)?
+    let newer = || AppError::NotFound(tr!(WhatNewerVersion));
+    let (_, source) = find(&app, kind).await?.ok_or_else(newer)?;
+    let updater = match &source {
+        Source::Sync(conf) => updater(&app, conf, kind)?,
+        Source::Github(g) => github_updater(&app, g, kind)?,
+    };
+    let mut update = updater
         .check()
         .await
         .map_err(update_err)?
-        .ok_or_else(|| AppError::NotFound(tr!(WhatNewerVersion)))?;
-    pin_download(&mut update, &conf, kind)?;
+        .ok_or_else(newer)?;
+    match &source {
+        Source::Sync(conf) => pin_download(&mut update, conf, kind)?,
+        Source::Github(g) if !g.owns(&update.download_url) => {
+            return Err(AppError::Conflict(tr!(UpdateMismatchServer)));
+        }
+        Source::Github(_) => {}
+    }
     let mut done = 0u64;
     let ev = app.clone();
     update
@@ -161,6 +185,27 @@ pub fn updater<R: tauri::Runtime>(
         .timeout(Duration::from_secs(30 * 60))
         .build()
         .map_err(|e| AppError::Other(e.to_string().into()))
+}
+
+/// Updater for GitHub releases: `latest.json` lists every package kind.
+pub fn github_updater<R: tauri::Runtime>(
+    app: &AppHandle<R>,
+    g: &Github,
+    kind: &str,
+) -> AppResult<tauri_plugin_updater::Updater> {
+    let other = |e: tauri_plugin_updater::Error| AppError::Other(e.to_string().into());
+    let endpoint = g
+        .endpoint()
+        .parse()
+        .map_err(|e| AppError::Other(tr!(UpdateUrl, e = e)))?;
+    app.updater_builder()
+        .target(kind)
+        .endpoints(vec![endpoint])
+        .map_err(other)?
+        .configure_client(g.configure()?)
+        .timeout(Duration::from_secs(30 * 60))
+        .build()
+        .map_err(other)
 }
 
 /// The package comes only from the server the profile is connected to, at the address from the connection string, not

@@ -86,6 +86,9 @@ The server stores encrypted batches, snapshots and attachment chunks, plus devic
 shares sync itself, it runs the same server library inside the app and keeps its database encrypted. Flow data, agent
 keys and settings are not synced.
 
+App updates come from the sync server, or from GitHub releases if the user allows it (`github_update.rs`). Both go through
+the Tauri updater with the same signature key.
+
 Every installation has its own sync identity. If a profile is copied to another installation, the copy disconnects from
 sync, so that two devices never share one token.
 

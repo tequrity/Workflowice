@@ -89,12 +89,22 @@ export function toBytes(msg: ArrayBuffer | ArrayLike<number>): Uint8Array {
 
 /** Header of the first message after connecting (`flow::pty::HEADER_BYTES`): `full` — the core sends the whole screen
  * (clear the terminal), otherwise only the output after the mark; `mark` — what the terminal will have seen after this message. */
-export const ATTACH_HEADER = 17;
-export function parseAttach(b: Uint8Array): { full: boolean; mark: { epoch: number; end: number }; rest: Uint8Array } {
+export const ATTACH_HEADER = 21;
+export type Attach = {
+  full: boolean;
+  mark: { epoch: number; end: number };
+  /** Terminal size this output was drawn for. */
+  cols: number;
+  rows: number;
+  rest: Uint8Array;
+};
+export function parseAttach(b: Uint8Array): Attach {
   const v = new DataView(b.buffer, b.byteOffset, b.byteLength);
   return {
     full: b[0] === 0,
     mark: { epoch: Number(v.getBigUint64(1, true)), end: Number(v.getBigUint64(9, true)) },
+    cols: v.getUint16(17, true),
+    rows: v.getUint16(19, true),
     rest: b.subarray(ATTACH_HEADER),
   };
 }

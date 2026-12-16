@@ -20,6 +20,7 @@ Di ponsel, daftar bagian tampil lebih dulu; bagian yang dipilih terbuka di tempa
 - memilih tempat menyimpan catatan: terenkripsi di profil atau di folder biasa berisi file `.md` (untuk Obsidian);
 - memilih folder proyek dan agen untuk kanal Flow baru, mengaktifkan log percakapan;
 - mengaktifkan atau menonaktifkan pencatatan waktu kerja agen dan menjalankan agen di tmux, mengubah perintah cepat dan harga model untuk biaya;
+- memilih shell untuk terminal biasa di Flow (**Shell untuk terminal**): di Windows bawaannya PowerShell;
 - melihat agen AI mana yang terinstal dan sudah masuk, menginstal agen, menambahkan kunci API;
 - memilih suara notifikasi dan pengingat (“Suara tema” menyesuaikan gaya yang dipilih);
 - menjalankan aplikasi bersama sistem dan memperkecilnya ke baki;
@@ -180,7 +181,7 @@ Jika PC terhubung ke server sinkronisasi (atau ke PC yang berbagi sinkronisasi),
 4. Untuk .deb dan .rpm, sistem meminta kata sandi administrator, di Windows — izin untuk melakukan perubahan. AppImage diperbarui tanpa kata sandi.
 5. Aplikasi dimulai ulang dengan versi baru — di profil yang sama tanpa kata sandi, di halaman yang sama, dan dengan draf obrolan yang sama. Data dan pengaturan tetap. (Di Windows, penginstal menutup aplikasi sendiri, jadi di sana Anda memasukkan kata sandi setelah pembaruan.)
 
-Jika sinkronisasi tidak terhubung, blok **Pembaruan** memberitahukannya: pembaruan datang melalui server Anda atau PC yang berbagi sinkronisasi. Jika pemeriksaan gagal, tekan <kbd>Periksa lagi</kbd>.
+Sinkronisasi tidak terhubung atau server tidak selalu tersedia? Aktifkan **Ambil pembaruan juga dari GitHub** di tempat yang sama: aplikasi bertanya ke GitHub hanya saat server Anda tidak merespons atau tidak punya versi yang lebih baru. Tanda tangan paket diperiksa dengan cara yang sama. GitHub melihat alamat IP Anda, seperti situs web mana pun; untuk menyembunyikannya, isi **Proxy (opsional)**, misalnya Tor di komputer Anda: `socks5://127.0.0.1:9050`. Jika pemeriksaan gagal, tekan <kbd>Periksa lagi</kbd>.
 
 Versi portabel Windows (zip) tidak memperbarui diri sendiri: versi ini hanya menunjukkan bahwa versi baru sudah keluar — ekstrak arsip baru di atas folder lama.
 

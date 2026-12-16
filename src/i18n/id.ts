@@ -699,12 +699,18 @@ export const id: Record<Key, string> = {
   "fp.turnOn": "Aktifkan buka kunci sidik jari",
   "fp.turnOff": "Nonaktifkan buka kunci sidik jari",
   "fp.on": "Buka kunci sidik jari aktif",
+  "upd.github": "Ambil pembaruan juga dari GitHub",
+  "upd.githubHint":
+    "Dipakai saat server sinkronisasi Anda tidak terhubung, tidak merespons, atau tidak punya versi yang lebih baru. GitHub melihat alamat IP Anda, seperti situs web mana pun, tetapi tidak ada data tentang Anda atau catatan Anda yang dikirim.",
+  "upd.proxy": "Proxy (opsional)",
+  "upd.proxyHint":
+    "Menyembunyikan alamat IP Anda dari GitHub, misalnya dengan Tor: socks5://127.0.0.1:9050. Jika proxy tidak berjalan, aplikasi tidak terhubung langsung.",
   "upd.title": "Pembaruan",
   "upd.checking": "Memeriksa pembaruan…",
-  "upd.none": "Anda memiliki versi terbaru {v} yang ditawarkan server sinkronisasi atau PC Anda.",
+  "upd.none": "Anda memiliki versi terbaru, {v}.",
   "upd.noSync":
-    "Versi {v}. Pembaruan datang melalui sinkronisasi: hubungkan perangkat ini ke server Anda atau ke PC yang berbagi sinkronisasi (Pengaturan → Sinkronisasi), atau instal paket baru secara manual.",
-  "upd.failed": "Tidak dapat memeriksa pembaruan — server sinkronisasi tidak dapat dijangkau.",
+    "Versi {v}. Tidak ada sumber pembaruan: hubungkan sinkronisasi (Pengaturan → Sinkronisasi) atau aktifkan pembaruan dari GitHub di bawah.",
+  "upd.failed": "Tidak dapat memeriksa pembaruan — tidak ada koneksi ke server sinkronisasi, GitHub, atau proxy.",
   "upd.retry": "Periksa lagi",
   "upd.available": "Versi {v} tersedia ({mb} MB).",
   "upd.hint":
@@ -1088,6 +1094,9 @@ export const id: Record<Key, string> = {
   "set.agentSound": "Agen menunggu Anda",
   "flow.badgeWaiting": "Agen yang menunggu Anda: {n}",
   "flow.badgeFailed": "Agen keluar dengan kesalahan",
+  "set.flowShell": "Shell untuk terminal",
+  "set.flowShellHint": "Terbuka di kanal tanpa agen. Berlaku untuk terminal yang baru dijalankan.",
+  "set.flowShellDefault": "Bawaan sistem",
   "set.flowTmux": "Jalankan agen di tmux",
   "set.flowTmuxHint":
     "Agen tetap bekerja saat jendela ditutup atau profil dikunci; saat aplikasi dibuka, kanal tersambung ke sesi yang sama. Berlaku untuk peluncuran baru.",

@@ -1017,3 +1017,36 @@ async fn a_fifty_megabyte_attachment_goes_through_the_pc_hub_chunk_by_chunk() {
         "the attachment is intact"
     );
 }
+
+/// The same signature rules for the GitHub source: `latest.json` as `desktop github-release` writes it.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_github_update_is_installed_only_with_our_signature() {
+    const KIND: &str = "linux-x86_64-deb";
+    let (pubkey, sk) = test_signer();
+    let app = mock_app(&pubkey);
+    let manifest = |bytes: &[u8]| {
+        let m = serde_json::json!({ "version": "99.0.0", "platforms": { KIND: {
+            "url": "https://github.com/tequrity/Workflowice/releases/download/v99.0.0/a.deb",
+            "signature": sign(&sk, bytes, "99.0.0"),
+        } } });
+        Some(m.to_string().into_bytes())
+    };
+    let g = crate::github_update::tests::serve(vec![
+        manifest(b"NEW"),
+        Some(b"NEW".to_vec()),
+        manifest(b"NEW"),
+        Some(b"EVIL".to_vec()),
+    ]);
+    for genuine in [true, false] {
+        let mut up = crate::desktop_update::github_updater(app.handle(), &g, KIND)
+            .unwrap()
+            .check()
+            .await
+            .unwrap()
+            .expect("update available");
+        // The file comes from the local server instead of github.com.
+        up.download_url = g.endpoint().parse().unwrap();
+        let got = up.download(|_, _| {}, || {}).await;
+        assert_eq!(got.is_ok(), genuine);
+    }
+}

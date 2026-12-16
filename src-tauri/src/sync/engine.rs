@@ -798,12 +798,20 @@ pub async fn download_android<D: Db>(
     rel: &AppRelease,
     dir: &std::path::Path,
 ) -> AppResult<std::path::PathBuf> {
-    use sha2::Digest;
     let conf = db
         .with(|c, _, _| load(c))?
         .ok_or_else(|| AppError::Invalid(tr!(SyncNotConnected)))?;
-    let bytes = net(&conf)?.android_apk().await?;
-    let sum = data_encoding::HEXLOWER.encode(&sha2::Sha256::digest(&bytes));
+    save_apk(&net(&conf)?.android_apk().await?, rel, dir)
+}
+
+/// Write the downloaded APK into `dir` if its size and SHA-256 match the descriptor.
+pub fn save_apk(
+    bytes: &[u8],
+    rel: &AppRelease,
+    dir: &std::path::Path,
+) -> AppResult<std::path::PathBuf> {
+    use sha2::Digest;
+    let sum = data_encoding::HEXLOWER.encode(&sha2::Sha256::digest(bytes));
     if bytes.len() as u64 != rel.size || !sum.eq_ignore_ascii_case(rel.sha256.trim()) {
         // Most often a new version is being uploaded to the server right now; the next check will see it complete.
         return Err(AppError::Conflict(tr!(UpdateMismatchServer)));
@@ -812,7 +820,7 @@ pub async fn download_android<D: Db>(
         "Workflowice_{}_arm64.apk",
         rel.version.replace(['/', '\\'], "_")
     ));
-    crate::fsutil::write_atomic(&path, &bytes)?;
+    crate::fsutil::write_atomic(&path, bytes)?;
     Ok(path)
 }
 

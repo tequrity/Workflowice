@@ -352,6 +352,8 @@ export const api = {
   /** New terminal in the home folder; `base` is "Terminal" in the UI language. */
   flowTerminalCreate: (base: string) => call<FlowChannel>("flow_terminal_create", { base }),
   flowReorder: (ids: number[]) => call<FlowChannel[]>("flow_channel_reorder", { ids }),
+  /** Shells installed on this computer (Settings → Agents). */
+  flowShells: () => call<{ path: string; name: string }[]>("flow_shells"),
   flowStart: (id: number, cols: number, rows: number) => call<void>("flow_start", { id, cols, rows }),
   /** `wait`: return once the agent session is closed (for restarts). */
   flowStop: (id: number, wait = false) => call<void>("flow_stop", { id, wait }),

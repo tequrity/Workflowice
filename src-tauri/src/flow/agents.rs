@@ -285,12 +285,14 @@ pub fn command(
 }
 
 /// How to start an agent. By default it continues the last conversation and keeps its permission prompts.
-#[derive(Debug, Clone, Copy)]
+#[derive(Debug, Clone)]
 pub struct Launch {
     /// `false`: don't continue the conversation (a relaunch when there was nothing to continue).
     pub resume: bool,
     /// Start without permission prompts, if the agent has such an option.
     pub skip_permissions: bool,
+    /// Program and arguments for a plain terminal (see `shells::interactive`); `None`: the account's own shell.
+    pub shell: Option<(String, Vec<String>)>,
 }
 
 impl Default for Launch {
@@ -298,6 +300,7 @@ impl Default for Launch {
         Self {
             resume: true,
             skip_permissions: false,
+            shell: None,
         }
     }
 }
@@ -350,7 +353,9 @@ pub fn spec_with(
     let (program, args) = if agent == CUSTOM {
         let c = custom.trim();
         if c.is_empty() {
-            (shell.clone(), interactive_args())
+            launch
+                .shell
+                .unwrap_or_else(|| (shell.clone(), vec!["-l".into()]))
         } else if cfg!(windows) {
             (shell.clone(), vec!["/C".into(), c.into()])
         } else {
@@ -378,7 +383,7 @@ pub fn spec_with(
 /// The user's shell (zsh, bash, fish…): `$SHELL`, or if it isn't passed (launch from some environments) the
 /// account's shell from `getent passwd`; only if that's missing too, `/bin/sh`. Started with `-l` in a real
 /// terminal, so it reads its own config files (`~/.zshrc`, `~/.bashrc` via the profile, etc.).
-fn login_shell(env: &HashMap<String, String>) -> String {
+pub(super) fn login_shell(env: &HashMap<String, String>) -> String {
     if cfg!(windows) {
         return env
             .get("COMSPEC")
@@ -410,14 +415,6 @@ fn shell_from_passwd(text: &str, user: &str) -> Option<String> {
         .find(|f| f.len() >= 7 && f[0] == user)
         .map(|f| f[6].trim().to_string())
         .filter(|s| !s.is_empty())
-}
-
-fn interactive_args() -> Vec<String> {
-    if cfg!(windows) {
-        vec![]
-    } else {
-        vec!["-l".into()]
-    }
 }
 
 /// Environment variables of the user's shell (PATH with `~/.local/bin`, `CLAUDE_CONFIG_DIR`, etc.): the app is often
@@ -685,6 +682,7 @@ mod tests {
             let launch = Launch {
                 resume: false,
                 skip_permissions,
+                shell: None,
             };
             spec_with(id, "", d.path(), &e, launch).unwrap().args
         };
@@ -779,6 +777,7 @@ mod tests {
         assert_eq!(spec("codex", "", d.path(), &e).unwrap().program, "codex");
     }
 
+    #[cfg(unix)]
     #[test]
     fn without_shell_variable_the_account_shell_is_used() {
         let passwd =
