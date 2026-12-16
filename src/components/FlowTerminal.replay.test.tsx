@@ -78,8 +78,34 @@ describe("drawing the saved screen", () => {
     // At 40 columns "B" wraps to the second row and "Y" replaces it there; drawn at 100 columns both would be left.
     act(() => ch!.onmessage(first(40, 10, "A".repeat(40) + "B\x1b[2;1HY")));
     await waitFor(() => expect(api.flowResize).toHaveBeenCalledWith(1, 100, 30));
-    expect(api.flowResize).toHaveBeenCalledTimes(1);
+    for (const call of api.flowResize.mock.calls) expect(call).toEqual([1, 100, 30]);
     expect(channelText(1).replace(/\s+/g, "")).toBe(`${"A".repeat(40)}Y`);
+    unmount();
+  });
+
+  it("a new font size reaches the program, but not while the saved screen is being drawn", async () => {
+    let ch: Ch | null = null;
+    api.flowAttach.mockImplementation(async (_id: number, _m: unknown, c: Ch) => {
+      ch = c;
+      return 1;
+    });
+    const view = (n: number) => {
+      app.appearance = { ...DEFAULT_APPEARANCE, fontSize: n };
+      return <FlowTerminal channel={channel(3)} session={0} />;
+    };
+    const frame = () => act(() => new Promise<void>((r) => requestAnimationFrame(() => r())));
+    const { rerender, unmount } = render(view(15));
+    await waitFor(() => expect(ch).not.toBeNull());
+    await frame();
+    api.flowResize.mockClear();
+    act(() => ch!.onmessage(first(40, 10, "text")));
+    rerender(view(16));
+    await waitFor(() => expect(api.flowResize).toHaveBeenCalledWith(3, 100, 30));
+    await frame();
+    api.flowResize.mockClear();
+    rerender(view(18));
+    await waitFor(() => expect(api.flowResize).toHaveBeenCalledWith(3, 100, 30));
+    app.appearance = DEFAULT_APPEARANCE;
     unmount();
   });
 

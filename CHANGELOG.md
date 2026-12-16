@@ -4,6 +4,14 @@ All notable changes to Workflowice are documented in this file. The format is ba
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project follows
 [Semantic Versioning](https://semver.org/).
 
+## [0.59.1] — 2026-12-17
+
+### Fixed
+
+- **Garbled terminal in Flow** — after a long output, a terminal you open again is drawn whole: text no longer appears in the wrong place and nothing is missing.
+- **False scrollbar in Flow** — a full-screen program no longer gets a scrollbar that stops halfway.
+- **Font size and the terminal** — after you change the font size, programs in Flow learn the new terminal size at once.
+
 ## [0.59.0] — 2026-12-16
 
 ### Added

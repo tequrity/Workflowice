@@ -81,6 +81,15 @@ struct Shared {
     act: Activity,
 }
 
+impl Shared {
+    /// Keep only the tail of the output.
+    fn trim(&mut self) {
+        let extra = self.buf.len().saturating_sub(BUFFER_BYTES);
+        self.buf.drain(..extra);
+        self.modes.forget(self.total - self.buf.len() as u64);
+    }
+}
+
 struct Term {
     /// Run number: an ended process marks only its own run, not a new run of the same channel.
     run: u64,
@@ -249,8 +258,7 @@ impl Terminals {
                 s.modes.feed(&chunk);
                 s.buf.extend(chunk.iter());
                 s.total += chunk.len() as u64;
-                let extra = s.buf.len().saturating_sub(BUFFER_BYTES);
-                s.buf.drain(..extra);
+                s.trim();
                 match &s.sink {
                     Some(f) => f(&chunk),
                     None if !s.unread => {
@@ -368,7 +376,15 @@ impl Terminals {
             }
             None => {
                 let (a, b) = s.buf.as_slices();
-                [&header(true, mark, s.size)[..], a, b, &s.modes.restore()].concat()
+                let screen = s.modes.screen_before(start);
+                [
+                    &header(true, mark, s.size)[..],
+                    screen,
+                    a,
+                    b,
+                    &s.modes.restore(),
+                ]
+                .concat()
             }
         };
         sink(&msg);
@@ -388,8 +404,8 @@ impl Terminals {
         {
             s.buf.extend(data);
             s.total += data.len() as u64;
-            let extra = s.buf.len().saturating_sub(BUFFER_BYTES);
-            s.buf.drain(..extra);
+            s.modes.feed(data);
+            s.trim();
             if let Some(f) = &s.sink {
                 f(data);
             }
@@ -439,6 +455,16 @@ impl Terminals {
             s.size = (new.cols, new.rows);
         }
         t.master.resize(new).map_err(err)
+    }
+
+    /// The program is about to redraw its screen at our request: that isn't work.
+    pub fn quiet(&self, id: i64) {
+        if let Ok(map) = self.map.lock()
+            && let Some(t) = map.get(&id)
+            && let Ok(mut s) = t.shared.lock()
+        {
+            s.act.quiet(crate::store::now_ms());
+        }
     }
 
     /// Stop: the process gets a termination signal, and the closed terminal is a "hangup" for everything it started.
@@ -492,8 +518,10 @@ pub mod modes {
     use std::collections::BTreeMap;
 
     /// Modes worth restoring: cursor keys, cursor visibility, mouse reports, focus, paste.
-    /// The alternate screen (1049 etc.) isn't: its contents are already in the saved screen.
+    /// The alternate screen (1049 etc.) is kept apart: the saved tail has to be drawn on the screen it was printed for,
+    /// so it goes before the tail (see [`Modes::screen_before`]).
     const TRACKED: [u16; 10] = [1, 25, 1000, 1002, 1003, 1004, 1005, 1006, 1015, 2004];
+    const ALTERNATE: [u16; 3] = [47, 1047, 1049];
     /// The longest sequence we wait for across output chunk boundaries.
     const MAX_PENDING: usize = 64;
 
@@ -501,6 +529,10 @@ pub mod modes {
     pub struct Modes {
         state: BTreeMap<u16, bool>,
         pending: Vec<u8>,
+        /// How many bytes of output were read in total.
+        fed: u64,
+        /// Switches of the alternate screen: where in the output each one starts and whether it turns the screen on.
+        screens: Vec<(u64, bool)>,
     }
 
     impl Modes {
@@ -508,6 +540,8 @@ pub mod modes {
         pub fn feed(&mut self, data: &[u8]) {
             let mut bytes = std::mem::take(&mut self.pending);
             bytes.extend_from_slice(data);
+            self.fed += data.len() as u64;
+            let base = self.fed - bytes.len() as u64;
             let mut i = 0;
             while i < bytes.len() {
                 if bytes[i] != 0x1b {
@@ -516,6 +550,9 @@ pub mod modes {
                 }
                 match parse(&bytes[i..]) {
                     Parsed::Set(len, modes, on) => {
+                        if modes.iter().any(|m| ALTERNATE.contains(m)) {
+                            self.screens.push((base + i as u64, on));
+                        }
                         for m in modes.into_iter().filter(|m| TRACKED.contains(m)) {
                             self.state.insert(m, on);
                         }
@@ -527,6 +564,21 @@ pub mod modes {
                     }
                     _ => i += 1,
                 }
+            }
+        }
+
+        /// The output before `start` is no longer kept: only the last switch before it still matters.
+        pub fn forget(&mut self, start: u64) {
+            let before = self.screens.partition_point(|(at, _)| *at < start);
+            self.screens.drain(..before.saturating_sub(1));
+        }
+
+        /// What puts a new terminal on the screen that was in use at `start`. Without it the tail of a full-screen
+        /// program (tmux, an agent) is drawn on the normal screen, which collects a scroll history it never had.
+        pub fn screen_before(&self, start: u64) -> &'static [u8] {
+            match self.screens.iter().rev().find(|(at, _)| *at < start) {
+                Some((_, true)) => b"\x1b[?1049h",
+                _ => b"",
             }
         }
 
@@ -613,6 +665,21 @@ pub mod modes {
         #[test]
         fn alternate_screen_and_other_sequences_are_not_restored() {
             assert_eq!(restored(&[b"\x1b[?1049h\x1b[2J\x1b[31mred\x1b[0m"]), "");
+        }
+
+        #[test]
+        fn the_screen_in_use_where_the_tail_starts_is_known() {
+            let mut m = Modes::default();
+            m.feed(b"abc\x1b[?10"); // the switch starts at 3 and is split between chunks
+            m.feed(b"49hfull\x1b[?1049lend"); // the way back starts at 15
+            assert_eq!(m.screen_before(3), b"", "the switch itself is in the tail");
+            assert_eq!(m.screen_before(5), b"\x1b[?1049h", "cut in the middle");
+            assert_eq!(m.screen_before(15), b"\x1b[?1049h");
+            assert_eq!(m.screen_before(16), b"");
+            m.forget(12);
+            assert_eq!(m.screen_before(12), b"\x1b[?1049h");
+            m.forget(20);
+            assert_eq!((m.screens.len(), m.screen_before(20)), (1, &b""[..]));
         }
 
         #[test]
@@ -825,6 +892,21 @@ mod tests {
             text.ends_with("\x1b[?2004h"),
             "paste mode restored after the screen"
         );
+        t.close_all();
+    }
+
+    /// The tail of a full-screen program drawn on the normal screen got a false scroll history and shifted lines.
+    #[test]
+    fn the_tail_of_a_full_screen_program_is_drawn_on_the_alternate_screen() {
+        let t = Terminals::default();
+        let script = format!(
+            "printf '\\033[?1049h'; head -c {} /dev/zero | tr '\\0' x; printf КІНЕЦЬ; sleep 30",
+            BUFFER_BYTES + 100_000
+        );
+        t.start(12, &sh(&script), (80, 24), |_| {}, |_| {}).unwrap();
+        wait_for(&t, 12, "КІНЕЦЬ");
+        let (_, _, text) = first(&t, 12, None);
+        assert!(text.starts_with("\x1b[?1049hx"));
         t.close_all();
     }
 

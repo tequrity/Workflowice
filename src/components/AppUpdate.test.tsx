@@ -137,19 +137,19 @@ describe("what About shows when there is no update source", () => {
     api.syncStatus.mockResolvedValue({ connected: false, source: null });
     app.settings = { updateGithub: true };
     api.desktopUpdateCheck.mockResolvedValue({ version: "0.60.0", installable: true });
-    render(<AppUpdate current="0.59.0" />);
+    render(<AppUpdate current="0.59.1" />);
     expect(await screen.findByText(/Є нова версія 0.60.0/)).toBeTruthy();
   });
   it("GitHub is off until the user turns it on, and the proxy field appears only then", async () => {
     platform.android = false;
     api.desktopUpdateCheck.mockResolvedValue(null);
-    const { rerender } = render(<AppUpdate current="0.59.0" />);
+    const { rerender } = render(<AppUpdate current="0.59.1" />);
     const toggle = await screen.findByRole("checkbox", { name: /GitHub/ });
     expect((toggle as HTMLInputElement).checked).toBe(false);
     expect(screen.queryByPlaceholderText(/socks5/)).toBeNull();
     fireEvent.click(toggle);
     expect(app.setSetting).toHaveBeenCalledWith("updateGithub", true);
-    rerender(<AppUpdate current="0.59.0" />);
+    rerender(<AppUpdate current="0.59.1" />);
     const proxy = screen.getByPlaceholderText(/socks5/);
     fireEvent.change(proxy, { target: { value: " socks5://127.0.0.1:9050 " } });
     fireEvent.blur(proxy);

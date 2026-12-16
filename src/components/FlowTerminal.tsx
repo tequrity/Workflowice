@@ -104,6 +104,8 @@ type Entry = {
   mark: { epoch: number; end: number } | null;
   /** Terminal replies to queries from a replayed screen are not sent to the program (see lib/replayGate). */
   gate: ReplayGate | null;
+  /** Saved screens still being drawn: meanwhile the terminal keeps the size they were printed for. */
+  replays: number;
   dispose: () => void;
 };
 
@@ -122,8 +124,9 @@ if (typeof document !== "undefined" && document.fonts?.addEventListener) {
   });
 }
 
-/** Fit the terminal to its card and tell the program the new size. */
+/** Fit the terminal to its card and tell the program the new size (after the saved screen is drawn). */
 function fitToBox(e: Entry) {
+  if (e.replays) return;
   e.fit.fit();
   if (e.live) api.flowResize(e.id, e.t.cols, e.t.rows).catch(() => {});
 }
@@ -144,6 +147,7 @@ function create(id: number, appearance: Parameters<typeof cursorOptions>[0]): En
     agent: false,
     mark: null,
     gate: null,
+    replays: 0,
     dispose: () => {},
   };
   const unguard = guardAgentPaste(
@@ -260,7 +264,8 @@ export function FlowTerminal({ channel, session }: { channel: FlowChannel; sessi
         for (const [k, v] of Object.entries(cursor) as [keyof typeof cursor, never][])
           if (e.t.options[k] !== v) e.t.options[k] = v;
       }
-      if (shown) cache.get(shown.id)?.fit.fit();
+      const e = shown && cache.get(shown.id);
+      if (e) fitToBox(e); // the program has to know: another font size means other columns and rows
       colors = requestAnimationFrame(() => {
         const theme = themeFromCss();
         // New colors mean a new xterm <style> and a full-page style recalculation: only when they really differ.
@@ -298,12 +303,10 @@ export function FlowTerminal({ channel, session }: { channel: FlowChannel; sessi
       );
     }
     let pending = 0;
-    let replaying = false;
     const ro = new ResizeObserver(() => {
       cancelAnimationFrame(pending);
       pending = requestAnimationFrame(() => {
-        // While the saved screen is being drawn the terminal keeps the size it was printed for; `fit` follows.
-        if (box.current?.offsetWidth && !replaying) fitToBox(e);
+        if (box.current?.offsetWidth) fitToBox(e);
       });
     });
     ro.observe(box.current!);
@@ -340,10 +343,10 @@ export function FlowTerminal({ channel, session }: { channel: FlowChannel; sessi
       }
       const replay = gate.begin();
       if (!replay) return e.t.write(bytes);
-      replaying = true;
+      e.replays++;
       e.t.write(bytes, () => {
         gate.end();
-        replaying = false;
+        e.replays--;
         if (alive) fitToBox(e);
       });
     };

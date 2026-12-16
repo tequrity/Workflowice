@@ -883,9 +883,15 @@ pub async fn flow_attach(
     let seen = epoch
         .zip(end)
         .map(|(epoch, end)| crate::flow::pty::Mark { epoch, end });
-    state.terminals.attach(id, seen, move |b| {
+    let n = state.terminals.attach(id, seen, move |b| {
         let _ = on_data.send(InvokeResponseBody::Raw(b.to_vec()));
-    })
+    })?;
+    // After the saved screen, the real one.
+    if let Some((t, name)) = tmux_for(&state, id) {
+        state.terminals.quiet(id);
+        tauri::async_runtime::spawn_blocking(move || t.redraw(&name));
+    }
+    Ok(n)
 }
 
 #[tauri::command]

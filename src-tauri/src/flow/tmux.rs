@@ -371,6 +371,16 @@ impl Tmux {
         Some((w.parse().ok()?, h.parse().ok()?))
     }
 
+    /// Draw the whole screen again. The app keeps only the tail of the output, so whatever was printed before it and has
+    /// not changed since is missing from the saved screen, and tmux itself does not know that.
+    pub fn redraw(&self, name: &str) {
+        let target = format!("={name}");
+        let list = self.run(&["list-clients", "-t", &target, "-F", "#{client_name}"]);
+        for client in list.unwrap_or_default().lines() {
+            let _ = self.run(&["refresh-client", "-t", client]);
+        }
+    }
+
     /// The command the agent was started with in the session (`#{pane_start_command}`): shows which theme it runs with.
     pub fn start_command(&self, name: &str) -> Option<String> {
         self.run(&[
@@ -1077,6 +1087,40 @@ mod tests {
         assert_eq!(tm.outcome(name), Outcome::Alive, "agent running");
         tm.kill(name);
         exited.recv_timeout(Duration::from_secs(5)).unwrap();
+    }
+
+    /// A line printed once and pushed out of the saved tail by later output comes back with a redraw.
+    #[test]
+    fn redraw_brings_back_what_the_saved_tail_lost() {
+        let d = tempfile::tempdir().unwrap();
+        let Some(tm) = tmux(d.path(), "redraw") else {
+            return;
+        };
+        let name = "wf-t-redraw";
+        let t = Terminals::default();
+        let script = "printf '\\033[2J\\033[HONCE'; printf '\\033[5;1HREADY'; sleep 60";
+        start(&t, 4, &tm.wrap(&sh(script, d.path()), name, (80, 24)));
+        let (tx, rx) = mpsc::channel::<Vec<u8>>();
+        t.attach(4, None, move |b| {
+            let _ = tx.send(b.to_vec());
+        })
+        .unwrap();
+        let wait = |text: &str| {
+            let mut all = String::new();
+            let end = std::time::Instant::now() + Duration::from_secs(10);
+            while !all.contains(text) {
+                assert!(std::time::Instant::now() < end, "never got {text}");
+                if let Ok(b) = rx.recv_timeout(Duration::from_millis(200)) {
+                    all.push_str(&String::from_utf8_lossy(&b));
+                }
+            }
+        };
+        wait("READY");
+        std::thread::sleep(Duration::from_millis(300));
+        while rx.try_recv().is_ok() {}
+        tm.redraw(name);
+        wait("ONCE");
+        tm.kill(name);
     }
 
     #[test]
