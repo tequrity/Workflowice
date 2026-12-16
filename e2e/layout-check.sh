@@ -13,6 +13,12 @@ cd "$(dirname "$0")/.."
 source e2e/demo-server.sh
 if [[ -z "$chrome" ]]; then echo "⚠ Chrome/Chromium not found — layout check skipped"; exit 0; fi
 demo_start
+# A browser that cannot start (for example, no sandbox inside a container) is reported once instead of failing every check.
+if ! timeout 60 "$chrome" --headless=new --user-data-dir="$tmp/probe" --dump-dom about:blank >/dev/null 2>"$tmp/probe.log"; then
+  echo "✗ The browser does not start: $chrome" >&2
+  tail -n 5 "$tmp/probe.log" >&2
+  exit 1
+fi
 fail=0
 # Layout check result for a window size and demo parameters. Chrome makes no window narrower than 500 px, so a phone is a
 # frame of the exact size inside a larger window (see demo.html).
