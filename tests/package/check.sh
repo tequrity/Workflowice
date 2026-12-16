@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# shellcheck disable=SC2329  # checks are invoked indirectly: check "<name>" <function>
+# shellcheck disable=SC2317,SC2329  # checks are invoked indirectly: check "<name>" <function>
 # Package test on a CLEAN system. Runs as root inside a throwaway container:
 # locally — `./Workflowice.sh package-test` (podman, Debian 13), in CI — on Debian 12, Ubuntu 24.04, Fedora 42.
 #

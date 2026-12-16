@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# shellcheck disable=SC2329  # functions are called indirectly: check "<name>" <function> and $(declare -f …) in bash -c
+# shellcheck disable=SC2317,SC2329  # functions are called indirectly: check "<name>" <function> and $(declare -f …) in bash -c
 # Tests for Workflowice.sh: exit codes and checks that guard against drift.
 set -uo pipefail
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
@@ -431,6 +431,7 @@ if [[ -f "$ROOT/scripts/winvm/tests.sh" ]]; then source "$ROOT/scripts/winvm/tes
 
 # Icons from the logo: any logo yields the full set of correct sizes, nothing outside their own directories.
 # The test logo mimics the real one: black under transparent pixels, noise with alpha 1/255 across the canvas.
+if python3 -c "import PIL" 2>/dev/null; then
 ic="$(mktemp -d)"; mkdir -p "$ic/scripts" "$ic/src-tauri/icons" "$ic/assets"
 cp "$ROOT/scripts/app-icons.py" "$ic/scripts/"
 python3 -c "from PIL import Image, ImageDraw; im=Image.new('RGBA',(600,300),(0,0,0,0)); ImageDraw.Draw(im).rectangle((100,120,500,180),fill=(80,90,250,254)); [im.putpixel(p,(0,0,0,1)) for p in ((3,3),(596,296))]; im.save('$ic/assets/logo.png')"
@@ -449,6 +450,9 @@ for name in ('icon.png', 'tray.png', '32x32.png'):
     assert vis[2] - vis[0] >= w * 0.9, f'{name}: logo takes {vis[2] - vis[0]} of {w} px'
 ui = Image.open('$ic/src/assets/logo.png'); assert ui.width > ui.height * 5, 'UI logo is wide, cropped to the visible area'"
 check "app-icons without a logo — error with explanation" bash -c "! python3 '$ic/scripts/app-icons.py' '$ic/missing.png' 2>/dev/null"
+else
+  echo "  - skipped app-icons checks: python3-pil is missing"
+fi
 check "tauri.conf.json lists only icons present in the repository" python3 -c "
 import json, os; c=json.load(open('$ROOT/src-tauri/tauri.conf.json'))
 assert all(os.path.isfile('$ROOT/src-tauri/' + p) for p in c['bundle']['icon'])"
