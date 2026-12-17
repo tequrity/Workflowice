@@ -3,7 +3,7 @@
 import { listen } from "@tauri-apps/api/event";
 import { SNAPSHOT_KEY, snapshot } from "../lib/snapshot";
 import { useCallback, useEffect, useState } from "react";
-import { api } from "../api";
+import { api, errorMessage } from "../api";
 import { useT } from "../i18n";
 import { isAndroid } from "../lib/platform";
 import { useApp } from "../state/app";
@@ -63,6 +63,8 @@ export function AppUpdate({ current }: { current: string | undefined }) {
   // null: nothing newer; "nosync": nowhere to get updates from; "error": the check failed.
   const [rel, setRel] = useState<Found | null | "nosync" | "error" | undefined>(undefined);
   const [busy, setBusy] = useState(false);
+  // Stays on the page until the next try: a toast is gone before the reason can be read.
+  const [why, setWhy] = useState<string | null>(null);
   const [got, setGot] = useState<{ done: number; total: number | null } | null>(null);
   const load = useCallback(() => {
     api
@@ -120,8 +122,9 @@ export function AppUpdate({ current }: { current: string | undefined }) {
                 disabled={busy}
                 onClick={() => {
                   setBusy(true);
+                  setWhy(null);
                   install()
-                    .catch(fail)
+                    .catch((e) => setWhy(errorMessage(e)))
                     .finally(() => {
                       setBusy(false);
                       setGot(null);
@@ -132,6 +135,11 @@ export function AppUpdate({ current }: { current: string | undefined }) {
                 {busy ? t("upd.downloading") : t("upd.install")}
               </button>
             </div>
+          )}
+          {why && (
+            <span role="alert" className="error-text" style={{ userSelect: "text" }}>
+              {why}
+            </span>
           )}
           {busy && got && (
             <span className="muted tabular">

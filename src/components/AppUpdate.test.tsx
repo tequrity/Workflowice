@@ -19,7 +19,7 @@ const api = {
   syncStatus: vi.fn(async () => ({ connected: true, source: null })),
 };
 vi.mock("@tauri-apps/api/event", () => ({ listen: vi.fn(async () => () => {}) }));
-vi.mock("../api", () => ({ api }));
+vi.mock("../api", () => ({ api, errorMessage: (e: Error) => e.message }));
 const platform = { android: true };
 vi.mock("../lib/platform", () => ({ isAndroid: () => platform.android }));
 const { AppUpdate, UpdateWatcher } = await import("./AppUpdate");
@@ -54,7 +54,7 @@ describe("phone app update", () => {
     api.appUpdateInstall.mockRejectedValueOnce(new Error("не збігається"));
     render(<AppUpdate current="0.43.0" />);
     fireEvent.click(await screen.findByRole("button", { name: /Завантажити й оновити/ }));
-    await waitFor(() => expect(app.fail).toHaveBeenCalled());
+    expect((await screen.findByRole("alert")).textContent).toBe("не збігається");
     expect((screen.getByRole("button", { name: /Завантажити й оновити/ }) as HTMLButtonElement).disabled).toBe(false);
   });
 
