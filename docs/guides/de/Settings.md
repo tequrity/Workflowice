@@ -181,6 +181,8 @@ Ist der PC mit einem Synchronisierungsserver verbunden (oder mit einem PC, der d
 4. Bei .deb und .rpm fragt das System nach dem Administratorpasswort, unter Windows nach der Erlaubnis für Änderungen. AppImage aktualisiert sich ohne Passwort.
 5. Die App startet mit der neuen Version neu — im selben Profil ohne Passwort, auf derselben Seite und mit demselben Chat-Entwurf. Daten und Einstellungen bleiben erhalten. (Unter Windows schließt das Installationsprogramm die App selbst, daher geben Sie dort nach dem Update das Passwort ein.)
 
+Wenn Sie bei dieser Windows-Abfrage „Nein“ wählen oder nicht antworten, bleibt die alte Version: Öffnen Sie die App, gehen Sie zu <kbd>Info</kbd> — dort steht ein Hinweis — und wiederholen Sie Schritt 3. Bricht die Verbindung beim Herunterladen ab, wird es an derselben Stelle fortgesetzt.
+
 Die Synchronisierung ist nicht verbunden oder der Server nicht immer erreichbar? Schalten Sie dort **Updates auch von GitHub beziehen** ein: Die App fragt GitHub nur, wenn Ihr Server nicht antwortet oder nichts Neueres hat. Die Signatur des Pakets wird genauso geprüft. GitHub sieht Ihre IP-Adresse wie jede Website; um sie zu verbergen, füllen Sie **Proxy (optional)** aus, zum Beispiel mit Tor auf Ihrem Computer: `socks5://127.0.0.1:9050`. Ist die Prüfung fehlgeschlagen, drücken Sie <kbd>Erneut prüfen</kbd>.
 
 Die portable Windows-Version (zip) aktualisiert sich nicht selbst: Sie zeigt nur an, dass eine neue Version erschienen ist — entpacken Sie das neue Archiv über den alten Ordner.

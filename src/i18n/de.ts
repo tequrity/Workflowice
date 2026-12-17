@@ -726,6 +726,8 @@ export const de: Record<Key, string> = {
   "upd.hint":
     "Android fragt, ob die Installation von Apps aus Workflowice erlaubt werden soll — erlauben Sie es. Auf Samsung schalten Sie zuerst die Automatische Sperre aus (Einstellungen → Sicherheit und Datenschutz) und nach dem Update wieder ein. Ihre Einträge bleiben erhalten.",
   "upd.availableDesktop": "Eine neue Version {v} ist verfügbar.",
+  "upd.tried":
+    "Version {v} wurde beim letzten Mal nicht installiert. Windows fragt erst nach dem Schließen der App, ob Änderungen erlaubt sind: Bei Ablehnung oder ohne Antwort bleibt die alte Version. Versuchen Sie es erneut und wählen Sie „Ja“. Details stehen in installer.log im Protokollordner.",
   "upd.hintDesktop":
     "Die App lädt das Paket herunter, prüft die Signatur, installiert es und startet neu. Bei .deb- und .rpm-Paketen fragt das System nach dem Administratorpasswort, Windows bittet um Erlaubnis für Änderungen.",
   "upd.portable":

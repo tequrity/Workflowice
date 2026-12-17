@@ -11,6 +11,8 @@ All notable changes to Workflowice are documented in this file. The format is ba
 - **Garbled terminal in Flow** — after a long output, a terminal you open again is drawn whole: text no longer appears in the wrong place and nothing is missing.
 - **False scrollbar in Flow** — a full-screen program no longer gets a scrollbar that stops halfway.
 - **Shortcuts with any keyboard layout** — pasting into a Flow terminal with **Ctrl+Shift+V** works with a Ukrainian or another non-Latin layout, and so do **Ctrl+Shift+C**, **Ctrl+Shift+F**, **Ctrl+P** and **Ctrl+S**.
+- **Updates over a weak connection** — if the connection breaks while an update is downloading, on the PC or on the phone, the download continues from the same place instead of failing.
+- **Update on Windows that was not allowed** — if you decline the Windows permission prompt or do not answer it, **Settings → About** now says that the new version was not installed and what to do.
 - **Failed updates** — if an update cannot be installed, the reason stays in **Settings → About** instead of disappearing after a few seconds.
 - **Font size and the terminal** — after you change the font size, programs in Flow learn the new terminal size at once.
 

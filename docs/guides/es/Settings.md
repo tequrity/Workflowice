@@ -181,6 +181,8 @@ Si el PC está conectado a un servidor de sincronización (o a un PC que compart
 4. Con .deb y .rpm el sistema pide la contraseña de administrador; en Windows, permiso para hacer cambios. AppImage se actualiza sin contraseña.
 5. La app se reinicia con la versión nueva, en el mismo perfil sin contraseña, en la misma página y con el mismo borrador del chat. Los datos y ajustes se conservan. (En Windows el instalador cierra la app por sí mismo, así que ahí escribes la contraseña tras la actualización.)
 
+Si en esa pregunta de Windows pulsa «No» o no responde, se queda la versión anterior: abra la aplicación, vaya a «Acerca de» —allí se indicará— y repita el paso 3. Si la conexión se corta durante la descarga, esta continúa desde el mismo punto.
+
 ¿La sincronización no está conectada o el servidor no siempre está disponible? Activa allí mismo **Obtener actualizaciones también de GitHub**: la aplicación consulta GitHub solo cuando tu servidor no responde o no tiene nada más nuevo. La firma del paquete se comprueba igual. GitHub ve tu dirección IP, como cualquier sitio web; para ocultarla, rellena **Proxy (opcional)**, por ejemplo con Tor en tu ordenador: `socks5://127.0.0.1:9050`. Si la búsqueda falló, pulsa <kbd>Volver a buscar</kbd>.
 
 La versión portable de Windows (zip) no se actualiza sola: solo muestra que hay una versión nueva; descomprime el archivo nuevo sobre la carpeta antigua.

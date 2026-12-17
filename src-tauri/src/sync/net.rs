@@ -13,6 +13,7 @@ use serde_json::json;
 
 use super::link::Server;
 use crate::error::{AppError, AppResult};
+use crate::fetch::{self, FetchError};
 
 /// Why it failed — this determines what to show the user.
 #[derive(Debug, Clone, PartialEq)]
@@ -113,6 +114,7 @@ pub struct Pulled {
 #[derive(Clone)]
 pub struct Net {
     http: Client,
+    server: Arc<Server>,
     base: String,
     token: Option<String>,
     /// Difference "server clock − ours" from the last response, ms.
@@ -346,6 +348,7 @@ impl Net {
         let http = client(server, Duration::from_secs(5))?;
         Ok(Self {
             http,
+            server: Arc::new(server.clone()),
             // No port in the URL: then each address from the connection string goes with its own port (a tunnel or
             // router port forwarding may have a different external port). A port in the URL would override them all.
             base: format!("https://{}", server.h),
@@ -645,20 +648,47 @@ impl Net {
         self.token.as_deref()
     }
 
-    pub async fn android_apk(&self) -> NetResult<Vec<u8>> {
-        Ok(self
-            .send(
-                Method::GET,
-                "/v1/app/android/apk",
-                None,
-                None,
-                Duration::from_secs(600),
-            )
-            .await?
-            .bytes()
+    /// Downloads an app package, continuing after a broken connection.
+    async fn package(
+        &self,
+        path: &str,
+        progress: impl FnMut(u64, Option<u64>),
+    ) -> NetResult<Vec<u8>> {
+        // Its own client: pings tell a dead connection from a slow one, and a retry must not get the dead one back.
+        let http = fetch::watched(
+            configure(Client::builder(), &self.server, Duration::from_secs(10))
+                .map_err(|e| NetError::Other(e.to_string().into()))?,
+        )
+        .build()
+        .map_err(|e| NetError::Other(tr!(HttpClient, e = e)))?;
+        let get = || {
+            let rb = http.get(format!("{}{path}", self.base));
+            match &self.token {
+                Some(t) => rb.bearer_auth(t),
+                None => rb,
+            }
+        };
+        fetch::resume(get, fetch::PAUSE, progress)
             .await
-            .map_err(classify)?
-            .to_vec())
+            .map_err(|e| match e {
+                FetchError::Status(StatusCode::UNAUTHORIZED) => NetError::Denied,
+                FetchError::Status(StatusCode::NOT_FOUND) => NetError::NotFound,
+                FetchError::Net(e) if e.is_connect() => classify(e),
+                e => NetError::Other(tr!(UpdateFailed, m = e)),
+            })
+    }
+
+    pub async fn android_apk(&self) -> NetResult<Vec<u8>> {
+        self.package("/v1/app/android/apk", |_, _| {}).await
+    }
+
+    pub async fn desktop_package(
+        &self,
+        kind: &str,
+        progress: impl FnMut(u64, Option<u64>),
+    ) -> NetResult<Vec<u8>> {
+        self.package(&format!("/v1/app/desktop/{kind}/file"), progress)
+            .await
     }
 
     /// Current addresses of the PC node. A standalone server has no such route — `None`.

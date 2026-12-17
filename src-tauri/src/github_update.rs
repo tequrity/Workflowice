@@ -15,6 +15,7 @@ use reqwest::{Client, ClientBuilder, Url};
 use serde::Deserialize;
 
 use crate::error::{AppError, AppResult};
+use crate::fetch;
 use crate::store::settings;
 use crate::sync::engine::{save_apk, version_code};
 use crate::sync::net::AppRelease;
@@ -77,7 +78,7 @@ fn proxy_url(text: &str) -> AppResult<Option<Url>> {
 }
 
 /// GitHub's certificate is checked against the Mozilla roots built into the app, the same on every system.
-fn tls() -> AppResult<rustls::ClientConfig> {
+pub(crate) fn tls() -> AppResult<rustls::ClientConfig> {
     let roots = rustls::RootCertStore::from_iter(webpki_roots::TLS_SERVER_ROOTS.iter().cloned());
     #[allow(deprecated)]
     let provider = Arc::new(rustls::crypto::ring::default_provider());
@@ -119,6 +120,20 @@ impl Github {
     fn client(&self) -> AppResult<Client> {
         self.configure()?(Client::builder().timeout(Duration::from_secs(30 * 60)))
             .build()
+            .map_err(failed)
+    }
+
+    /// Downloads a file of a release, continuing after a broken connection.
+    pub async fn download(
+        &self,
+        url: Url,
+        progress: impl FnMut(u64, Option<u64>),
+    ) -> AppResult<Vec<u8>> {
+        let http = fetch::watched(self.configure()?(Client::builder()))
+            .build()
+            .map_err(failed)?;
+        fetch::resume(|| http.get(url.clone()), fetch::PAUSE, progress)
+            .await
             .map_err(failed)
     }
 
@@ -166,20 +181,8 @@ impl Github {
             return Err(AppError::Conflict(tr!(UpdateMismatchServer)));
         }
         let url = format!("{0}/download/v{v}/Workflowice_{v}_arm64.apk", self.releases);
-        let mut r = self
-            .client()?
-            .get(url)
-            .send()
-            .await
-            .and_then(|r| r.error_for_status())
-            .map_err(failed)?;
-        let mut bytes = Vec::new();
-        while let Some(part) = r.chunk().await.map_err(failed)? {
-            bytes.extend_from_slice(&part);
-            if bytes.len() as u64 > rel.size {
-                break; // not the described file; `save_apk` refuses it
-            }
-        }
+        let url = Url::parse(&url).map_err(failed)?;
+        let bytes = self.download(url, |_, _| {}).await?;
         save_apk(&bytes, rel, dir)
     }
 }

@@ -729,6 +729,8 @@ export const fr: Record<Key, string> = {
   "upd.hint":
     "Android demandera d'autoriser l'installation d'applications depuis Workflowice — autorisez-la. Sur Samsung, désactivez d'abord Auto Blocker (Paramètres → Sécurité et confidentialité) et réactivez-le après la mise à jour. Vos entrées sont conservées.",
   "upd.availableDesktop": "Une nouvelle version {v} est disponible.",
+  "upd.tried":
+    "La version {v} n’a pas été installée la dernière fois. Windows demande l’autorisation après la fermeture de l’application : en cas de refus ou sans réponse, l’ancienne version reste. Réessayez et choisissez « Oui ». Les détails sont dans installer.log, dans le dossier des journaux.",
   "upd.hintDesktop":
     "L'application télécharge le paquet, vérifie sa signature, l'installe et redémarre. Pour les paquets .deb et .rpm, le système demande le mot de passe administrateur ; Windows demande d'autoriser les modifications.",
   "upd.portable":

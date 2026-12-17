@@ -14,7 +14,7 @@ const EVERY = 6 * 3600_000;
 const TOLD = "wf.update.told";
 
 /** What was found: version, size (APK only) and whether it can be installed with a button (not for the portable desktop version). */
-type Found = { version: string; size?: number; installable: boolean };
+type Found = { version: string; size?: number; installable: boolean; tried?: boolean };
 
 function check(): Promise<Found | null> {
   return isAndroid()
@@ -135,6 +135,11 @@ export function AppUpdate({ current }: { current: string | undefined }) {
                 {busy ? t("upd.downloading") : t("upd.install")}
               </button>
             </div>
+          )}
+          {rel.tried && !why && !busy && (
+            <span role="alert" className="error-text">
+              {t("upd.tried", { v: rel.version })}
+            </span>
           )}
           {why && (
             <span role="alert" className="error-text" style={{ userSelect: "text" }}>

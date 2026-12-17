@@ -8,6 +8,7 @@ pub mod db;
 #[cfg(desktop)]
 pub mod desktop_update;
 pub mod error;
+mod fetch;
 pub mod files;
 pub mod flow;
 pub mod flow_claude;
@@ -139,7 +140,7 @@ fn log_dir_portable() -> Option<PathBuf> {
 }
 
 /// App logs folder (the same one [`log_plugin`] writes to).
-pub fn log_dir(app: &tauri::AppHandle) -> error::AppResult<PathBuf> {
+pub fn log_dir<R: tauri::Runtime>(app: &tauri::AppHandle<R>) -> error::AppResult<PathBuf> {
     match log_dir_portable() {
         Some(d) => Ok(d),
         None => app

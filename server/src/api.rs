@@ -473,11 +473,16 @@ async fn android_info(State(app): State<App>, _: Device) -> Result<Response, Api
     Ok(Json(v).into_response())
 }
 
-async fn android_apk(State(app): State<App>, _: Device) -> Result<Response, ApiError> {
+async fn android_apk(
+    State(app): State<App>,
+    _: Device,
+    h: HeaderMap,
+) -> Result<Response, ApiError> {
     let dir = app.apps.clone().ok_or(ApiError::NotFound)?;
     stream_file(
         &dir.join(crate::apps::APK),
         "application/vnd.android.package-archive",
+        &h,
     )
     .await
 }
@@ -519,21 +524,37 @@ async fn desktop_file(
     State(app): State<App>,
     _: Device,
     Path(kind): Path<String>,
+    h: HeaderMap,
 ) -> Result<Response, ApiError> {
     let (pkg, _) = crate::apps::desktop_files(&kind).ok_or(ApiError::NotFound)?;
     let dir = app.apps.clone().ok_or(ApiError::NotFound)?;
-    stream_file(&dir.join(pkg), "application/octet-stream").await
+    stream_file(&dir.join(pkg), "application/octet-stream", &h).await
+}
+
+/// `Range: bytes=N-`, the only form the app uses to continue a broken download. Anything else gets the whole file.
+fn resume_from(h: &HeaderMap, len: u64) -> Option<u64> {
+    let from = h.get("range")?.to_str().ok()?;
+    let from = from.strip_prefix("bytes=")?.strip_suffix('-')?;
+    from.parse().ok().filter(|n| *n < len)
 }
 
 /// File streamed in 256 KB chunks: the app package (APK, AppImage over 100 MB) isn't held in memory.
 async fn stream_file(
     path: &std::path::Path,
     content_type: &'static str,
+    h: &HeaderMap,
 ) -> Result<Response, ApiError> {
-    let file = tokio::fs::File::open(path)
+    let mut file = tokio::fs::File::open(path)
         .await
         .map_err(|_| ApiError::NotFound)?;
     let len = file.metadata().await.map(|m| m.len()).ok();
+    let from = len.and_then(|n| resume_from(h, n));
+    if let Some(from) = from {
+        use tokio::io::AsyncSeekExt;
+        file.seek(std::io::SeekFrom::Start(from))
+            .await
+            .map_err(|_| ApiError::NotFound)?;
+    }
     let stream = futures_util::stream::unfold(file, |mut f| async move {
         use tokio::io::AsyncReadExt;
         let mut buf = vec![0u8; 256 * 1024];
@@ -552,7 +573,14 @@ async fn stream_file(
     )
         .into_response();
     if let Some(n) = len {
-        r.headers_mut().insert("content-length", n.into());
+        r.headers_mut()
+            .insert("content-length", (n - from.unwrap_or(0)).into());
+        if let Some(from) = from
+            && let Ok(v) = format!("bytes {from}-{}/{n}", n - 1).parse()
+        {
+            *r.status_mut() = StatusCode::PARTIAL_CONTENT;
+            r.headers_mut().insert("content-range", v);
+        }
     }
     Ok(r)
 }

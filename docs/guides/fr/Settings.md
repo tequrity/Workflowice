@@ -181,6 +181,8 @@ Si le PC est connecté à un serveur de synchronisation (ou à un PC qui partage
 4. Pour .deb et .rpm, le système demande le mot de passe administrateur, sous Windows — l'autorisation d'apporter des modifications. AppImage se met à jour sans mot de passe.
 5. L'application redémarre avec la nouvelle version — dans le même profil sans mot de passe, sur la même page et avec le même brouillon dans la discussion. Les données et les paramètres sont conservés. (Sous Windows, l'installateur ferme lui-même l'application, vous saisissez donc le mot de passe après la mise à jour.)
 
+Si vous répondez « Non » à cette demande de Windows ou n’y répondez pas, l’ancienne version reste : ouvrez l’application, allez dans « À propos » — c’est indiqué là — et refaites l’étape 3. Si la connexion est coupée pendant le téléchargement, il reprend au même endroit.
+
 La synchronisation n'est pas connectée ou le serveur n'est pas toujours disponible ? Activez au même endroit **Recevoir aussi les mises à jour de GitHub** : l'application n'interroge GitHub que si votre serveur ne répond pas ou n'a rien de plus récent. La signature du paquet est vérifiée de la même façon. GitHub voit votre adresse IP, comme tout site web ; pour la masquer, remplissez **Proxy (facultatif)**, par exemple avec Tor sur votre ordinateur : `socks5://127.0.0.1:9050`. Si la vérification a échoué, appuyez sur <kbd>Vérifier à nouveau</kbd>.
 
 La version portable pour Windows (zip) ne se met pas à jour seule : elle indique seulement qu'une nouvelle version est sortie — décompressez la nouvelle archive par-dessus l'ancien dossier.

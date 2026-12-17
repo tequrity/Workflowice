@@ -852,19 +852,21 @@ async fn a_signed_desktop_update_downloads_through_the_pinned_channel_and_a_forg
     assert_eq!(bytes, b"NEW-APPIMAGE");
 
     // A server behind a gateway put a foreign file address in the manifest (the container's internal address) — the
-    // package is still fetched from the server the profile is connected to, via the same pinned path.
-    let mut up = crate::desktop_update::updater(app.handle(), &conf, KIND)
+    // package is fetched from the server the profile is connected to, via the same pinned path.
+    let up = crate::desktop_update::updater(app.handle(), &conf, KIND)
         .unwrap()
         .check()
         .await
         .unwrap()
         .unwrap();
-    up.download_url = "https://192.0.2.1:9/v1/app/desktop/x/file".parse().unwrap();
-    crate::desktop_update::pin_download(&mut up, &conf, KIND).unwrap();
-    assert_eq!(
-        up.download(|_, _| {}, || {}).await.unwrap(),
-        b"NEW-APPIMAGE"
-    );
+    let mut seen = 0;
+    let got = engine::net_of(&conf)
+        .unwrap()
+        .desktop_package(KIND, |done, _| seen = done)
+        .await
+        .unwrap();
+    up.verify(&got).unwrap();
+    assert_eq!(seen, b"NEW-APPIMAGE".len() as u64);
 
     // The package was tampered with (signature of other bytes or by a foreign key) — the download is rejected.
     let sig = sign(&sk, b"NEW-APPIMAGE", "99.0.1");

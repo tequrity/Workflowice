@@ -316,7 +316,8 @@ export type PhoneOpen = { path: string; mime: string };
 /** A newer phone app on the sync server. */
 export type AppRelease = { version: string; size: number };
 /** Desktop app update: `installable: false` means a portable build, notify only. */
-export type DesktopRelease = { version: string; installable: boolean };
+/** `tried`: this version was already being installed, yet the old one is still running. */
+export type DesktopRelease = { version: string; installable: boolean; tried?: boolean };
 type AndroidBridge = {
   open(path: string, mime: string): boolean;
   /** "Share" a file. */

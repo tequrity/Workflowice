@@ -710,6 +710,8 @@ export const en: Record<Key, string> = {
   "upd.hint":
     "Android will ask to allow installing apps from Workflowice — allow it. On Samsung first turn off Auto Blocker (Settings → Security and privacy), and turn it back on after the update. Your records stay.",
   "upd.availableDesktop": "A new version {v} is available.",
+  "upd.tried":
+    'Version {v} was not installed last time. Windows asks to allow changes after the app has closed: if you decline or do not answer, the old version stays. Try again and choose "Yes". Details are in installer.log in the logs folder.',
   "upd.hintDesktop":
     "The app downloads the package, checks its signature, installs it and restarts. For .deb and .rpm packages the system asks for the administrator password, Windows asks to allow changes.",
   "upd.portable":

@@ -912,6 +912,32 @@ async fn the_desktop_update_is_described_in_the_tauri_format_and_given_only_to_c
 }
 
 #[tokio::test]
+async fn a_broken_package_download_continues_from_the_requested_byte() {
+    let dir = tempfile::tempdir().unwrap();
+    let t = T {
+        app: App::new(Store::memory()).with_apps(dir.path().to_path_buf()),
+    };
+    let (_, token) = t.join(None, "PC").await;
+    publish_desktop(dir.path(), "windows-x86_64-msi", "0.46.0", b"0123456789");
+    for (range, status, body) in [
+        ("bytes=4-", StatusCode::PARTIAL_CONTENT, &b"456789"[..]),
+        ("bytes=10-", StatusCode::OK, b"0123456789"),
+        ("bytes=2-5", StatusCode::OK, b"0123456789"),
+        ("nonsense", StatusCode::OK, b"0123456789"),
+    ] {
+        let req = Request::builder()
+            .method("GET")
+            .uri("/v1/app/desktop/windows-x86_64-msi/file")
+            .header("range", range)
+            .header("authorization", format!("Bearer {token}"))
+            .body(Body::empty())
+            .unwrap();
+        let r = t.send(req).await;
+        assert_eq!((r.status, &r.body[..]), (status, body), "{range}");
+    }
+}
+
+#[tokio::test]
 async fn the_update_url_uses_the_name_the_device_called_the_server_by() {
     let dir = tempfile::tempdir().unwrap();
     let t = T {

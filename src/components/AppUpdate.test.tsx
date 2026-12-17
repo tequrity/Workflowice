@@ -90,6 +90,12 @@ describe("desktop app update via the server", () => {
     await waitFor(() => expect(api.desktopUpdateInstall).toHaveBeenCalled());
   });
 
+  it("an installation that did not finish is explained after the restart", async () => {
+    api.desktopUpdateCheck.mockResolvedValue({ version: "0.60.0", installable: true, tried: true });
+    render(<AppUpdate current="0.59.1" />);
+    expect((await screen.findByRole("alert")).textContent).toMatch(/0\.60\.0 не встановилася/);
+  });
+
   it("portable build only notifies, no button", async () => {
     api.desktopUpdateCheck.mockResolvedValue({ version: "0.47.0", installable: false });
     render(<AppUpdate current="0.46.0" />);

@@ -181,6 +181,8 @@ If the PC is connected to a sync server (or to a PC that shares sync), new versi
 4. For .deb and .rpm the system asks for the administrator password, on Windows — permission to make changes. AppImage updates without a password.
 5. The app restarts with the new version — in the same profile without a password, on the same page and with the same chat draft. Data and settings stay. (On Windows the installer closes the app itself, so there you enter the password after the update.)
 
+If you press “No” in that Windows prompt or do not answer it, the old version stays: open the app, go to <kbd>About</kbd> — it will say so — and repeat step 3. If the connection breaks during the download, it continues from the same place.
+
 Sync is not connected, or the server is not always available? Turn on **Also get updates from GitHub** in the same place: the app asks GitHub only when your server does not respond or has nothing newer. The package signature is checked the same way. GitHub sees your IP address, as any website does; to hide it, fill in **Proxy (optional)**, for example Tor running on your computer: `socks5://127.0.0.1:9050`. If the check failed, press <kbd>Check again</kbd>.
 
 The portable Windows version (zip) does not update itself: it only shows that a new version is out — unpack the new archive over the old folder.

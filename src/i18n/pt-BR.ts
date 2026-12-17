@@ -721,6 +721,8 @@ export const ptBR: Record<Key, string> = {
   "upd.hint":
     "O Android vai pedir para permitir a instalação de apps pelo Workflowice — permita. Em aparelhos Samsung, primeiro desative o Bloqueador automático (Configurações → Segurança e privacidade) e ative-o de novo depois da atualização. Seus registros continuam.",
   "upd.availableDesktop": "Uma nova versão {v} está disponível.",
+  "upd.tried":
+    'A versão {v} não foi instalada da última vez. O Windows pede permissão para as alterações depois que o aplicativo fecha: se você recusar ou não responder, a versão antiga permanece. Tente de novo e escolha "Sim". Os detalhes estão em installer.log, na pasta de logs.',
   "upd.hintDesktop":
     "O app baixa o pacote, verifica a assinatura, instala e reinicia. Para pacotes .deb e .rpm, o sistema pede a senha de administrador; o Windows pede para permitir alterações.",
   "upd.portable":

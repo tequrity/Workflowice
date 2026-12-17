@@ -181,6 +181,8 @@ Jika PC terhubung ke server sinkronisasi (atau ke PC yang berbagi sinkronisasi),
 4. Untuk .deb dan .rpm, sistem meminta kata sandi administrator, di Windows — izin untuk melakukan perubahan. AppImage diperbarui tanpa kata sandi.
 5. Aplikasi dimulai ulang dengan versi baru — di profil yang sama tanpa kata sandi, di halaman yang sama, dan dengan draf obrolan yang sama. Data dan pengaturan tetap. (Di Windows, penginstal menutup aplikasi sendiri, jadi di sana Anda memasukkan kata sandi setelah pembaruan.)
 
+Jika Anda menekan "Tidak" pada permintaan Windows itu atau tidak menjawabnya, versi lama tetap dipakai: buka aplikasi, masuk ke bagian "Tentang" — pemberitahuannya ada di sana — lalu ulangi langkah 3. Jika koneksi terputus saat mengunduh, unduhan berlanjut dari tempat yang sama.
+
 Sinkronisasi tidak terhubung atau server tidak selalu tersedia? Aktifkan **Ambil pembaruan juga dari GitHub** di tempat yang sama: aplikasi bertanya ke GitHub hanya saat server Anda tidak merespons atau tidak punya versi yang lebih baru. Tanda tangan paket diperiksa dengan cara yang sama. GitHub melihat alamat IP Anda, seperti situs web mana pun; untuk menyembunyikannya, isi **Proxy (opsional)**, misalnya Tor di komputer Anda: `socks5://127.0.0.1:9050`. Jika pemeriksaan gagal, tekan <kbd>Periksa lagi</kbd>.
 
 Versi portabel Windows (zip) tidak memperbarui diri sendiri: versi ini hanya menunjukkan bahwa versi baru sudah keluar — ekstrak arsip baru di atas folder lama.

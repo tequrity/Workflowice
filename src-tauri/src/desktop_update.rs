@@ -12,6 +12,7 @@ use tauri_plugin_updater::UpdaterExt;
 
 use crate::error::{AppError, AppResult};
 use crate::github_update::{self, Github};
+use crate::store::settings;
 use crate::sync::engine::{self, Db};
 use crate::sync::net::tls_config;
 use crate::sync_runtime::AppDb;
@@ -55,6 +56,34 @@ pub struct DesktopUpdateView {
     pub version: String,
     /// `false` means the update button won't work (portable version): only notify.
     pub installable: bool,
+    /// This version was already being installed, yet the old one is still running: on Windows the app closes before the
+    /// installer asks for permission, so a refusal there can be reported only now.
+    pub tried: bool,
+}
+
+/// Setting (local to the device): the version whose installation was started last.
+const TRIED_SETTING: &str = "updateTried";
+
+fn set_tried(app: &AppHandle, version: Option<&str>) -> AppResult<()> {
+    AppDb(app.clone()).with(|c, _, _| settings::set(c, TRIED_SETTING, &version.into()))
+}
+
+fn was_tried(app: &AppHandle, version: &str) -> bool {
+    AppDb(app.clone())
+        .with(|c, _, _| settings::get(c, TRIED_SETTING))
+        .is_ok_and(|v| v.is_some_and(|v| v.as_str() == Some(version)))
+}
+
+/// Arguments for the Windows installer (ignored elsewhere): its log goes next to ours, otherwise the reason of a failed
+/// installation is nowhere.
+fn installer_args<R: tauri::Runtime>(app: &AppHandle<R>) -> Vec<String> {
+    let Ok(dir) = crate::log_dir(app) else {
+        return vec![];
+    };
+    vec![
+        "/l*".into(),
+        format!("\"{}\"", dir.join("installer.log").display()),
+    ]
 }
 
 /// Where a newer version was found.
@@ -83,6 +112,7 @@ pub async fn desktop_update_check(app: AppHandle) -> AppResult<Option<DesktopUpd
     let kind = installed_kind();
     let found = find(&app, kind.unwrap_or(version_kind())).await?;
     Ok(found.map(|(version, _)| DesktopUpdateView {
+        tried: was_tried(&app, &version),
         version,
         installable: kind.is_some(),
     }))
@@ -105,30 +135,34 @@ pub async fn desktop_update_install(app: AppHandle) -> AppResult<()> {
         Source::Sync(conf) => updater(&app, conf, kind)?,
         Source::Github(g) => github_updater(&app, g, kind)?,
     };
-    let mut update = updater
+    let update = updater
         .check()
         .await
         .map_err(update_err)?
         .ok_or_else(newer)?;
-    match &source {
-        Source::Sync(conf) => pin_download(&mut update, conf, kind)?,
-        Source::Github(g) if !g.owns(&update.download_url) => {
-            return Err(AppError::Conflict(tr!(UpdateMismatchServer)));
-        }
-        Source::Github(_) => {}
-    }
-    let mut done = 0u64;
     let ev = app.clone();
-    update
-        .download_and_install(
-            move |n, total| {
-                done += n as u64;
-                let _ = ev.emit("desktop-update-progress", Progress { done, total });
-            },
-            || {},
-        )
-        .await
-        .map_err(update_err)?;
+    let progress = move |done, total| {
+        let _ = ev.emit("desktop-update-progress", Progress { done, total });
+    };
+    // The package comes only from the source itself, not from the address in the descriptor: a server behind a gateway
+    // sees the container's internal address and would write that.
+    let bytes = match &source {
+        Source::Sync(conf) => {
+            engine::net_of(conf)?
+                .desktop_package(kind, progress)
+                .await?
+        }
+        Source::Github(g) if g.owns(&update.download_url) => {
+            g.download(update.download_url.clone(), progress).await?
+        }
+        Source::Github(_) => return Err(AppError::Conflict(tr!(UpdateMismatchServer))),
+    };
+    set_tried(&app, Some(&update.version))?;
+    // Verifies the signature first. On Windows it doesn't return: the app exits and the installer takes over.
+    if let Err(e) = update.install(bytes) {
+        let _ = set_tried(&app, None);
+        return Err(update_err(e));
+    }
     log::info!("program updated to {}, restarting", update.version);
     if relaunch_keeping_profile(&app) {
         crate::quit::now(&app);
@@ -172,6 +206,7 @@ pub fn updater<R: tauri::Runtime>(
     let tls = tls_config(&conf.server.ca_der()?)?;
     let (host, addrs) = (conf.server.h.clone(), conf.server.addrs());
     app.updater_builder()
+        .installer_args(installer_args(app))
         .endpoints(vec![endpoint])
         .map_err(|e| AppError::Other(e.to_string().into()))?
         .header("Authorization", format!("Bearer {token}"))
@@ -199,6 +234,7 @@ pub fn github_updater<R: tauri::Runtime>(
         .parse()
         .map_err(|e| AppError::Other(tr!(UpdateUrl, e = e)))?;
     app.updater_builder()
+        .installer_args(installer_args(app))
         .target(kind)
         .endpoints(vec![endpoint])
         .map_err(other)?
@@ -206,21 +242,6 @@ pub fn github_updater<R: tauri::Runtime>(
         .timeout(Duration::from_secs(30 * 60))
         .build()
         .map_err(other)
-}
-
-/// The package comes only from the server the profile is connected to, at the address from the connection string, not
-/// the one in the descriptor: a server behind a gateway sees the container's internal address and would write that. The
-/// updater still verifies the signature.
-pub fn pin_download(
-    update: &mut tauri_plugin_updater::Update,
-    conf: &engine::Conf,
-    kind: &str,
-) -> AppResult<()> {
-    let n = engine::net_of(conf)?;
-    update.download_url = format!("{}/file", n.desktop_endpoint(kind))
-        .parse()
-        .map_err(|e| AppError::Other(tr!(UpdateUrl, e = e)))?;
-    Ok(())
 }
 
 /// The version in the update descriptor must match the one the package was signed for (`desktop publish` signs with

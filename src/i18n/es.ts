@@ -721,6 +721,8 @@ export const es: Record<Key, string> = {
   "upd.hint":
     "Android pedirá permitir que Workflowice instale apps: permítelo. En Samsung, primero desactiva el Bloqueador automático (Ajustes → Seguridad y privacidad) y vuelve a activarlo tras la actualización. Tus registros se conservan.",
   "upd.availableDesktop": "Hay una versión nueva {v} disponible.",
+  "upd.tried":
+    "La versión {v} no se instaló la última vez. Windows pide permiso para los cambios después de cerrarse la aplicación: si lo rechaza o no responde, se queda la versión anterior. Inténtelo de nuevo y elija «Sí». Los detalles están en installer.log, en la carpeta de registros.",
   "upd.hintDesktop":
     "La app descarga el paquete, comprueba su firma, lo instala y se reinicia. Con los paquetes .deb y .rpm el sistema pide la contraseña de administrador; Windows pide permitir cambios.",
   "upd.portable":
