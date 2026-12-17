@@ -380,6 +380,7 @@ export const api = {
   flowSplit: (id: number, vertical: boolean) => call<void>("flow_split", { id, vertical }),
   /** The agent's whole tmux pane history as plain text; `null` if the channel is not in tmux (text comes from the app terminal). */
   flowText: (id: number) => call<string | null>("flow_text", { id }),
+  flowClipboard: () => call<string>("flow_clipboard"),
   flowPrimary: (text: string) => call<void>("flow_primary", { text }),
   flowPasteBlocked: (id: number, b: PasteBlocked) =>
     call<void>("flow_paste_blocked", {

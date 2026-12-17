@@ -17,10 +17,12 @@ import {
   dropPasteClicks,
   guardAgentPaste,
   isCopy,
+  isPaste,
   isTerminal,
   osc52Text,
   parseAttach,
   passToApp,
+  pasteUnlessNative,
   termTheme,
   termsToDrop,
   toBytes,
@@ -193,11 +195,8 @@ function create(id: number, appearance: Parameters<typeof cursorOptions>[0]): En
       if (sel) navigator.clipboard.writeText(sel).catch(() => {});
       return false;
     }
-    if ((ev.ctrlKey || ev.metaKey) && ev.shiftKey && ev.key.toLowerCase() === "v") {
-      navigator.clipboard
-        .readText()
-        .then((x) => t.paste(x))
-        .catch(() => {});
+    if (isPaste(ev)) {
+      pasteUnlessNative(host, api.flowClipboard, (x) => t.paste(x));
       return false;
     }
     return true;

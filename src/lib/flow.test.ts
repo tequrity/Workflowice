@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import type { FlowChannel } from "../api";
 import { LANGS, translate, type Key } from "../i18n";
 import {
@@ -21,6 +21,8 @@ import {
   channelsOf,
   channelState,
   isCopy,
+  isPaste,
+  pasteUnlessNative,
   isMarkdown,
   isProject,
   parentOf,
@@ -43,7 +45,7 @@ import {
 
 const k = (
   key: string,
-  mods: Partial<{ ctrlKey: boolean; metaKey: boolean; altKey: boolean; shiftKey: boolean }> = {},
+  mods: Partial<{ ctrlKey: boolean; metaKey: boolean; altKey: boolean; shiftKey: boolean; code: string }> = {},
 ) => ({ key, ctrlKey: false, metaKey: false, altKey: false, shiftKey: false, ...mods });
 
 const ch = (id: number, dir: string, extra: Partial<FlowChannel> = {}): FlowChannel => ({
@@ -77,6 +79,7 @@ describe("Flow hotkeys", () => {
     expect(passToApp(k("p", { ctrlKey: true }))).toBe(false);
     expect(isCopy(k("C", { ctrlKey: true, shiftKey: true }))).toBe(true);
     expect(isCopy(k("c", { ctrlKey: true }))).toBe(false);
+    expect(isCopy(k("С", { ctrlKey: true, shiftKey: true, code: "KeyC" }))).toBe(true); // Ukrainian layout
   });
 });
 
@@ -460,6 +463,14 @@ describe("window-level paste into an agent terminal", () => {
     off();
   });
 
+  it("keyboard paste reaches the agent with a Ukrainian layout too", () => {
+    const { textarea, reached, off } = setup(true);
+    textarea.dispatchEvent(key({ key: "М", code: "KeyV", ctrlKey: true, shiftKey: true }));
+    textarea.dispatchEvent(pasteEvent());
+    expect(reached).toEqual(["paste"]);
+    off();
+  });
+
   it("a paste a second after Ctrl+V (no longer from the key) does not reach the agent", () => {
     const { textarea, reached, off } = setup(true);
     textarea.dispatchEvent(key({ key: "v", ctrlKey: true }));
@@ -554,5 +565,30 @@ describe("explanation after a channel exits", () => {
   it("anything else is a plain exit code", () => {
     expect(exitNote(0, false)).toEqual({ key: "flow.exited", code: 0 });
     expect(exitNote(127, false)).toEqual({ key: "flow.exited", code: 127 });
+  });
+});
+
+describe("Ctrl+Shift+V", () => {
+  const press = async (native: boolean) => {
+    vi.useFakeTimers();
+    const el = document.createElement("div");
+    const read = vi.fn(async () => "text");
+    const paste = vi.fn();
+    pasteUnlessNative(el, read, paste);
+    if (native) el.dispatchEvent(new Event("paste"));
+    await vi.advanceTimersByTimeAsync(1000);
+    vi.useRealTimers();
+    return paste.mock.calls;
+  };
+  it("the webview pasted by itself: not pasted twice", async () => {
+    expect(await press(true)).toEqual([]);
+  });
+  it("the webview did nothing (non-Latin layout): the core supplies the text", async () => {
+    expect(await press(false)).toEqual([["text"]]);
+  });
+  it("is recognized in any layout, unlike Ctrl+V, which belongs to the agent", () => {
+    const e = { key: "М", code: "KeyV", ctrlKey: true, metaKey: false, altKey: false, shiftKey: true };
+    expect(isPaste(e)).toBe(true);
+    expect(isPaste({ ...e, shiftKey: false })).toBe(false);
   });
 });

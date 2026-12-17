@@ -513,6 +513,16 @@ pub const TMUX_SETTING: &str = "flowTmux";
 /// Channel → the commit its session started from (for change review).
 pub const BASE_SETTING: &str = "flowSessionBase";
 
+/// Text to paste into a Flow terminal.
+#[tauri::command]
+pub async fn flow_clipboard() -> AppResult<String> {
+    tauri::async_runtime::spawn_blocking(crate::primary::clipboard_text)
+        .await
+        .map_err(|e| e.to_string())
+        .and_then(|r| r)
+        .map_err(|e| AppError::Other(e.into()))
+}
+
 /// Terminal selection goes to the Linux primary selection (middle click). An error doesn't interrupt anything: log
 /// only.
 #[tauri::command]

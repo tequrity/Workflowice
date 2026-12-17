@@ -5,6 +5,7 @@ import { isTauri } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
 import { api, errorMessage, type AppInfo, type AppSettings, type ProfileMeta, type ProfilesView } from "../api";
 import { asLang, dirOf, isLang, systemLang, type Lang } from "../i18n";
+import { letterKey } from "../lib/letterKey";
 import { rollDay, today } from "../lib/dates";
 import { latestWriter } from "../lib/latestWrite";
 import { applyAppearance, msToMoodChange, normalizeAppearance, resolveMode, type Appearance } from "../theme/tokens";
@@ -361,7 +362,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
       // Ctrl+P — note search from any page.
       // In the Flow terminal Ctrl+P belongs to the agent (previous command).
       const inTerminal = e.target instanceof Element && !!e.target.closest(".xterm");
-      if ((e.ctrlKey || e.metaKey) && !e.shiftKey && !e.altKey && e.key.toLowerCase() === "p" && me && !inTerminal) {
+      if ((e.ctrlKey || e.metaKey) && !e.shiftKey && !e.altKey && letterKey(e) === "p" && me && !inTerminal) {
         e.preventDefault();
         setPage("notes");
         bump("notesSearch");

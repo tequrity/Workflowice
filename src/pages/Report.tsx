@@ -2,6 +2,7 @@
 import { EditorContent, useEditor, type Editor } from "@tiptap/react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { api, fileUrl, saveExportOnPhone, shareOnPhone, type ReportVersion } from "../api";
+import { letterKey } from "../lib/letterKey";
 import { isAndroid } from "../lib/platform";
 import { EditorToolbar as Toolbar } from "../components/EditorToolbar";
 import { Icon } from "../components/Icon";
@@ -136,7 +137,7 @@ function ReportEditor({ day, initial, onSaved }: { day: string; initial: string;
   // Ctrl+S saves now.
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "s") {
+      if ((e.ctrlKey || e.metaKey) && letterKey(e) === "s") {
         e.preventDefault();
         void save();
       }

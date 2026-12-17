@@ -567,6 +567,7 @@ pub fn run() {
             flow_commands::flow_text,
             flow_commands::flow_split,
             flow_commands::flow_diff,
+            flow_commands::flow_clipboard,
             flow_commands::flow_primary,
             flow_commands::flow_paste_blocked,
             flow_commands::flow_usage,

@@ -2,8 +2,9 @@
 import type { GitRemote, GitState } from "../api";
 import type { FlowChannel, PasteBlocked } from "../api";
 import type { Key } from "../i18n";
+import { letterKey } from "./letterKey";
 
-type KeyLike = { key: string; ctrlKey: boolean; metaKey: boolean; altKey: boolean; shiftKey: boolean };
+type KeyLike = { key: string; code?: string; ctrlKey: boolean; metaKey: boolean; altKey: boolean; shiftKey: boolean };
 
 /** Ctrl+1…9: channel number in the list (0…8); otherwise `null`. */
 export function channelHotkey(e: KeyLike): number | null {
@@ -21,12 +22,39 @@ export function passToApp(e: KeyLike): boolean {
  * the agent).
  */
 export function isSearchKey(e: KeyLike): boolean {
-  return (e.ctrlKey || e.metaKey) && e.shiftKey && !e.altKey && e.key.toLowerCase() === "f";
+  return (e.ctrlKey || e.metaKey) && e.shiftKey && !e.altKey && letterKey(e) === "f";
 }
 
 /** Copy the selection in the terminal (Ctrl+C there means "interrupt" for the agent, so copying uses Shift). */
 export function isCopy(e: KeyLike): boolean {
-  return (e.ctrlKey || e.metaKey) && e.shiftKey && !e.altKey && e.key.toLowerCase() === "c";
+  return (e.ctrlKey || e.metaKey) && e.shiftKey && !e.altKey && letterKey(e) === "c";
+}
+
+/** Paste in the terminal: Ctrl+Shift+V (Ctrl+V belongs to the agent). */
+export function isPaste(e: KeyLike): boolean {
+  return (e.ctrlKey || e.metaKey) && e.shiftKey && !e.altKey && letterKey(e) === "v";
+}
+
+/** How long the webview gets to paste by itself. */
+const NATIVE_PASTE_MS = 150;
+
+/**
+ * Ctrl+Shift+V was pressed in `el`: usually the webview pastes by itself. With a non-Latin keyboard layout WebKitGTK does
+ * not, so then the text comes from the app core.
+ */
+export function pasteUnlessNative(el: HTMLElement, read: () => Promise<string>, paste: (text: string) => void) {
+  let native = false;
+  const seen = () => {
+    native = true;
+  };
+  el.addEventListener("paste", seen, true);
+  setTimeout(() => {
+    el.removeEventListener("paste", seen, true);
+    if (native) return;
+    read()
+      .then((text) => text && paste(text))
+      .catch(() => {});
+  }, NATIVE_PASTE_MS);
 }
 
 export type ChannelState = "waiting" | "unread" | "running" | "failed" | "stopped";
@@ -383,8 +411,7 @@ export function dropPasteClicks(data: string): string {
  * Paste into an agent's terminal only from a user action on that terminal itself; otherwise text from another page
  * could reach the agent, with a newline acting as Enter. A paste event doesn't say where it came from, so it is let
  * through only if, within a second before it, a paste key was pressed in this terminal (Ctrl/⌘+V, Shift+Insert) or the
- * wheel was clicked (on Linux that deliberately pastes the selection). Ctrl+Shift+V pastes via `term.paste`, without an
- * event. A plain terminal has no restrictions.
+ * wheel was clicked (on Linux that deliberately pastes the selection). A plain terminal has no restrictions.
  */
 export function guardAgentPaste(
   el: HTMLElement,
@@ -438,7 +465,7 @@ const PASTE_GESTURE_MS = 1000;
 
 /** Keys the user pastes with deliberately: Ctrl/⌘+V and Shift+Insert. */
 function isPasteKey(e: KeyboardEvent): boolean {
-  return ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "v") || (e.shiftKey && e.key === "Insert");
+  return ((e.ctrlKey || e.metaKey) && letterKey(e) === "v") || (e.shiftKey && e.key === "Insert");
 }
 
 /** Wheel (middle button) click closes a channel or opens a terminal. */

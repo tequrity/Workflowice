@@ -26,6 +26,21 @@ pub fn set(_text: &str) -> Result<(), String> {
     Ok(())
 }
 
+/// Text from the regular clipboard, for the paste keys the webview does not handle itself (see `pasteUnlessNative` in the
+/// UI). Nothing on other systems: there the webview always does.
+#[cfg(target_os = "linux")]
+pub fn clipboard_text() -> Result<String, String> {
+    match arboard::Clipboard::new().and_then(|mut c| c.get_text()) {
+        Err(arboard::Error::ContentNotAvailable) => Ok(String::new()),
+        r => r.map_err(|e| e.to_string()),
+    }
+}
+
+#[cfg(not(target_os = "linux"))]
+pub fn clipboard_text() -> Result<String, String> {
+    Ok(String::new())
+}
+
 #[cfg(all(test, target_os = "linux"))]
 mod tests {
     /// Manual check on a live session (replaces the user's selection): `cargo test primary -- --ignored`.
@@ -42,5 +57,14 @@ mod tests {
             .text()
             .unwrap();
         assert_eq!(got, "перевірка Workflowice");
+    }
+
+    /// Manual check as well: replaces the user's clipboard.
+    #[test]
+    #[ignore]
+    fn the_regular_clipboard_is_read_for_the_paste_keys() {
+        let mut owner = arboard::Clipboard::new().unwrap();
+        owner.set_text("вставка Workflowice").unwrap();
+        assert_eq!(super::clipboard_text().unwrap(), "вставка Workflowice");
     }
 }
