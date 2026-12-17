@@ -526,7 +526,7 @@ export function MessageItem({
     <div className="msg-row" data-msg={m.id}>
       <div className={`msg-wrap${selected && selStep === null ? " msg-selected" : ""}${selected ? " msg-topic" : ""}`}>
         <div
-          className="content-card msg-card"
+          className={`content-card msg-card${m.cancelled ? " cancelled" : ""}`}
           title={selected && selStep === null ? t("chat.unpickTopic") : t("chat.pickTopic")}
           onClick={(e) => {
             if (editing === null && clickSelects(e.target, window.getSelection()?.toString() ?? "")) onPick(m.id, null);
@@ -616,9 +616,10 @@ export function MessageItem({
               <span className="tabular">
                 <Roll text={clock(taskTotalMs(task, now))} />
               </span>{" "}
-              · {t(`tasks.${task.state}`)}
+              · {t(m.cancelled ? "tasks.cancelled" : `tasks.${task.state}`)}
             </span>
           )}
+          {!task && m.cancelled && <span className="badge">{t("tasks.cancelled")}</span>}
           <span className="msg-actions">
             {(!task || task.state !== "running") && (
               <button
@@ -691,6 +692,14 @@ export function MessageItem({
               onClick={() => onSelect(selected ? null : m.id)}
             >
               <Icon name="steps" size={14} />
+            </button>
+            <button
+              className="icon-btn sm"
+              title={t(m.cancelled ? "tasks.restore" : "tasks.cancel")}
+              aria-label={t(m.cancelled ? "tasks.restore" : "tasks.cancel")}
+              onClick={() => api.cancelProcess("message", m.id, !m.cancelled).then(onChanged).catch(fail)}
+            >
+              <Icon name={m.cancelled ? "restore" : "ban"} size={14} />
             </button>
             <button
               className="icon-btn sm"
@@ -867,7 +876,7 @@ function ProcessRow({
     >
       {tree && <TreeToggle open={tree.open} onToggle={tree.onToggle} />}
       <div className="grow" style={{ minWidth: 0 }}>
-        <div className="side-title">
+        <div className={`side-title${m.cancelled ? " cancelled" : ""}`}>
           {m.mark && (
             <span className="side-mark" aria-hidden>
               {m.mark}{" "}
@@ -883,7 +892,7 @@ function ProcessRow({
           {task && (
             <span
               className={`badge ${task.state === "running" ? "ok" : task.state === "paused" ? "warn" : ""}`}
-              title={t(`tasks.${task.state}`)}
+              title={t(m.cancelled ? "tasks.cancelled" : `tasks.${task.state}`)}
             >
               <span className="tabular">
                 <Roll text={clock(taskTotalMs(task, now))} />

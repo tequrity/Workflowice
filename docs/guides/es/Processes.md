@@ -14,6 +14,15 @@ Llena cualquier entrada del informe, tarea o evento con un proceso: pasos, descr
 
 En el teléfono, los botones del paso (↑ ↓ ＋ ✎ y la papelera) van en su propia fila bajo el texto, y los elementos anidados tienen muy poca sangría: así incluso un paso profundo se lee en líneas, no en una columna de letras.
 
+## Cómo controlar un proceso
+
+1. Pulsa un icono en la tarjeta de la izquierda, o elige el proceso y pulsa un botón encima de los pasos, a la derecha.
+2. ▶ inicia o reanuda, ⏸ pausa, ✓ termina.
+3. <kbd>Cancelar el proceso</kbd> detiene el temporizador y tacha el nombre en el chat, aquí y en el informe. El tiempo y todos los pasos se conservan: ahí puedes explicar el motivo.
+4. ¿Cambiaste de idea? Pulsa <kbd>Restaurar el proceso</kbd>.
+
+También puedes cancelar un proceso en el chat: el icono 🚫 bajo la entrada.
+
 ## Cómo cambiar el nombre de un proceso
 
 1. Elige el proceso a la izquierda.

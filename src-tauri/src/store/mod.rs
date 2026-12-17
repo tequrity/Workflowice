@@ -3,6 +3,7 @@
 
 pub mod agent_keys;
 pub mod attachments;
+pub mod cancel;
 pub mod channels;
 pub mod events;
 pub mod messages;

@@ -5,6 +5,7 @@ import { flattenTree } from "../lib/chatFeed";
 import { statusBadge } from "../components/DayPanel";
 import { MarkDialog } from "../components/MarkDialog";
 import { Icon } from "../components/Icon";
+import { ProcessActions } from "../components/ProcessActions";
 import { Confirm, Field, Segmented } from "../components/ui";
 import { useLang, useT } from "../i18n";
 import { TopBar } from "../layout/Shell";
@@ -39,7 +40,7 @@ function TitleEditor({ item, onSaved }: { item: ProcessItem; onSaved: () => void
         {marking && item.messageId !== null && (
           <MarkDialog id={item.messageId} mark={item.mark ?? ""} onClose={() => setMarking(false)} onSaved={onSaved} />
         )}
-        <h2 className="grow" style={{ margin: 0, overflowWrap: "anywhere" }}>
+        <h2 className={`grow${item.cancelled ? " cancelled" : ""}`} style={{ margin: 0, overflowWrap: "anywhere" }}>
           {item.mark && <span className="side-mark">{item.mark} </span>}
           <bdi>{item.title}</bdi>
         </h2>
@@ -274,8 +275,18 @@ export default function Processes() {
       })
       .catch(fail);
 
+  // After an action: the timer of a report entry turns it into a task, which stays selected.
+  const changed = (i: ProcessItem) => (started?: number) => {
+    if (started !== undefined && sel?.refType === i.refType && sel.refId === i.refId)
+      setSel({ refType: "task", refId: started });
+    void loadItems();
+    bump("messages", "tasks", "report", "events");
+  };
+
   const stateBadge = (i: ProcessItem) =>
-    i.refType === "message" ? null : i.refType === "event" ? (
+    i.cancelled ? (
+      <span className="badge">{t("tasks.cancelled")}</span>
+    ) : i.refType === "message" ? null : i.refType === "event" ? (
       statusBadge(i.state, t)
     ) : (
       <span className={`badge ${i.state === "done" ? "ok" : i.state === "running" ? "" : "warn"}`}>
@@ -314,10 +325,19 @@ export default function Processes() {
           {items.map((i) => {
             const active = sel?.refType === i.refType && sel.refId === i.refId;
             return (
-              <button
+              <div
                 key={`${i.refType}-${i.refId}`}
-                className="content-card"
+                className="content-card proc-card"
+                role="button"
+                tabIndex={0}
+                aria-pressed={active}
                 onClick={() => setSel({ refType: i.refType, refId: i.refId })}
+                onKeyDown={(e) => {
+                  if (e.target === e.currentTarget && (e.key === "Enter" || e.key === " ")) {
+                    e.preventDefault();
+                    setSel({ refType: i.refType, refId: i.refId });
+                  }
+                }}
                 style={{
                   padding: "10px 12px",
                   textAlign: "start",
@@ -344,12 +364,17 @@ export default function Processes() {
                   <span className="grow" />
                   {stateBadge(i)}
                 </div>
-                <div style={{ marginTop: 4, fontWeight: 600 }}>
-                  {i.mark && <span className="side-mark">{i.mark} </span>}
-                  <bdi>{i.title}</bdi>
+                <div className="row proc-card-main">
+                  <div className="grow" style={{ minWidth: 0, overflowWrap: "anywhere" }}>
+                    <div className={i.cancelled ? "cancelled" : undefined} style={{ fontWeight: 600 }}>
+                      {i.mark && <span className="side-mark">{i.mark} </span>}
+                      <bdi>{i.title}</bdi>
+                    </div>
+                    {i.steps > 0 && <div className="muted small">{t("proc.stepsCount", { n: i.steps })}</div>}
+                  </div>
+                  <ProcessActions item={i} compact onDone={changed(i)} />
                 </div>
-                {i.steps > 0 && <div className="muted small">{t("proc.stepsCount", { n: i.steps })}</div>}
-              </button>
+              </div>
             );
           })}
         </section>
@@ -372,7 +397,10 @@ export default function Processes() {
                   bump("messages", "tasks", "report", "events");
                 }}
               />
-              <h3>{t("proc.steps")}</h3>
+              <div className="row wrap proc-head">
+                <h3 className="grow">{t("proc.steps")}</h3>
+                <ProcessActions item={current} onDone={changed(current)} />
+              </div>
               {steps.length === 0 && <p className="muted">{t("proc.noSteps")}</p>}
               <ol className="stack" style={{ listStyle: "none", padding: 0, margin: 0, gap: 8 }}>
                 {flattenTree(steps).map(({ step: s, depth, num, first, last }) => (

@@ -1566,6 +1566,13 @@ const handlers: Record<string, (a: Record<string, unknown>) => unknown> = {
   },
   event_get: (a) => events.find((e) => e.id === a.id),
   // Like store::processes::items in the core: only the days asked for, newest first.
+  process_cancel: (a) => {
+    const t = a.refType === "task" ? tasks.find((x) => x.id === a.refId) : undefined;
+    const m = messages.find((x) => x.id === (t ? t.messageId : a.refId));
+    if (m) m.cancelled = Boolean(a.on);
+    const task = t ?? m?.task;
+    if (task) task.state = a.on ? "done" : "paused";
+  },
   process_items: (a) => {
     const list = [
       ...tasks.map((t) => ({
@@ -1577,6 +1584,7 @@ const handlers: Record<string, (a: Record<string, unknown>) => unknown> = {
         steps: steps[`task:${t.id}`]?.length ?? 0,
         messageId: t.messageId,
         mark: messages.find((m) => m.id === t.messageId)?.mark ?? "",
+        cancelled: messages.find((m) => m.id === t.messageId)?.cancelled,
         at: t.createdAt,
       })),
       ...events.map((e) => ({
@@ -1601,6 +1609,7 @@ const handlers: Record<string, (a: Record<string, unknown>) => unknown> = {
           steps: steps[`message:${m.id}`]?.length ?? 0,
           messageId: m.id,
           mark: m.mark,
+          cancelled: m.cancelled,
           at: m.createdAt,
         })),
     ];
@@ -2003,10 +2012,14 @@ const SHARED = new Set([
   "message_send",
   "task_start_for_message",
   "task_action",
+  "process_cancel",
   "chat_step",
   "event_set_status",
   "message_mark",
 ]);
+// ?cancelled=1 — the first two chat entries of today are cancelled.
+if (q.get("cancelled"))
+  for (const m of messages.filter((x) => x.kind === "text" && x.day === today).slice(0, 2)) m.cancelled = true;
 const share = REC ? new BroadcastChannel("wf-demo-sync") : null;
 mockIPC(
   (cmd, args) => {
@@ -2378,6 +2391,12 @@ if (q.get("layout")) {
           const title = document.querySelector<HTMLElement>(".topbar h1");
           if (title && title.offsetWidth < 60 && title.textContent?.trim()) bad.push(title);
           bad.push(...[...document.querySelectorAll<HTMLElement>(".topbar .btn")].filter(textOverflows));
+          // The conversation search label is fully visible next to its shortcut; the ring label stays inside the ring.
+          const label = document.querySelector<HTMLElement>(".search-field span");
+          if (label?.offsetWidth && label.scrollWidth > label.clientWidth + 1) bad.push(label.parentElement!);
+          const ringLabel = document.querySelector<SVGTextElement>(".mring-svg .rl");
+          if (ringLabel?.getComputedTextLength && ringLabel.getComputedTextLength() > 74)
+            bad.push(ringLabel.closest<HTMLElement>(".mring")!);
           // The top card on desktop is one row: from 900 px and with the right column open the buttons don't wrap to a
           // second row.
           const bar = document.querySelector<HTMLElement>(".topbar");

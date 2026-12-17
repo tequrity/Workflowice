@@ -315,6 +315,9 @@ export const bn: Record<Key, string> = {
   "tasks.running": "চলছে",
   "tasks.paused": "বিরতিতে",
   "tasks.done": "শেষ",
+  "tasks.cancelled": "বাতিল",
+  "tasks.cancel": "প্রক্রিয়া বাতিল করুন",
+  "tasks.restore": "প্রক্রিয়া ফিরিয়ে আনুন",
 
   "cd.title": "কাউন্টডাউন",
   "cd.text": "মনে করান…",
@@ -956,6 +959,7 @@ export const bn: Record<Key, string> = {
     "এজেন্ট লাইট থিমে চালু হয়েছিল, কিন্তু অ্যাপ এখন ডার্ক। এজেন্ট চালুর সময় থিম নেয় — চ্যানেল রিস্টার্ট করুন; কথোপকথন চলতে থাকবে।",
   "flow.themeRestart": "রিস্টার্ট",
   "flow.exited": "প্রসেসটি বন্ধ হয়েছে (কোড {code})।",
+  "flow.installing": "ইনস্টল হচ্ছে: {time}",
   "flow.exitedSignal": "প্রসেসটি সিগন্যাল {signal} দিয়ে বন্ধ করা হয়েছে (কোড {code})।",
   "flow.stoppedNote": "থেমে আছে। চালিয়ে যেতে “আবার চালু করুন” চাপুন।",
   "flow.agentMissing": "{agent} ইনস্টল করা নেই।",

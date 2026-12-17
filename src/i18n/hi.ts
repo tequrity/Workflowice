@@ -317,6 +317,9 @@ export const hi: Record<Key, string> = {
   "tasks.running": "चल रहा है",
   "tasks.paused": "रुका हुआ",
   "tasks.done": "खत्म",
+  "tasks.cancelled": "रद्द",
+  "tasks.cancel": "प्रक्रिया रद्द करें",
+  "tasks.restore": "प्रक्रिया वापस लाएँ",
 
   "cd.title": "उलटी गिनती",
   "cd.text": "इतनी देर में याद दिलाएं…",
@@ -954,6 +957,7 @@ export const hi: Record<Key, string> = {
     "एजेंट हल्की थीम के साथ शुरू हुआ था, लेकिन ऐप अब गहरी थीम में है। एजेंट शुरू होते समय थीम लेता है — चैनल फिर से शुरू करें; बातचीत जारी रहेगी।",
   "flow.themeRestart": "फिर से शुरू करें",
   "flow.exited": "प्रोसेस बंद हो गई (कोड {code})।",
+  "flow.installing": "इंस्टॉल हो रहा है: {time}",
   "flow.exitedSignal": "प्रोसेस सिग्नल {signal} से बंद की गई (कोड {code})।",
   "flow.stoppedNote": "रुका हुआ। जारी रखने के लिए “फिर से शुरू करें” दबाएं।",
   "flow.agentMissing": "{agent} इंस्टॉल नहीं है।",

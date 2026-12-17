@@ -14,6 +14,15 @@ Füllen Sie einen beliebigen Berichtseintrag, eine Aufgabe oder einen Termin mit
 
 Auf dem Telefon sitzen die Schaltflächen eines Schritts (↑ ↓ ＋ ✎ und der Papierkorb) in einer eigenen Zeile unter dem Text, und verschachtelte Punkte sind nur leicht eingerückt — so liest sich auch ein tiefer Schritt in Zeilen und nicht als Buchstabenspalte.
 
+## Einen Vorgang steuern
+
+1. Das Symbol auf der Karte links drücken oder den Vorgang auswählen und rechts über den Schritten eine Schaltfläche drücken.
+2. ▶ startet oder setzt fort, ⏸ hält an, ✓ beendet.
+3. <kbd>Vorgang abbrechen</kbd> hält den Timer an und streicht den Namen im Chat, hier und im Bericht durch. Die Zeit und alle Schritte bleiben, dort lässt sich der Grund erklären.
+4. Doch nicht? <kbd>Vorgang wiederherstellen</kbd> drücken.
+
+Abbrechen geht auch im Chat: das Symbol 🚫 unter dem Eintrag.
+
 ## So benennen Sie einen Prozess um
 
 1. Wählen Sie links den Prozess.

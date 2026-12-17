@@ -14,6 +14,15 @@ Fill any report entry, task or event with a process: steps, descriptions, notes.
 
 On the phone the step buttons (↑ ↓ ＋ ✎ and the bin) sit on their own row under the text, and nested items are indented only slightly — so even a deep step reads in lines, not a column of letters.
 
+## How to control a process
+
+1. Press an icon on the card on the left, or pick a process and press a button above the steps on the right.
+2. ▶ starts or resumes, ⏸ pauses, ✓ finishes.
+3. <kbd>Cancel the process</kbd> stops the timer and strikes the name through in the chat, here and in the report. The time spent and all steps stay, so they can explain why it was cancelled.
+4. Changed your mind? Press <kbd>Restore the process</kbd>.
+
+You can cancel a process in the chat too: the 🚫 icon under the entry.
+
 ## How to rename a process
 
 1. Pick the process on the left.

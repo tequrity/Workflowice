@@ -333,6 +333,9 @@ export const de: Record<Key, string> = {
   "tasks.running": "läuft",
   "tasks.paused": "pausiert",
   "tasks.done": "beendet",
+  "tasks.cancelled": "abgebrochen",
+  "tasks.cancel": "Vorgang abbrechen",
+  "tasks.restore": "Vorgang wiederherstellen",
 
   "cd.title": "Countdown",
   "cd.text": "Erinnern in…",
@@ -990,6 +993,7 @@ export const de: Record<Key, string> = {
     "Der Agent wurde mit hellem Design gestartet, die App ist jetzt aber dunkel. Der Agent übernimmt das Design beim Start — starten Sie den Kanal neu; die Unterhaltung wird fortgesetzt.",
   "flow.themeRestart": "Neu starten",
   "flow.exited": "Der Prozess wurde beendet (Code {code}).",
+  "flow.installing": "Installation läuft: {time}",
   "flow.exitedSignal": "Der Prozess wurde durch Signal {signal} beendet (Code {code}).",
   "flow.stoppedNote": "Gestoppt. Drücken Sie „Neu starten“, um fortzufahren.",
   "flow.agentMissing": "{agent} ist nicht installiert.",

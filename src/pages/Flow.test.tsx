@@ -135,6 +135,19 @@ describe("Flow page", () => {
     expect((await screen.findByText(/Зупинено\. Натисніть/)).textContent).not.toMatch(/код 0/);
   });
 
+  it("a running agent installer shows how long it has been running", async () => {
+    channels = [ch({ agent: "custom", command: "irm x | iex", installingSince: Date.now() - 125_000 })];
+    render(<Flow />);
+    expect((await screen.findByText(/Встановлення триває/)).textContent).toMatch(/2:0[56]/);
+  });
+
+  it("a channel that installs nothing shows no installer time", async () => {
+    channels = [ch()];
+    render(<Flow />);
+    await screen.findByTestId("flow-terminal");
+    expect(screen.queryByText(/Встановлення триває/)).toBeNull();
+  });
+
   it("Esc closes 'Changes'", async () => {
     channels = [ch()];
     render(<Flow />);

@@ -14,6 +14,15 @@ Remplissez n'importe quelle entrée du rapport, tâche ou événement d'un proce
 
 Sur le téléphone, les boutons des étapes (↑ ↓ ＋ ✎ et la corbeille) sont sur leur propre ligne sous le texte, et les éléments imbriqués ne sont que légèrement décalés — ainsi, même une étape profonde se lit en lignes, et non en colonne de lettres.
 
+## Comment piloter un processus
+
+1. Appuyez sur une icône de la carte à gauche, ou choisissez un processus et appuyez sur un bouton au-dessus des étapes, à droite.
+2. ▶ démarre ou reprend, ⏸ met en pause, ✓ termine.
+3. <kbd>Annuler le processus</kbd> arrête le minuteur et barre le nom dans le chat, ici et dans le rapport. Le temps passé et toutes les étapes restent : elles peuvent expliquer pourquoi.
+4. Vous avez changé d'avis ? Appuyez sur <kbd>Rétablir le processus</kbd>.
+
+L'annulation est aussi possible dans le chat : l'icône 🚫 sous l'entrée.
+
 ## Comment renommer un processus
 
 1. Choisissez le processus à gauche.

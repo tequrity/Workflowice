@@ -1,7 +1,7 @@
 // Flow channel metrics in the right column: "Tokens" (a cache-share ring and the total for the selected period), "Week"
 // (tokens per day) and "Controls" (start, stop, spending and period). "Projects" follows below with its own scrolling;
 // the Flow page renders both into the right column.
-import { useEffect, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { api, type FlowChannel, type FlowUsage } from "../api";
 import { localeOf, useT } from "../i18n";
 import { compactTokens, money, pricesFrom, summary, weekBars } from "../lib/costs";
@@ -33,6 +33,32 @@ const HEX = Array.from({ length: 6 }, (_, i) => {
 /** Spending period in days from the profile settings: 1, 7 or 30, "Today" by default. */
 export function costDays(v: unknown): number {
   return (PERIODS as readonly number[]).includes(v as number) ? (v as number) : 1;
+}
+
+/** Width inside the ring at the label's height, in picture units. */
+const LABEL_WIDTH = 72;
+
+/** Label inside the ring: in a language or style where it is wider than the ring, its font shrinks to fit. */
+function RingLabel({ text }: { text: string }) {
+  const { appearance } = useApp();
+  const ref = useRef<SVGTextElement>(null);
+  useLayoutEffect(() => {
+    const fit = () => {
+      const el = ref.current;
+      if (!el?.getComputedTextLength) return;
+      el.style.fontSize = "";
+      const width = el.getComputedTextLength();
+      if (width > LABEL_WIDTH)
+        el.style.fontSize = `${((parseFloat(getComputedStyle(el).fontSize) * LABEL_WIDTH) / width).toFixed(1)}px`;
+    };
+    fit();
+    void document.fonts?.ready.then(fit);
+  }, [text, appearance]);
+  return (
+    <text ref={ref} className="rl" x="70" y="98">
+      {text}
+    </text>
+  );
 }
 
 export function FlowMetrics({
@@ -147,15 +173,7 @@ export function FlowMetrics({
                 <text x="70" y="74">
                   {s ? `${pct}%` : "…"}
                 </text>
-                {/* A long label (some languages) shrinks to the ring's width rather than overflowing it. */}
-                <text
-                  className="rl"
-                  x="70"
-                  y="98"
-                  {...(t("metrics.cache").length > 12 ? { textLength: 66, lengthAdjust: "spacingAndGlyphs" } : {})}
-                >
-                  {t("metrics.cache")}
-                </text>
+                <RingLabel text={t("metrics.cache")} />
               </svg>
               <div className="mlegend tabular">
                 <span>

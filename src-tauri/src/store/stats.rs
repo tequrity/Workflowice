@@ -105,7 +105,7 @@ pub fn for_days(conn: &Connection, days: &[String], now: i64) -> AppResult<Vec<D
             tasks_created: ts.iter().filter(|t| &t.day == day).count() as i64,
             tasks_done: ts
                 .iter()
-                .filter(|t| t.done_at.is_some_and(|d| d >= from && d < to))
+                .filter(|t| !t.cancelled && t.done_at.is_some_and(|d| d >= from && d < to))
                 .count() as i64,
             messages: count("SELECT count(*) FROM messages WHERE day = ?1 AND kind = 'text'")?,
             task_time_ms: task_time,
@@ -206,7 +206,7 @@ pub fn day_tasks(conn: &Connection, day: &str, now: i64) -> AppResult<Vec<DayTas
             let total_ms = sum(&parts);
             (total_ms > 0).then(|| DayTask {
                 id: t.id,
-                done: t.state == "done",
+                done: t.state == "done" && !t.cancelled,
                 title: t.title,
                 channel_id: t.channel_id,
                 parts: parts.into_iter().map(|(s, e)| [s, e]).collect(),

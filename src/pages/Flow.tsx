@@ -1137,6 +1137,11 @@ export default function Flow() {
                   )}
                 </p>
               )}
+              {ch.running && ch.installingSince != null && (
+                <p className="flow-note muted small" role="status">
+                  <InstallClock since={ch.installingSince} />
+                </p>
+              )}
               {!ch.running && !startErr[ch.id] && (
                 <p className="flow-note muted small" role="status">
                   {ch.exit !== null
@@ -1346,4 +1351,16 @@ export default function Flow() {
       )}
     </>
   );
+}
+
+/** How long an agent installer has been running: it can go quiet for minutes while it downloads. */
+function InstallClock({ since }: { since: number }) {
+  const t = useT();
+  const [now, setNow] = useState(() => Date.now());
+  useEffect(() => {
+    const timer = setInterval(() => setNow(Date.now()), 1000);
+    return () => clearInterval(timer);
+  }, []);
+  const s = Math.max(0, Math.floor((now - since) / 1000));
+  return <>{t("flow.installing", { time: `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}` })}</>;
 }

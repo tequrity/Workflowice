@@ -65,6 +65,8 @@ export type Task = {
   eventId?: number | null;
 };
 export type Message = {
+  /** Cancelled: the text is struck through, sub-items stay as they were. */
+  cancelled?: boolean;
   id: number;
   day: string;
   createdAt: number;
@@ -108,6 +110,8 @@ export type Repeat = "daily" | "weekdays" | "weekly" | "monthly";
 /** For a recurring event: change or delete only this one, or this and following ones. */
 export type SeriesScope = "one" | "following";
 export type ProcessItem = {
+  /** Cancelled: the name is struck through. */
+  cancelled?: boolean;
   refType: "message" | "task" | "event";
   refId: number;
   title: string;
@@ -170,6 +174,8 @@ export type FlowChannel = {
   waiting?: boolean;
   /** Runs inside a tmux session: copy with Shift + selection. */
   tmux?: boolean;
+  /** An agent installer is running: when it started (ms). */
+  installingSince?: number | null;
 };
 export type FlowEntry = { name: string; path: string; dir: boolean };
 export type FlowListing = { root: string; dir: string; entries: FlowEntry[] };
@@ -568,6 +574,8 @@ export const api = {
   deleteComment: (commentId: number) => call<PlannerEvent>("event_comment", { action: "delete", commentId }),
   snooze: (id: number, minutes: number) => call<PlannerEvent>("event_snooze", { id, minutes }),
 
+  /** Cancel a process or take it back (`on` = false); its time and sub-items stay. */
+  cancelProcess: (refType: string, refId: number, on: boolean) => call<void>("process_cancel", { refType, refId, on }),
   processItems: (from: string, to: string) => call<ProcessItem[]>("process_items", { from, to }),
   steps: (refType: string, refId: number) => call<Step[]>("process_steps", { refType, refId }),
   addStep: (refType: string, refId: number, title: string, body: string, parentId: number | null = null) =>

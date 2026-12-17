@@ -4,6 +4,20 @@ All notable changes to Workflowice are documented in this file. The format is ba
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project follows
 [Semantic Versioning](https://semver.org/).
 
+## [0.59.3] — 2026-12-18
+
+### Added
+
+- **Control processes on the Processes page** — start, pause, resume, finish or cancel right on a card or above the steps; before, you could only add steps there.
+- **Cancel a process** — on the Processes page and in the chat. The name is struck through in the chat, the list and the report; the time spent and all sub-items stay, so they can explain why. **Restore the process** takes it back. An older version on another device shows a cancelled process as finished.
+
+### Fixed
+
+- **The end of an agent's installation is visible** — when the installer is done, the terminal says so and the cursor no longer blinks as if it hung. The same line ends every custom command, with the error code if it failed. While it downloads, the time is shown above the terminal; the installer itself no longer runs a timer inside PowerShell, which Windows Defender took for a trojan when an installation failed.
+- **A failed installation is explained** — instead of a page of code, a short message says what happened; Codex no longer ends with a question whether to start it, and a silent download no longer looks like “the agent is waiting for you”.
+- **The first visit to a section is fast** — a section you open for the first time no longer waits a third of a second.
+- **Overlapping labels in Flow** — the search label no longer runs under **Ctrl+Shift+F**, and the label in the token ring stays inside the ring, in every language.
+
 ## [0.59.2] — 2026-12-17
 
 ### Fixed

@@ -50,14 +50,14 @@ fn expand(text: &str, env: &HashMap<String, String>) -> String {
 
 /// Command line of a PowerShell installer (`irm … | iex`). These scripts download hundreds of megabytes without a word,
 /// so a note is shown first and a clock runs below it until the installer prints something itself (the cursor moves).
+/// The script runs inside a function: PowerShell starts an error message with the name of what failed, and without a
+/// function that is this whole line.
 pub fn install_line(script: &str, note: &str) -> String {
-    let clock = "$p=[powershell]::Create().AddScript({$c=[Console];$y=$c::CursorTop;$t=Get-Date;\
-        while($c::CursorTop -eq $y -and $c::CursorLeft -eq 0){\
-        $c::Write([char]13+'  '+((Get-Date)-$t).ToString('m\\:ss')+[char]13);Start-Sleep 1}});\
-        $null=$p.BeginInvoke()";
+    // No timer of its own inside: a second PowerShell runspace in a command line that downloads and runs a script is
+    // what antivirus heuristics look for (Defender named it a trojan). The app shows the time above the terminal.
     let note = note.replace('\'', "''").replace('"', "");
     format!(
-        "powershell -NoProfile -ExecutionPolicy Bypass -Command \"Write-Host '{note}';{clock};{script}\""
+        "powershell -NoProfile -ExecutionPolicy Bypass -Command \"Write-Host '{note}';function Install{{{script}}};Install\""
     )
 }
 
@@ -164,6 +164,13 @@ mod tests {
         assert_eq!(line.matches('"').count(), 2);
     }
 
+    #[test]
+    fn the_install_line_starts_no_hidden_powershell() {
+        let line = install_line("irm https://example.invalid/install.ps1 | iex", "Note");
+        assert!(!line.contains("[powershell]::Create"), "{line}");
+        assert!(!line.contains("BeginInvoke"), "{line}");
+    }
+
     /// Runs a line in a terminal the way a Flow channel does and returns what it printed.
     #[cfg(windows)]
     fn run(command: &str) -> String {
@@ -203,15 +210,25 @@ mod tests {
 
     #[cfg(windows)]
     #[test]
-    fn a_silent_installer_shows_the_note_and_the_clock() {
+    fn a_silent_installer_shows_the_note_and_its_output() {
         let line = install_line(
             "Start-Sleep 4; 'done-'+(6*7) | Write-Output",
             "Завантажую Claude",
         );
         let out = run(&line);
         assert!(out.contains("Завантажую Claude"), "{out}");
-        assert!(out.contains("0:02"), "{out}");
         assert!(out.contains("done-42"), "{out}");
+    }
+
+    #[cfg(windows)]
+    #[test]
+    fn an_installer_error_does_not_print_the_whole_command() {
+        // Nothing listens on port 9: the download fails at once, the way it does without a network.
+        let line = install_line("irm http://127.0.0.1:9/install.ps1 | iex", "Note");
+        let out = run(&line);
+        assert!(out.contains("irm :"), "{out}");
+        assert!(!out.contains("Write-Host"), "{out}");
+        assert!(out.lines().count() < 12, "{out}");
     }
 
     #[cfg(windows)]

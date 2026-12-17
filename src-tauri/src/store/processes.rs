@@ -40,6 +40,7 @@ pub struct Item {
     pub edit_title: Option<String>,
     /// The entry's mark (display only, not included in the report).
     pub mark: String,
+    pub cancelled: bool,
 }
 
 fn check_ref(conn: &Connection, ref_type: &str, ref_id: i64) -> AppResult<()> {
@@ -321,15 +322,16 @@ pub fn items(conn: &Connection, from_day: &str, to_day: &str) -> AppResult<Vec<I
         SELECT 'task', t.id, t.title, t.day, t.state,
                (SELECT count(*) FROM process_steps s WHERE s.ref_type = 'task' AND s.ref_id = t.id), t.created_at, t.message_id,
                (SELECT body FROM messages WHERE id = t.message_id),
-               coalesce((SELECT mark FROM messages WHERE id = t.message_id), '')
+               coalesce((SELECT mark FROM messages WHERE id = t.message_id), ''),
+               t.cancelled_at IS NOT NULL OR EXISTS (SELECT 1 FROM messages m WHERE m.id = t.message_id AND m.cancelled_at IS NOT NULL)
         FROM tasks t WHERE t.day BETWEEN ?1 AND ?2
         UNION ALL
         SELECT 'event', e.id, e.title, e.day, e.status,
-               (SELECT count(*) FROM process_steps s WHERE s.ref_type = 'event' AND s.ref_id = e.id), e.start_at, NULL, NULL, ''
+               (SELECT count(*) FROM process_steps s WHERE s.ref_type = 'event' AND s.ref_id = e.id), e.start_at, NULL, NULL, '', 0
         FROM events e WHERE e.day BETWEEN ?1 AND ?2
         UNION ALL
         SELECT 'message', m.id, m.body, m.day, 'note',
-               (SELECT count(*) FROM process_steps s WHERE s.ref_type = 'message' AND s.ref_id = m.id), m.created_at, m.id, m.body, m.mark
+               (SELECT count(*) FROM process_steps s WHERE s.ref_type = 'message' AND s.ref_id = m.id), m.created_at, m.id, m.body, m.mark, m.cancelled_at IS NOT NULL
         FROM messages m
         WHERE m.kind = 'text' AND m.day BETWEEN ?1 AND ?2 AND trim(m.body) <> ''
           AND NOT EXISTS (SELECT 1 FROM tasks t WHERE t.message_id = m.id)
@@ -356,6 +358,7 @@ pub fn items(conn: &Connection, from_day: &str, to_day: &str) -> AppResult<Vec<I
                     .get::<_, Option<String>>(8)?
                     .map(|b| b.split('\n').next().unwrap_or("").trim().to_string()),
                 mark: r.get(9)?,
+                cancelled: r.get(10)?,
             })
         })?
         .collect::<Result<_, _>>()?;

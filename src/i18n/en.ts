@@ -322,6 +322,9 @@ export const en: Record<Key, string> = {
   "tasks.running": "in progress",
   "tasks.paused": "paused",
   "tasks.done": "finished",
+  "tasks.cancelled": "cancelled",
+  "tasks.cancel": "Cancel the process",
+  "tasks.restore": "Restore the process",
 
   "cd.title": "Countdown",
   "cd.text": "Remind me in…",
@@ -972,6 +975,7 @@ export const en: Record<Key, string> = {
     "The agent was started with a light theme, but the app is dark now. The agent takes its theme at start — restart the channel; the conversation continues.",
   "flow.themeRestart": "Restart",
   "flow.exited": "The process has exited (code {code}).",
+  "flow.installing": "Installing: {time}",
   "flow.exitedSignal": "The process was ended by signal {signal} (code {code}).",
   "flow.stoppedNote": "Stopped. Press “Start again” to continue.",
   "flow.agentMissing": "{agent} is not installed.",

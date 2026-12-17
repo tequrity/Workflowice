@@ -327,6 +327,9 @@ export const ptBR: Record<Key, string> = {
   "tasks.running": "em andamento",
   "tasks.paused": "pausada",
   "tasks.done": "concluída",
+  "tasks.cancelled": "cancelada",
+  "tasks.cancel": "Cancelar o processo",
+  "tasks.restore": "Restaurar o processo",
 
   "cd.title": "Contagem regressiva",
   "cd.text": "Lembrar daqui a…",
@@ -984,6 +987,7 @@ export const ptBR: Record<Key, string> = {
     "O agente foi iniciado com o tema claro, mas agora o app está escuro. O agente pega o tema ao iniciar — reinicie o canal; a conversa continua.",
   "flow.themeRestart": "Reiniciar",
   "flow.exited": "O processo terminou (código {code}).",
+  "flow.installing": "Instalando: {time}",
   "flow.exitedSignal": "O processo foi encerrado pelo sinal {signal} (código {code}).",
   "flow.stoppedNote": "Parado. Pressione “Iniciar de novo” para continuar.",
   "flow.agentMissing": "{agent} não está instalado.",

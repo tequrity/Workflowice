@@ -1,5 +1,7 @@
 //! Processes: steps of a task or event.
 
+use tauri::{AppHandle, Emitter};
+
 use crate::error::{AppError, AppResult};
 use crate::store::{self, processes};
 
@@ -12,6 +14,21 @@ pub async fn process_items(
     to: String,
 ) -> AppResult<Vec<processes::Item>> {
     state.with(|s| processes::items(&s.conn, &from, &to))
+}
+
+/// Cancel a process or take the cancellation back; its sub-items and time stay.
+#[tauri::command]
+pub async fn process_cancel(
+    app: AppHandle,
+    state: S<'_>,
+    ref_type: String,
+    ref_id: i64,
+    on: bool,
+) -> AppResult<()> {
+    let now = store::now_ms();
+    state.with(|s| store::cancel::set(&s.conn, &ref_type, ref_id, on, now))?;
+    let _ = app.emit("planner-changed", ());
+    Ok(())
 }
 
 /// How many nested steps are deleted along with a step.

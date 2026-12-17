@@ -3,7 +3,7 @@ import { vi } from "vitest";
 
 // The system language decides what is shown before the core answers.
 vi.hoisted(() => Object.defineProperty(window.navigator, "languages", { value: ["uk-UA"], configurable: true }));
-import { App, externalHref, linkAction, usePrefetchPages } from "./App";
+import { App, externalHref, linkAction, pageViews, usePrefetchPages } from "./App";
 
 describe("App outside Tauri", () => {
   it("shows loading instead of crashing without the core", () => {
@@ -44,7 +44,7 @@ describe("linkAction: where a click leads", () => {
 });
 
 describe("section preloading", () => {
-  it("after login section code is preloaded one by one during idle time, but not before login", async () => {
+  it("section code is preloaded one by one during idle time, but not before it is allowed", async () => {
     vi.useFakeTimers();
     const calls: string[] = [];
     const load = {
@@ -62,14 +62,30 @@ describe("section preloading", () => {
     expect(calls).toEqual([]);
     rerender({ on: true });
     await act(async () => {
-      await vi.advanceTimersByTimeAsync(1_000);
+      await vi.advanceTimersByTimeAsync(100);
     });
-    expect(calls).toEqual([]); // not immediately after login
+    expect(calls).toEqual([]); // the first frame goes first
     await act(async () => {
       await vi.advanceTimersByTimeAsync(10_000);
     });
     expect(calls).toEqual(["a", "b"]);
     unmount();
     vi.useRealTimers();
+  });
+});
+
+describe("section views", () => {
+  const Page = () => <p>page</p>;
+  it("a section whose code is loaded is rendered at once, without a placeholder", async () => {
+    const v = pageViews({ a: async () => ({ default: Page }) });
+    await v.loaders.a();
+    expect(v.view("a")).toBe(Page);
+  });
+  it("a section opened before its code arrived keeps the same component afterwards", async () => {
+    const v = pageViews({ a: async () => ({ default: Page }) });
+    const first = v.view("a");
+    expect(first).not.toBe(Page);
+    await v.loaders.a();
+    expect(v.view("a")).toBe(first);
   });
 });

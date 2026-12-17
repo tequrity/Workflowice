@@ -14,6 +14,15 @@ Preencha qualquer entrada do relatório, tarefa ou evento com um processo: etapa
 
 No celular, os botões das etapas (↑ ↓ ＋ ✎ e a lixeira) ficam em uma linha própria abaixo do texto, e os itens aninhados têm só um pequeno recuo — assim, até uma etapa profunda se lê em linhas, e não em uma coluna de letras.
 
+## Como controlar um processo
+
+1. Pressione um ícone no cartão à esquerda, ou escolha o processo e pressione um botão acima das etapas, à direita.
+2. ▶ inicia ou retoma, ⏸ pausa, ✓ conclui.
+3. <kbd>Cancelar o processo</kbd> para o cronômetro e risca o nome no chat, aqui e no relatório. O tempo e todas as etapas ficam: nelas dá para explicar o motivo.
+4. Mudou de ideia? Pressione <kbd>Restaurar o processo</kbd>.
+
+Também dá para cancelar no chat: o ícone 🚫 abaixo do registro.
+
 ## Como renomear um processo
 
 1. Escolha o processo à esquerda.

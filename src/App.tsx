@@ -1,5 +1,5 @@
 // Top-level routing: first profile → sign-in → main window.
-import { lazy, Suspense, useEffect, useState } from "react";
+import { createElement, lazy, Suspense, useEffect, useState } from "react";
 import { api } from "./api";
 import { I18nProvider, useT } from "./i18n";
 import { FlowNotifier } from "./components/FlowNotifier";
@@ -19,23 +19,36 @@ const once = <T,>(f: () => Promise<T>) => {
   return () => (p ??= f());
 };
 const LOAD: Record<Page, () => Promise<{ default: () => React.JSX.Element }>> = {
-  chat: once(() => import("./pages/Chat")),
-  report: once(() => import("./pages/Report")),
-  processes: once(() => import("./pages/Processes")),
-  planner: once(() => import("./pages/Planner")),
-  notes: once(() => import("./pages/Notes")),
-  flow: once(() => import("./pages/Flow")),
-  stats: once(() => import("./pages/Stats")),
-  settings: once(() => import("./pages/Settings")),
+  chat: () => import("./pages/Chat"),
+  report: () => import("./pages/Report"),
+  processes: () => import("./pages/Processes"),
+  planner: () => import("./pages/Planner"),
+  notes: () => import("./pages/Notes"),
+  flow: () => import("./pages/Flow"),
+  stats: () => import("./pages/Stats"),
+  settings: () => import("./pages/Settings"),
 };
-const PAGES = Object.fromEntries(Object.entries(LOAD).map(([k, f]) => [k, lazy(f)])) as Record<
-  Page,
-  React.LazyExoticComponent<() => React.JSX.Element>
->;
+type PageView = React.ComponentType;
 
-/** Remaining sections' code loads at idle moments after sign-in, one at a time, so the first visit to a section does not wait for
- *  downloading and parsing its code. */
-export function usePrefetchPages(on: boolean, load: Record<string, () => Promise<unknown>> = LOAD) {
+/** Section components by name. A section whose code is already here is rendered at once: `lazy` would show "Loading…"
+ *  for one frame even then, and React keeps such a placeholder on screen for at least 300 ms. The choice is made once
+ *  per section, otherwise a later switch from `lazy` to the component would recreate the open page. */
+export function pageViews<K extends string>(load: Record<K, () => Promise<{ default: PageView }>>) {
+  const ready: Partial<Record<K, PageView>> = {};
+  const chosen: Partial<Record<K, PageView>> = {};
+  const loaders = Object.fromEntries(
+    Object.entries<() => Promise<{ default: PageView }>>(load).map(([k, f]) => [
+      k,
+      once(() => f().then((m) => ((ready[k as K] = m.default), m))),
+    ]),
+  ) as Record<K, () => Promise<{ default: PageView }>>;
+  return { loaders, view: (k: K): PageView => (chosen[k] ??= ready[k] ?? lazy(loaders[k])) };
+}
+const VIEWS = pageViews(LOAD);
+
+/** Section code loads at idle moments, one at a time, so the first visit to a section does not wait for downloading and
+ *  parsing it. Starts on the sign-in screen already: while the password is typed, there is nothing else to do. */
+export function usePrefetchPages(on: boolean, load: Record<string, () => Promise<unknown>> = VIEWS.loaders) {
   useEffect(() => {
     if (!on) return;
     const ric = (window as { requestIdleCallback?: (f: () => void, o?: { timeout: number }) => number })
@@ -51,7 +64,7 @@ export function usePrefetchPages(on: boolean, load: Record<string, () => Promise
           .catch(() => {})
           .then(() => later(next));
     };
-    const id = window.setTimeout(() => later(next), 1500);
+    const id = window.setTimeout(() => later(next), 300);
     return () => {
       stop = true;
       clearTimeout(id);
@@ -102,7 +115,7 @@ function Root() {
   const { info, profiles, me, page, restored, fail, lock } = useApp();
   const [adding, setAdding] = useState(false);
   const [switchTo, setSwitchTo] = useState<string | null>(null);
-  usePrefetchPages(!!me);
+  usePrefetchPages(!!info);
 
   if (!info)
     return (
@@ -123,7 +136,6 @@ function Root() {
       />
     );
 
-  const Current = PAGES[page];
   return (
     <>
       <ThemeFx />
@@ -145,7 +157,7 @@ function Root() {
             </p>
           }
         >
-          <Current key={restored} />
+          {createElement(VIEWS.view(page), { key: restored })}
         </Suspense>
         <FlowNotifier />
         <WorkGuard />

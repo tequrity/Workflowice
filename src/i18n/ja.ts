@@ -324,6 +324,9 @@ export const ja: Record<Key, string> = {
   "tasks.running": "進行中",
   "tasks.paused": "一時停止中",
   "tasks.done": "完了",
+  "tasks.cancelled": "中止",
+  "tasks.cancel": "プロセスを中止",
+  "tasks.restore": "プロセスを元に戻す",
 
   "cd.title": "カウントダウン",
   "cd.text": "リマインドまでの時間…",
@@ -981,6 +984,7 @@ export const ja: Record<Key, string> = {
     "エージェントはライトテーマで起動しましたが、現在アプリはダークです。エージェントのテーマは起動時に決まります — チャンネルを再起動してください。会話は続きます。",
   "flow.themeRestart": "再起動",
   "flow.exited": "プロセスが終了しました（コード {code}）。",
+  "flow.installing": "インストール中: {time}",
   "flow.exitedSignal": "プロセスはシグナル {signal} で終了しました（コード {code}）。",
   "flow.stoppedNote": "停止しました。続けるには「再開」を押してください。",
   "flow.agentMissing": "{agent} はインストールされていません。",

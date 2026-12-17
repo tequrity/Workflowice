@@ -314,6 +314,9 @@ export const zhCN: Record<Key, string> = {
   "tasks.running": "进行中",
   "tasks.paused": "已暂停",
   "tasks.done": "已完成",
+  "tasks.cancelled": "已取消",
+  "tasks.cancel": "取消流程",
+  "tasks.restore": "恢复流程",
 
   "cd.title": "倒计时",
   "cd.text": "多久后提醒我…",
@@ -932,6 +935,7 @@ export const zhCN: Record<Key, string> = {
     "智能体以浅色主题启动，但应用现在是深色的。智能体在启动时确定主题，请重新启动通道，对话会继续。",
   "flow.themeRestart": "重新启动",
   "flow.exited": "进程已退出（代码 {code}）。",
+  "flow.installing": "正在安装：{time}",
   "flow.exitedSignal": "进程被信号 {signal} 结束（代码 {code}）。",
   "flow.stoppedNote": "已停止。点击“重新启动”以继续。",
   "flow.agentMissing": "{agent} 未安装。",

@@ -137,6 +137,13 @@ pub fn find(id: &str) -> Option<&'static Agent> {
     AGENTS.iter().find(|a| a.id == id)
 }
 
+/// The agent this command line installs (a channel made by "Install").
+pub fn installed_by(command: &str) -> Option<&'static Agent> {
+    AGENTS
+        .iter()
+        .find(|a| a.install_command().is_some_and(|c| command.contains(c)))
+}
+
 fn home(env: &HashMap<String, String>) -> Option<PathBuf> {
     env.get("HOME")
         .or_else(|| env.get("USERPROFILE"))
@@ -934,6 +941,18 @@ mod tests {
         assert_eq!(which("fake-agent", &e), Some(p.clone()));
         assert_eq!(which("no-such-agent", &e), None);
         assert_eq!(version(&p, &e).as_deref(), Some("1.4.2"));
+    }
+
+    #[test]
+    fn an_install_command_is_recognized_and_others_are_not() {
+        for a in AGENTS {
+            let Some(c) = a.install_command() else {
+                continue;
+            };
+            assert_eq!(installed_by(&format!("wrap \"{c}\"")).unwrap().id, a.id);
+        }
+        assert!(installed_by("npm test").is_none());
+        assert!(installed_by("").is_none());
     }
 
     #[test]

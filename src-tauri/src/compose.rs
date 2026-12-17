@@ -72,6 +72,7 @@ fn status_label(status: &str, lang: Lang) -> &'static str {
     match status {
         "done" => i18n::t(lang, Msg::StatusDone),
         "missed" => i18n::t(lang, Msg::StatusMissed),
+        "cancelled" => i18n::t(lang, Msg::StatusCancelled),
         "running" | "in_progress" => i18n::t(lang, Msg::StatusRunning),
         "paused" => i18n::t(lang, Msg::StatusPaused),
         _ => i18n::t(lang, Msg::StatusPlanned),
@@ -177,6 +178,16 @@ fn block_end(lines: &[String], at: usize) -> usize {
     end
 }
 
+/// Struck-through Markdown: a cancelled process.
+fn struck(text: &str) -> String {
+    let text = text.trim();
+    if text.is_empty() || text.contains("~~") {
+        text.to_string()
+    } else {
+        format!("~~{text}~~")
+    }
+}
+
 /// Nests subtopics under their topics' lines in the report text. A topic is found by the entry's first line (`- text`),
 /// in entry order, each line only once; insertion goes after the topic block (its indented lines). Returns the new
 /// text, the ids of entries whose branches were nested, and topics whose lines are missing (the user removed them).
@@ -192,6 +203,7 @@ fn nest_topics(content: &str, topics: &[Topic], shape: Shape) -> (String, Vec<i6
             head,
             steps,
             open,
+            cancelled,
         },
     ) in topics.iter().enumerate()
     {
@@ -221,6 +233,10 @@ fn nest_topics(content: &str, topics: &[Topic], shape: Shape) -> (String, Vec<i6
         };
         claimed.push(at);
         nested.push(*id);
+        // Only in what is shown and copied: the report text the user edits stays as they wrote it.
+        if *cancelled && let Some(rest) = lines[at].strip_prefix("- ") {
+            lines[at] = format!("- {}", struck(rest));
+        }
         if shape.marks
             && !shape.full
             && !steps.is_empty()
@@ -278,6 +294,7 @@ struct Topic {
     head: String,
     steps: Vec<processes::Step>,
     open: Option<bool>,
+    cancelled: bool,
 }
 
 /// Daily report Markdown (with `att:ID` links) — for the copy and the file.
@@ -326,6 +343,7 @@ fn compose_with(
                 head,
                 steps: m.steps,
                 open: m.report_open,
+                cancelled: m.cancelled,
             }
         })
         .collect();
@@ -373,8 +391,9 @@ fn compose_with(
     if !entries.is_empty() {
         out.push_str(&format!("\n### {}\n\n", i18n::t(lang, Msg::Processes)));
         for e in entries.iter().copied() {
-            let title = e.head.trim_start_matches("- ");
-            out.push_str(&format!("- **{title}**\n"));
+            let title = format!("**{}**", e.head.trim_start_matches("- "));
+            let title = if e.cancelled { struck(&title) } else { title };
+            out.push_str(&format!("- {title}\n"));
             push_tree(&mut out, &e.steps);
         }
     }
@@ -386,7 +405,7 @@ fn compose_with(
                 "- **{}** — {}, {}\n",
                 t.title,
                 format_duration(spent, lang),
-                status_label(&t.state, lang)
+                status_label(if t.cancelled { "cancelled" } else { &t.state }, lang)
             ));
             // Steps of a task with a report topic already sit under its line; only steps of topic-less tasks go here.
             push_tree(&mut out, &task_steps(t)?);
@@ -1126,6 +1145,29 @@ mod tests {
         assert!(
             md.contains("### Процеси\n\n- **Випічка**\n  - начинка\n    - 12 г"),
             "{md}"
+        );
+    }
+
+    #[test]
+    fn a_cancelled_topic_is_struck_through_and_its_steps_are_not() {
+        let c = crate::db::open_memory_for_tests();
+        let day = "2026-12-03";
+        let m = messages::add_text(&c, day, "Випічка", &[], 1).unwrap();
+        processes::add(&c, "message", m.id, None, "замовник відмовився", "", 3).unwrap();
+        crate::store::cancel::set(&c, "message", m.id, true, 4).unwrap();
+        assert_eq!(
+            compose(&c, day, false, Lang::Uk, 10).unwrap(),
+            "- ~~Випічка~~\n  - замовник відмовився"
+        );
+        assert_eq!(
+            reports::get(&c, day).unwrap().content.trim_end(),
+            "- Випічка"
+        );
+        crate::store::cancel::set(&c, "message", m.id, false, 5).unwrap();
+        assert!(
+            !compose(&c, day, false, Lang::Uk, 10)
+                .unwrap()
+                .contains("~~")
         );
     }
 }

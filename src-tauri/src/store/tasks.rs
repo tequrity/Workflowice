@@ -31,6 +31,8 @@ pub struct Task {
     pub created_at: i64,
     pub done_at: Option<i64>,
     pub intervals: Vec<Interval>,
+    /// Cancelled, itself or through its chat entry (the state is then "done").
+    pub cancelled: bool,
 }
 
 impl Task {
@@ -46,7 +48,9 @@ impl Task {
 fn load(conn: &Connection, id: i64) -> AppResult<Task> {
     let mut t = conn
         .query_row(
-            "SELECT id, message_id, title, day, state, created_at, done_at, event_id, channel_id, detail FROM tasks WHERE id = ?1",
+            "SELECT id, message_id, title, day, state, created_at, done_at, event_id, channel_id, detail,
+                    cancelled_at IS NOT NULL OR EXISTS (SELECT 1 FROM messages m WHERE m.id = tasks.message_id AND m.cancelled_at IS NOT NULL)
+             FROM tasks WHERE id = ?1",
             [id],
             |r| {
                 Ok(Task {
@@ -61,6 +65,7 @@ fn load(conn: &Connection, id: i64) -> AppResult<Task> {
                     created_at: r.get(5)?,
                     done_at: r.get(6)?,
                     intervals: vec![],
+                    cancelled: r.get(10)?,
                 })
             },
         )
@@ -114,7 +119,8 @@ pub fn start_for_message(conn: &Connection, message_id: i64, at: i64) -> AppResu
         .ok_or_else(|| AppError::NotFound(tr!(WhatMessage)))?;
     let t = create(conn, &title_from(&body), &day, Some(message_id), at)?;
     super::processes::adopt_message_steps(conn, message_id, t.id)?;
-    Ok(t)
+    clear_cancelled(conn, t.id)?;
+    load(conn, t.id)
 }
 
 pub fn create(
@@ -175,7 +181,22 @@ pub fn resume(conn: &Connection, id: i64, at: i64) -> AppResult<Task> {
         "UPDATE tasks SET state = 'running', done_at = NULL WHERE id = ?1",
         [id],
     )?;
+    clear_cancelled(conn, id)?;
     load(conn, id)
+}
+
+/// The user took the work up again: it's no longer cancelled.
+pub fn clear_cancelled(conn: &Connection, task: i64) -> AppResult<()> {
+    conn.execute(
+        "UPDATE tasks SET cancelled_at = NULL WHERE id = ?1 AND cancelled_at IS NOT NULL",
+        [task],
+    )?;
+    conn.execute(
+        "UPDATE messages SET cancelled_at = NULL
+         WHERE cancelled_at IS NOT NULL AND id = (SELECT message_id FROM tasks WHERE id = ?1)",
+        [task],
+    )?;
+    Ok(())
 }
 
 pub fn finish(conn: &Connection, id: i64, at: i64) -> AppResult<Task> {
@@ -289,6 +310,7 @@ pub fn sync_event(conn: &Connection, t: &Task, now: i64) -> AppResult<()> {
     let status = match t.state.as_str() {
         "running" => "in_progress",
         "paused" => "planned",
+        _ if t.cancelled => "missed",
         _ => "done",
     };
     conn.execute(

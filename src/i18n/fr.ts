@@ -332,6 +332,9 @@ export const fr: Record<Key, string> = {
   "tasks.running": "en cours",
   "tasks.paused": "en pause",
   "tasks.done": "terminée",
+  "tasks.cancelled": "annulée",
+  "tasks.cancel": "Annuler le processus",
+  "tasks.restore": "Rétablir le processus",
 
   "cd.title": "Compte à rebours",
   "cd.text": "Me rappeler dans…",
@@ -993,6 +996,7 @@ export const fr: Record<Key, string> = {
     "L'agent a été lancé avec un thème clair, mais l'application est maintenant sombre. L'agent prend son thème au démarrage — redémarrez le canal ; la conversation continue.",
   "flow.themeRestart": "Redémarrer",
   "flow.exited": "Le processus s'est terminé (code {code}).",
+  "flow.installing": "Installation en cours : {time}",
   "flow.exitedSignal": "Le processus a été arrêté par le signal {signal} (code {code}).",
   "flow.stoppedNote": "Arrêté. Appuyez sur « Redémarrer » pour continuer.",
   "flow.agentMissing": "{agent} n'est pas installé.",

@@ -229,6 +229,11 @@ const MIGRATIONS: &[&str] = &[
     // 17: starting Claude Code without permission prompts became a setting, off by default. The schema is the same;
     // existing profiles get the setting turned on, see [`UPGRADE_ONLY`].
     "",
+    // 18 (0.59.3): when a process was cancelled, see `store::cancel`.
+    r#"
+    ALTER TABLE messages ADD COLUMN cancelled_at INTEGER;
+    ALTER TABLE tasks ADD COLUMN cancelled_at INTEGER;
+    "#,
 ];
 
 /// Extra steps for profiles that existed before the given schema version; a newly created profile skips them. 17:

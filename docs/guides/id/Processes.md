@@ -14,6 +14,15 @@ Isi entri laporan, tugas, atau acara apa pun dengan proses: langkah, deskripsi, 
 
 Di ponsel, tombol langkah (↑ ↓ ＋ ✎ dan tempat sampah) berada di baris tersendiri di bawah teks, dan item bertingkat hanya sedikit menjorok — sehingga langkah yang dalam pun tetap terbaca per baris, bukan sebagai kolom huruf.
 
+## Cara mengendalikan proses
+
+1. Tekan ikon pada kartu di kiri, atau pilih proses lalu tekan tombol di atas langkah di kanan.
+2. ▶ memulai atau melanjutkan, ⏸ menjeda, ✓ menyelesaikan.
+3. <kbd>Batalkan proses</kbd> menghentikan timer dan mencoret namanya di obrolan, di sini, dan di laporan. Waktu dan semua langkah tetap ada, jadi alasannya bisa dijelaskan di sana.
+4. Berubah pikiran? Tekan <kbd>Pulihkan proses</kbd>.
+
+Proses juga bisa dibatalkan di obrolan: ikon 🚫 di bawah entri.
+
 ## Cara mengganti nama proses
 
 1. Pilih proses di sebelah kiri.

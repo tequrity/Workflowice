@@ -26,6 +26,8 @@ pub struct Message {
     pub steps: Vec<Step>,
     /// Topic in the report: `None` or `Some(true)` shows all its top-level items, `Some(false)` collapses it.
     pub report_open: Option<bool>,
+    /// Cancelled: shown struck through, sub-items stay as they were.
+    pub cancelled: bool,
 }
 
 pub const MAX_BODY: usize = super::MAX_TEXT;
@@ -82,7 +84,7 @@ pub fn set_report_open(conn: &Connection, id: i64, open: Option<bool>) -> AppRes
 
 pub fn get(conn: &Connection, id: i64) -> AppResult<Message> {
     let m = conn
-        .query_row("SELECT id, day, created_at, kind, body, event_id, mark, report_open FROM messages WHERE id = ?1", [id], |r| {
+        .query_row("SELECT id, day, created_at, kind, body, event_id, mark, report_open, cancelled_at IS NOT NULL FROM messages WHERE id = ?1", [id], |r| {
             Ok(Message {
                 id: r.get(0)?,
                 day: r.get(1)?,
@@ -95,6 +97,7 @@ pub fn get(conn: &Connection, id: i64) -> AppResult<Message> {
                 task: None,
                 steps: vec![],
                 report_open: r.get(7)?,
+                cancelled: r.get(8)?,
             })
         })
         .optional()?

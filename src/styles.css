@@ -185,7 +185,7 @@ input::placeholder, textarea::placeholder { color: var(--muted); opacity: 0.85; 
 .topbar-fx { display: none; }
 @container topbar (max-width: 1060px) {
   .topbar :is(.mode-toggle span, .search-field span, .search-field kbd) { display: none; }
-  .topbar .search-field { width: auto; }
+  .topbar .search-field { width: auto; min-width: 0; }
 }
 @container topbar (max-width: 860px) {
   @media (min-width: 641px) { .topbar .btn:has(> svg) { font-size: 0; gap: 0; padding-inline: 10px; } }
@@ -200,10 +200,11 @@ input::placeholder, textarea::placeholder { color: var(--muted); opacity: 0.85; 
 .topbar .btn, .topbar .icon-btn { min-height: 40px; }
 .topbar .icon-btn { width: 40px; height: 40px; border-radius: 50%; box-shadow: var(--sh-out-sm); }
 /* Search in the top card looks like a field; a click opens the search dialog. */
-.search-field { display: flex; align-items: center; gap: 8px; min-height: 40px; width: min(300px, 28vw); padding-block: 0; padding-inline: 14px 8px; border: 0;
+.search-field { display: flex; align-items: center; gap: 8px; min-height: 40px; width: max-content; min-width: min(300px, 28vw); max-width: 440px; padding-block: 0; padding-inline: 14px 8px; border: 0;
   border-radius: 999px; background: var(--base); box-shadow: var(--sh-in); color: var(--muted); cursor: text; text-align: start; white-space: nowrap; overflow: hidden; }
 .search-field:hover { color: var(--ink); }
-.search-field kbd { font: 0.72em var(--font-family); border: 1px solid var(--line); border-radius: 6px; padding: 1px 6px; opacity: 0.8; }
+.search-field span { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.search-field kbd { flex: none; font: 0.72em var(--font-family); border: 1px solid var(--line); border-radius: 6px; padding: 1px 6px; opacity: 0.8; }
 .mode-toggle span { min-width: 4.5em; text-align: start; }
 .right { padding: 16px 14px; display: flex; flex-direction: column; gap: 16px; overflow-y: auto; min-height: 0; }
 .main > .help-panel { border-radius: var(--panel-radius); }
@@ -285,6 +286,13 @@ body:has(.backdrop) .help-panel { position: fixed; z-index: 55; }
 .md h1, .md h2, .md h3 { margin: 1em 0 0.5em; }
 /* Process steps: indent by depth; step buttons as one block so they wrap under the text on a phone. */
 .step-card { padding: 10px 14px; margin-inline-start: calc(var(--depth, 0) * 24px); }
+/* A cancelled process: its name is struck through; sub-items stay as they are (they may say why). */
+.cancelled:not(.msg-card), .msg-card.cancelled .msg-md { text-decoration: line-through; color: var(--muted); }
+.proc-actions { display: flex; flex-wrap: wrap; gap: 6px; flex: none; max-width: 100%; }
+.proc-actions.compact { gap: 0; flex-wrap: nowrap; }
+.proc-head { align-items: center; gap: 8px 12px; }
+.proc-head h3 { margin: 0; }
+.proc-card-main { margin-top: 4px; gap: 6px; align-items: flex-end; }
 .step-actions { display: flex; align-items: flex-start; gap: 4px; flex: none; }
 .md blockquote { margin: 0.6em 0; padding: 4px 14px; border-inline-start: 3px solid var(--accent); color: var(--muted); }
 .md pre { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 12px 14px; overflow-x: auto; position: relative; }

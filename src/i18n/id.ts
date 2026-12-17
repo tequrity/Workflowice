@@ -326,6 +326,9 @@ export const id: Record<Key, string> = {
   "tasks.running": "berjalan",
   "tasks.paused": "dijeda",
   "tasks.done": "selesai",
+  "tasks.cancelled": "dibatalkan",
+  "tasks.cancel": "Batalkan proses",
+  "tasks.restore": "Pulihkan proses",
 
   "cd.title": "Hitung mundur",
   "cd.text": "Ingatkan saya dalam…",
@@ -979,6 +982,7 @@ export const id: Record<Key, string> = {
     "Agen dimulai dengan tema terang, tetapi aplikasi sekarang gelap. Agen mengambil temanya saat dimulai — mulai ulang kanal; percakapan akan berlanjut.",
   "flow.themeRestart": "Mulai ulang",
   "flow.exited": "Proses telah keluar (kode {code}).",
+  "flow.installing": "Memasang: {time}",
   "flow.exitedSignal": "Proses diakhiri oleh sinyal {signal} (kode {code}).",
   "flow.stoppedNote": "Dihentikan. Tekan “Mulai lagi” untuk melanjutkan.",
   "flow.agentMissing": "{agent} belum diinstal.",

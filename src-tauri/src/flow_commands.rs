@@ -59,6 +59,8 @@ pub struct ChannelView {
     /// Whether Claude Code in the channel draws with a dark (`true`) or light theme; `None`: not Claude Code or
     /// unknown.
     agent_dark: Option<bool>,
+    /// An agent installer is running: when it started (ms), for the time shown above the terminal.
+    installing_since: Option<i64>,
 }
 
 #[tauri::command]
@@ -81,6 +83,10 @@ pub async fn flow_channels(app: AppHandle, state: S<'_>) -> AppResult<Vec<Channe
                 ),
                 exit: s.and_then(|s| s.exit),
                 agent_dark: agent_dark(channel.id),
+                installing_since: s
+                    .filter(|s| s.running && agents::installed_by(&channel.command).is_some())
+                    .and_then(|s| s.started.duration_since(std::time::UNIX_EPOCH).ok())
+                    .map(|d| d.as_millis() as i64),
                 channel,
             }
         })
@@ -313,6 +319,13 @@ fn launch(
         spec.env.retain(|(n, _)| n != var);
         spec.env.push((var.to_string(), k));
     }
+    let installs = (ch.agent == agents::CUSTOM)
+        .then(|| agents::installed_by(&ch.command))
+        .flatten();
+    if installs.is_some() {
+        // Codex's installer ends with a question whether to start it, which looks like a hang.
+        spec.env.push(("CODEX_NON_INTERACTIVE".into(), "1".into()));
+    }
     // tmux: if the channel's session exists, attach to it; if not, create it (`new-session -A`).
     let tm = if use_tmux(state) {
         tmux_for(state, id)
@@ -362,7 +375,9 @@ fn launch(
     let (a1, a2) = (app.clone(), app.clone());
     let started = std::time::SystemTime::now();
     // "Waiting for you" is for agents only: a plain terminal rings by itself (Tab with no completions), that's no call.
-    let watch = !(ch.agent == agents::CUSTOM && ch.command.trim().is_empty());
+    // An installer asks nothing either, and goes quiet while it downloads.
+    let command = ch.agent == agents::CUSTOM && !ch.command.trim().is_empty();
+    let watch = (ch.agent != agents::CUSTOM || command) && installs.is_none();
     state.terminals.start_with(
         id,
         &spec,
@@ -432,6 +447,16 @@ fn launch(
                     Err(e) => log::warn!("Flow: relaunching channel {id}: {}", e.log_line()),
                 }
             }
+            // A finished command leaves the screen as it was, with a blinking cursor, as if it hung: say it's over.
+            if command {
+                std::thread::sleep(LAST_OUTPUT);
+                let env = agents::refresh_shell_env();
+                let found = |a: &agents::Agent| agents::not_installed(a.id, &env).is_none();
+                state.terminals.inject(
+                    id,
+                    end_note(installs.map(|a| (a.name, found(a))), code).as_bytes(),
+                );
+            }
             if crate::flow::restore::forget_on(end) {
                 let _ = state.with(|s| crate::flow::restore::forget(&s.conn, id));
             }
@@ -474,6 +499,22 @@ fn launch(
         },
     );
     Ok(())
+}
+
+/// How long to wait for the last output of an ended process: it's read by another thread.
+const LAST_OUTPUT: std::time::Duration = std::time::Duration::from_millis(300);
+
+/// Last line of a channel whose command ended; the cursor is hidden. `installed`: the agent the command was installing
+/// and whether it's there now.
+fn end_note(installed: Option<(&str, bool)>, code: u32) -> String {
+    let (ok, text) = match installed {
+        Some((agent, true)) if code == 0 => (true, tr!(InstallDone, agent = agent)),
+        Some((agent, _)) => (false, tr!(InstallFailed, agent = agent)),
+        None if code == 0 => (true, tr!(CommandDone)),
+        None => (false, tr!(CommandFailed, code = code)),
+    };
+    let (color, mark) = if ok { (32, "✓") } else { (31, "✗") };
+    format!("\x1b[0m\x1b[?25l\r\n\x1b[1;{color}m{mark} {text}\x1b[0m\r\n")
 }
 
 /// After signing in to the profile: start the channels that were running before the app quit or the computer shut

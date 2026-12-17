@@ -530,6 +530,7 @@ pub fn run() {
             commands::event_comment,
             commands::event_snooze,
             commands::process_items,
+            commands::process_cancel,
             commands::process_steps,
             commands::process_step_descendants,
             commands::process_step,

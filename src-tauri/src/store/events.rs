@@ -271,7 +271,17 @@ pub fn set_status(conn: &Connection, id: i64, status: &str, now: i64) -> AppResu
         "UPDATE events SET status = ?2, updated_at = ?3 WHERE id = ?1",
         params![id, status, now],
     )?;
-    let task = super::tasks::for_event(conn, id)?;
+    let mut task = super::tasks::for_event(conn, id)?;
+    if status != "missed"
+        && let Some(t) = task.take_if(|t| t.cancelled)
+    {
+        super::cancel::set(conn, "task", t.id, false, now)?;
+        conn.execute(
+            "UPDATE events SET status = ?2 WHERE id = ?1",
+            params![id, status],
+        )?;
+        task = super::tasks::for_event(conn, id)?;
+    }
     match (status, task) {
         ("in_progress", None) => {
             // Work started — the event becomes a chat entry: details are added to it, and the event's

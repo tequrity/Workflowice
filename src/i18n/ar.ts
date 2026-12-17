@@ -319,6 +319,9 @@ export const ar: Record<Key, string> = {
   "tasks.running": "قيد التنفيذ",
   "tasks.paused": "متوقفة مؤقتًا",
   "tasks.done": "منتهية",
+  "tasks.cancelled": "ملغاة",
+  "tasks.cancel": "إلغاء العملية",
+  "tasks.restore": "استعادة العملية",
 
   "cd.title": "عدّ تنازلي",
   "cd.text": "ذكّرني بعد…",
@@ -956,6 +959,7 @@ export const ar: Record<Key, string> = {
     "بدأ الوكيل بسمة فاتحة، لكن التطبيق داكن الآن. يأخذ الوكيل سمته عند البدء — أعد تشغيل القناة؛ وستستمر المحادثة.",
   "flow.themeRestart": "إعادة التشغيل",
   "flow.exited": "انتهت العملية (الرمز {code}).",
+  "flow.installing": "جارٍ التثبيت: {time}",
   "flow.exitedSignal": "أُنهيت العملية بالإشارة {signal} (الرمز {code}).",
   "flow.stoppedNote": "متوقف. اضغط «البدء مجددًا» للمتابعة.",
   "flow.agentMissing": "{agent} غير مثبّت.",
