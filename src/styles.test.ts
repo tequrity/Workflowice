@@ -70,3 +70,12 @@ describe("styles: profile menu above the page panel", () => {
     expect(z).toBeLessThan(50); // dialogs (.backdrop, z-index 50) sit above the menu
   });
 });
+
+describe("styles: messages outside the screen are skipped", () => {
+  it("a skipped message keeps its estimated height instead of being squeezed to nothing", () => {
+    const r = rules.find((x) => x.sel.endsWith(".msg-row") && /content-visibility\s*:\s*auto/.test(x.body));
+    expect(r?.body).toMatch(/flex-shrink\s*:\s*0/);
+    expect(r?.body).toMatch(/contain-intrinsic-size\s*:\s*auto \d+px/);
+    expect(r?.body).toMatch(/overflow-clip-margin/);
+  });
+});

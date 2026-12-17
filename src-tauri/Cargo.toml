@@ -1,6 +1,6 @@
 [package]
 name = "workflowice"
-version = "0.59.1"
+version = "0.59.2"
 description = "Chat-style work log with timers, daily reports, planner, notes and AI coding agents"
 license = "AGPL-3.0-only"
 edition = "2024"
@@ -90,7 +90,7 @@ time = "=0.3.55"
 rfd = { version = "=0.17.2", default-features = false, features = ["common-controls-v6"] }
 # "Stop" on a Flow channel ends the whole process tree via a Job Object. The same version is already among the
 # dependencies.
-windows-sys = { version = "=0.61.2", features = ["Win32_Foundation", "Win32_Globalization", "Win32_Security", "Win32_System_JobObjects", "Win32_System_Threading"] }
+windows-sys = { version = "=0.61.2", features = ["Win32_Foundation", "Win32_Globalization", "Win32_Security", "Win32_System_JobObjects", "Win32_System_Registry", "Win32_System_Threading"] }
 
 # Text selected in the Flow terminal → Linux primary selection (middle click), on Wayland too.
 [target.'cfg(target_os = "linux")'.dependencies]

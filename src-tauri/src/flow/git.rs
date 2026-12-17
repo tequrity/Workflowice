@@ -5,7 +5,7 @@
 use crate::tr;
 use std::collections::{BTreeSet, HashMap};
 use std::path::Path;
-use std::process::{Command, Stdio};
+use std::process::Stdio;
 use std::time::Duration;
 
 use serde::Serialize;
@@ -62,7 +62,7 @@ pub struct Remote {
 
 /// Run git in the folder with a timeout. No password prompts: if the server needs a password, it's "unavailable".
 fn git(dir: &Path, args: &[&str], timeout: Duration) -> Result<String, String> {
-    let child = Command::new("git")
+    let child = super::run::background("git")
         .arg("-C")
         .arg(dir)
         // Someone else's repository config must not launch programs during a simple status check.
@@ -415,7 +415,7 @@ mod tests {
     use super::*;
 
     fn run(dir: &Path, args: &[&str]) {
-        let ok = Command::new("git")
+        let ok = std::process::Command::new("git")
             .arg("-C")
             .arg(dir)
             .args(args)
@@ -438,7 +438,7 @@ mod tests {
     }
 
     fn git_available() -> bool {
-        Command::new("git")
+        std::process::Command::new("git")
             .arg("--version")
             .stdout(Stdio::null())
             .status()

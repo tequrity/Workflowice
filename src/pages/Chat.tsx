@@ -1753,26 +1753,23 @@ export default function Chat() {
   const [dragWidth, setDragWidth] = useState<number | null>(null);
   const width = dragWidth ?? savedWidth;
 
+  // Everything is shown at once: three answers one after another would draw the whole feed three times.
+  const request = useRef(0);
   const load = useCallback(() => {
-    api
-      .messages(day)
-      .then((v) => {
-        setMessages(v);
-        setFeedDay(day);
-      })
-      .catch(() => setMessages([]));
-    api
-      .activeTasks()
-      .then(setTasks)
-      .catch(() => setTasks([]));
-    api
-      .chatProcesses(day)
-      .then((v) => {
-        setProcs(v);
-        // The selected process is no longer available (deleted, finished on another day): back to General.
-        if (chatProcess !== null && !v.some((m) => m.id === chatProcess)) setChatProcess(null);
-      })
-      .catch(() => setProcs([]));
+    const n = ++request.current;
+    void Promise.all([
+      api.messages(day).catch(() => null),
+      api.activeTasks().catch(() => []),
+      api.chatProcesses(day).catch(() => null),
+    ]).then(([feedList, active, topics]) => {
+      if (n !== request.current) return;
+      setMessages(feedList ?? []);
+      if (feedList) setFeedDay(day);
+      setTasks(active);
+      setProcs(topics ?? []);
+      // The selected process is no longer available (deleted, finished on another day): back to General.
+      if (topics && chatProcess !== null && !topics.some((m) => m.id === chatProcess)) setChatProcess(null);
+    });
   }, [day, chatProcess, setChatProcess]);
 
   useEffect(load, [load, rev.messages, rev.tasks]);
@@ -1791,7 +1788,18 @@ export default function Chat() {
 
   // The feed sticks to the bottom: a new message, new step or another selected process shows the latest.
   useEffect(() => {
-    feed.current?.scrollTo({ top: feed.current.scrollHeight });
+    const el = feed.current;
+    if (!el) return;
+    // Messages outside the screen have an estimated height until they are shown (styles.css), so the bottom moves while
+    // the last ones are being measured.
+    let frames = 4;
+    let id = 0;
+    const down = () => {
+      el.scrollTo({ top: el.scrollHeight });
+      if (--frames > 0) id = requestAnimationFrame(down);
+    };
+    down();
+    return () => cancelAnimationFrame(id);
   }, [messages.length, stepsTotal, selected?.id, day]);
 
   const changed = () => bump("messages", "tasks", "report");

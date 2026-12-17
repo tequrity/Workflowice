@@ -7,6 +7,7 @@ use std::path::{Path, PathBuf};
 use std::sync::{Arc, RwLock};
 
 use super::spec::Spec;
+use super::windows;
 use crate::error::{AppError, AppResult};
 
 /// How to continue the last conversation in a folder.
@@ -197,8 +198,8 @@ const PROBE_TIMEOUT: std::time::Duration = std::time::Duration::from_secs(5);
 
 /// Version: the first word that looks like a version number in the first line of `--version`. Waits up to 5 s.
 pub fn version(program: &Path, env: &HashMap<String, String>) -> Option<String> {
-    use std::process::{Command, Stdio};
-    let child = Command::new(program)
+    use std::process::Stdio;
+    let child = super::run::background(program)
         .arg("--version")
         .env_clear()
         .envs(env)
@@ -350,6 +351,7 @@ pub fn spec_with(
         return Err(AppError::Invalid(tr!(FolderMissing, path = cwd.display())));
     }
     let shell = login_shell(env);
+    let mut extra = None;
     let (program, args) = if agent == CUSTOM {
         let c = custom.trim();
         if c.is_empty() {
@@ -357,7 +359,9 @@ pub fn spec_with(
                 .shell
                 .unwrap_or_else(|| (shell.clone(), vec!["-l".into()]))
         } else if cfg!(windows) {
-            (shell.clone(), vec!["/C".into(), c.into()])
+            let (line, var) = windows::cmd_line(c, env);
+            extra = var;
+            (shell.clone(), vec!["/C".into(), line])
         } else {
             (shell.clone(), vec!["-c".into(), c.into()])
         }
@@ -371,6 +375,7 @@ pub fn spec_with(
         }
     };
     let mut env: Vec<(String, String)> = env.iter().map(|(k, v)| (k.clone(), v.clone())).collect();
+    env.extend(extra);
     env.sort();
     Ok(Spec {
         program,
@@ -474,6 +479,8 @@ fn refresh_base() -> Arc<HashMap<String, String>> {
     }
     // Variables the app sets for itself aren't needed by agents.
     base.retain(|k, _| !k.starts_with("WORKFLOWICE_") && k != "APPIMAGE" && k != "APPDIR");
+    #[cfg(windows)]
+    windows::refresh_path(&mut base);
     let env = Arc::new(base);
     if let Ok(mut g) = static_env().write() {
         *g = Some(env.clone());

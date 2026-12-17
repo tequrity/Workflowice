@@ -1,4 +1,5 @@
-import { attToUrl, renderMarkdown, renderText, renderReport, urlToAtt } from "./markdown";
+import DOMPurify from "dompurify";
+import { attToUrl, forgetRendered, renderMarkdown, renderText, renderReport, urlToAtt } from "./markdown";
 
 const toUrl = (id: string) => `wffile://localhost/${id}`;
 
@@ -65,6 +66,16 @@ describe("attachments on Linux (wffile://)", () => {
     expect(renderText("[ф](wffile://localhost/a)")).toContain('href="wffile://localhost/a"');
   });
 
+  it("the same text is parsed once, until the profile is locked", () => {
+    const clean = vi.spyOn(DOMPurify, "sanitize");
+    const first = renderText("**once**");
+    expect(renderText("**once**")).toBe(first);
+    expect(clean).toHaveBeenCalledTimes(1);
+    forgetRendered();
+    expect(renderText("**once**")).toBe(first);
+    expect(clean).toHaveBeenCalledTimes(2);
+    clean.mockRestore();
+  });
   it("the editor keeps attachment links with their URL", async () => {
     const { Editor } = await import("@tiptap/core");
     const { default: StarterKit } = await import("@tiptap/starter-kit");

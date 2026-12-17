@@ -274,6 +274,10 @@ fn launch(
     if ch.agent == "claude" {
         crate::flow_claude::before_launch(&agents::shell_env(), root, Path::new(&ch.dir))?;
     }
+    // An agent installed a moment ago isn't in the variables read at startup.
+    if agents::not_installed(&ch.agent, &agents::shell_env()).is_some() {
+        agents::refresh_shell_env();
+    }
     let mut spec = agents::spec_with(
         &ch.agent,
         &ch.command,
@@ -825,7 +829,8 @@ pub async fn flow_agent_install(state: S<'_>, agent: String) -> AppResult<channe
         .cloned()
         .ok_or_else(|| AppError::Other(tr!(NoHomeDir)))?;
     let command = if cfg!(windows) && cmd.contains("irm ") {
-        format!("powershell -NoProfile -ExecutionPolicy Bypass -Command \"{cmd}\"")
+        let note = tr!(InstallDownloading, agent = a.name).to_string();
+        crate::flow::windows::install_line(cmd, &note)
     } else {
         cmd.to_string()
     };

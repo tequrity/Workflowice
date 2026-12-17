@@ -58,9 +58,20 @@ export function renderReport(md: string): string {
   return DOMPurify.sanitize(html, { ADD_ATTR: ["target", "data-wf"], ALLOWED_URI_REGEXP: SAFE_URI });
 }
 
+/** Ready HTML by source text. The chat feed is rendered again on every visit and on every change, and parsing with
+ *  cleaning is most of that work. Holds decrypted text, so it is emptied when the profile is locked. */
+const rendered = new Map<string, string>();
+const RENDERED_MAX = 1000;
+export const forgetRendered = () => rendered.clear();
+
 /** Markdown for user-typed text: HTML tags are shown as text; pasted tables (tabs, box borders) render
  *  as tables. */
 export function renderText(md: string): string {
-  const html = textMarked.parse(tablesToMarkdown(md), { async: false }) as string;
-  return DOMPurify.sanitize(html, { ADD_ATTR: ["target"], ALLOWED_URI_REGEXP: SAFE_URI });
+  const known = rendered.get(md);
+  if (known !== undefined) return known;
+  const raw = textMarked.parse(tablesToMarkdown(md), { async: false }) as string;
+  const html = DOMPurify.sanitize(raw, { ADD_ATTR: ["target"], ALLOWED_URI_REGEXP: SAFE_URI });
+  if (rendered.size >= RENDERED_MAX) rendered.delete(rendered.keys().next().value!);
+  rendered.set(md, html);
+  return html;
 }

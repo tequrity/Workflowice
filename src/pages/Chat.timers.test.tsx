@@ -118,6 +118,17 @@ async function open() {
   await waitFor(() => expect(screen.getAllByText(/^Запис \d$/).length).toBe(3));
 }
 
+it("the feed and the timers appear together, however late one of the answers is", async () => {
+  let answer: (v: Task[]) => void = () => {};
+  api.activeTasks.mockImplementationOnce(() => new Promise<Task[]>((r) => (answer = r)));
+  render(<Chat />);
+  await new Promise((r) => setTimeout(r, 20));
+  expect(screen.queryAllByText(/^Запис \d$/)).toHaveLength(0);
+  answer(tasks);
+  await waitFor(() => expect(screen.getAllByText(/^Запис \d$/).length).toBe(3));
+  expect(chips().length).toBeGreaterThan(0);
+});
+
 describe("timers bar on phone", () => {
   it("without a user choice it collapses to one row: one timer and 'N more'", async () => {
     await open();

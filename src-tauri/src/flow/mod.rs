@@ -17,4 +17,5 @@ pub mod tmux;
 pub mod transcripts;
 pub mod tree;
 pub mod usage;
+pub mod windows;
 pub mod worklog;

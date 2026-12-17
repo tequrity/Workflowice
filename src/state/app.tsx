@@ -12,6 +12,7 @@ import { applyAppearance, msToMoodChange, normalizeAppearance, resolveMode, type
 import type { Range } from "../lib/statsRange";
 import { revsForTables, type Rev } from "../lib/sync";
 import { popPage, pushPage } from "../lib/back";
+import { forgetRendered } from "../lib/markdown";
 
 export type Page = "chat" | "report" | "processes" | "planner" | "notes" | "flow" | "stats" | "settings";
 export type ProcessRef = { refType: "message" | "task" | "event"; refId: number };
@@ -246,6 +247,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
 
   const setMe = useCallback(
     (m: ProfileMeta | null, keepPage?: Page) => {
+      forgetRendered();
       setMeState(m);
       setSettings({});
       setDay(today());

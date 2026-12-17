@@ -4,6 +4,17 @@ All notable changes to Workflowice are documented in this file. The format is ba
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project follows
 [Semantic Versioning](https://semver.org/).
 
+## [0.59.2] — 2026-12-17
+
+### Fixed
+
+- **Installing agents on Windows** — **Settings → Agents → Install** now really installs Claude Code and Codex. Before, the terminal only showed the command and looked frozen.
+- **Agents found at once on Windows** — an agent that has just been installed is found without restarting the app, even if its installer did not add it to PATH.
+- **Visible progress** — while an installer downloads in silence, the terminal says what is going on and shows the elapsed time.
+- **Custom commands on Windows** — a Flow command with quotation marks, for example a path with spaces, runs as you typed it.
+- **Heavy interface on Windows** — the chat opens several times faster, especially on a busy day and a slower computer: messages outside the screen are no longer laid out, and the feed is drawn once instead of three times.
+- **Background checks on Windows** — checking agents and the state of a project no longer starts a hidden console each time.
+
 ## [0.59.1] — 2026-12-17
 
 ### Fixed

@@ -12,6 +12,20 @@ const POLL: Duration = Duration::from_millis(15);
 /// starting an agent).
 const DRAIN: Duration = Duration::from_secs(1);
 
+/// A program started in the background. The app has no console, so Windows would open a window for every console
+/// program it starts (git, an agent's `--version`): it flashes on the screen and slows the start down.
+pub fn background(program: impl AsRef<std::ffi::OsStr>) -> std::process::Command {
+    #[allow(unused_mut)]
+    let mut c = std::process::Command::new(program);
+    #[cfg(windows)]
+    {
+        use std::os::windows::process::CommandExt;
+        const CREATE_NO_WINDOW: u32 = 0x0800_0000;
+        c.creation_flags(CREATE_NO_WINDOW);
+    }
+    c
+}
+
 pub struct Finished {
     pub status: ExitStatus,
     /// Empty if the stream wasn't piped.

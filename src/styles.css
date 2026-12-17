@@ -448,6 +448,12 @@ body > .popover.raised.date-pop { position: fixed; z-index: 55; background: var(
 /* Messages on the right. A bubble is never wider than the feed: otherwise a long code line or table stretches it
    and it slides left under the processes panel, hiding half the paste. Wide content scrolls inside it. */
 .msg-row { align-self: flex-end; display: flex; align-items: flex-start; gap: 10px; max-width: min(calc(78% + 42px), 762px); min-width: 0; }
+/* Messages outside the screen are neither laid out nor painted: opening the chat costs the same on a busy day. Only where
+   shadows and the glow of a selected message may stick out of the row (Chromium: Windows and Android), elsewhere they would be cut. */
+@supports (overflow-clip-margin: 48px) {
+  /* flex-shrink: an unmeasured row has no minimum height, and the feed would squeeze it to nothing. */
+  .msg-row { content-visibility: auto; contain-intrinsic-size: auto 160px; overflow-clip-margin: 48px; flex-shrink: 0; }
+}
 .msg-row:has(.msg-md pre, .msg-md table) { max-width: 100%; }
 .msg-wrap { flex: 0 1 auto; max-width: 100%; min-width: 0; display: flex; flex-direction: column; align-items: flex-end; gap: 4px; }
 .msg-row:has(.msg-md pre, .msg-md table) > .msg-wrap { flex: 1 1 auto; }
