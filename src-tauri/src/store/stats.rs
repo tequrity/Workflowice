@@ -135,7 +135,7 @@ pub struct AgentDay {
 }
 
 /// `commits` counts commits in the stored task description. The description format belongs to Flow
-/// (`flow::worklog::commits_in`) and is passed in, so that `store` and `flow` don't depend on each other.
+/// (`flow::detail::commits_in`) and is passed in, so that `store` and `flow` don't depend on each other.
 pub fn agents_for_days(
     conn: &Connection,
     days: &[String],
@@ -335,7 +335,7 @@ mod tests {
         tasks::pause(&c, b.id, d2 + 10 * H).unwrap();
         tasks::create(&c, "своя задача", &days[1], None, d2 + 9 * H).unwrap();
         let rows =
-            agents_for_days(&c, &days, d2 + 20 * H, crate::flow::worklog::commits_in).unwrap();
+            agents_for_days(&c, &days, d2 + 20 * H, crate::flow::detail::commits_in).unwrap();
         assert_eq!(
             rows,
             vec![

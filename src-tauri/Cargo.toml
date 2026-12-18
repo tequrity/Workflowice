@@ -40,7 +40,6 @@ fontdb = "0.24.0"
 thiserror = "2.0.21"
 # Export and import of the data folder as one .wfbackup file. No compression: the data is already encrypted.
 zip = { version = "=9.9.0", default-features = false }
-portable-pty = "=0.9.0"
 # Compression of old Flow conversation logs; the same version was already among the dependencies.
 flate2 = "=1.1.11"
 # Sync: HTTPS only with the CA root received in the connection string or QR; rustls cryptography
@@ -64,6 +63,8 @@ tauri-plugin-single-instance = "2.5.5"
 # The library the autostart plugin uses; needed to remove the autostart entry made under the former product name.
 auto-launch = "=0.6.0"
 trash = "=5.4.0"
+# Flow terminals.
+portable-pty = "=0.9.0"
 # Built-in sync node ("PC as a server"): the same code as the standalone server, used as a library. The database is
 # opened via the app's SQLCipher, without another SQLite or the server's TLS listener.
 workflowice-sync = { path = "../server", default-features = false }

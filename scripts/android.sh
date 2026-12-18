@@ -340,6 +340,18 @@ android_check_manifest() {
   ok "Manifest: only allowed permissions, build number $(android_version_code), no backup"
 }
 
+# Flow and the agent installers are desktop only. A "download a script and run it" command inside a phone app is what a
+# malware loader looks like to Play Protect, so a release library that contains one does not leave this PC.
+android_check_library() { # APK
+  local tmp found; tmp="$(mktemp)"
+  unzip -p "$1" lib/arm64-v8a/libworkflowice_lib.so > "$tmp" || true
+  [[ -s "$tmp" ]] || { rm -f "$tmp"; die "The APK has no app library"; }
+  found="$(grep -aoE 'install\.(sh|ps1)|\| (ba)?sh|\| iex|dangerously-skip-permissions|/dev/ptmx|\.credentials\.json' "$tmp" | sort -u | tr '\n' ' ')" || true
+  rm -f "$tmp"
+  [[ -z "$found" ]] || die "The APK contains desktop-only code (Flow): $found"
+  ok "Library: no desktop-only code"
+}
+
 android_version_code() { local IFS=.; read -r a b c <<<"$(version)"; echo $(( a * 1000000 + b * 1000 + c )); }
 
 # Puts a fresh APK on the sync server, and phones will offer to update. A server on this machine is updated directly,
@@ -423,6 +435,7 @@ cmd_android_build() {
       local libs; libs="$(unzip -Z1 "$apk" | grep '^lib/' || true)"  # not piped into grep -q: SIGPIPE under pipefail
       [[ -n "$libs" ]] && grep -qv '^lib/arm64-v8a/' <<<"$libs" && die "The APK contains non-arm64 libraries"
       android_check_manifest "$apk"
+      android_check_library "$apk"
       unzip -p "$apk" assets/THIRD-PARTY-NOTICES.txt | cmp -s - "$ROOT/THIRD-PARTY-NOTICES.txt" || die "The APK does not contain the third-party notices"
       ;;
     debug)

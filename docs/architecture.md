@@ -95,7 +95,7 @@ sync, so that two devices never share one token.
 ## Android
 
 The Android app is the same interface and core, without Flow, the tray or autostart; that desktop code is behind
-`cfg(desktop)`. Layout depends on the window width. Reminders use system notifications, and attachments from other
+`cfg(desktop)`, and the build refuses an APK whose library contains it (`android_check_library`). Layout depends on the window width. Reminders use system notifications, and attachments from other
 devices are downloaded when opened. The manifest asks for the minimum permissions and disables system backups.
 
 Pairing codes are scanned on a separate native screen (`ScanActivity.kt`): CameraX delivers the frames and ZXing decodes

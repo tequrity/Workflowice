@@ -11,9 +11,13 @@ pub mod error;
 mod fetch;
 pub mod files;
 pub mod flow;
+#[cfg(desktop)]
 pub mod flow_claude;
+#[cfg(desktop)]
 pub mod flow_commands;
+#[cfg(desktop)]
 pub mod flow_logs;
+#[cfg(desktop)]
 pub mod flow_worklog;
 pub mod fsutil;
 pub mod github_update;
@@ -27,6 +31,7 @@ pub mod notes;
 mod paths;
 pub mod percent;
 mod phone_open;
+#[cfg(desktop)]
 mod primary;
 pub mod profiles;
 mod quit;
@@ -392,12 +397,15 @@ pub fn run() {
             // Desktop sync node: starts by itself when a profile with serving enabled is opened.
             #[cfg(desktop)]
             hub_commands::start(app.handle().clone());
+            #[cfg(desktop)]
             flow_logs::start(app.handle().clone());
+            #[cfg(desktop)]
             flow_worklog::start(app.handle().clone());
             #[cfg(desktop)]
             refresh_autostart(app.handle());
             // The user's shell variables for Flow agents are read ahead of time, so the first channel launch doesn't
             // wait.
+            #[cfg(desktop)]
             std::thread::spawn(|| {
                 flow::agents::refresh_shell_env();
             });
@@ -543,42 +551,79 @@ pub fn run() {
             commands::reminder_open,
             commands::show_main,
             commands::write_text_file,
+            #[cfg(desktop)]
             flow_commands::flow_agents,
+            #[cfg(desktop)]
             flow_commands::flow_claude_dir,
+            #[cfg(desktop)]
             flow_commands::flow_channels,
+            #[cfg(desktop)]
             flow_commands::flow_channel_save,
+            #[cfg(desktop)]
             flow_commands::flow_channel_delete,
+            #[cfg(desktop)]
             flow_commands::flow_terminal_create,
+            #[cfg(desktop)]
             flow_commands::flow_channel_reorder,
+            #[cfg(desktop)]
             flow_commands::flow_start,
+            #[cfg(desktop)]
             flow_commands::flow_stop,
+            #[cfg(desktop)]
             flow_commands::flow_attach,
+            #[cfg(desktop)]
             flow_commands::flow_detach,
+            #[cfg(desktop)]
             flow_commands::flow_input,
+            #[cfg(desktop)]
             flow_commands::flow_resize,
+            #[cfg(desktop)]
             flow_commands::flow_ls,
+            #[cfg(desktop)]
             flow_commands::flow_mkdir,
+            #[cfg(desktop)]
             flow_commands::flow_new_md,
+            #[cfg(desktop)]
             flow_commands::flow_rename,
+            #[cfg(desktop)]
             flow_commands::flow_trash,
+            #[cfg(desktop)]
             flow_commands::flow_read,
+            #[cfg(desktop)]
             flow_commands::flow_save,
+            #[cfg(desktop)]
             flow_commands::flow_logs_open,
+            #[cfg(desktop)]
             flow_commands::flow_git,
+            #[cfg(desktop)]
             flow_commands::flow_tmux_available,
+            #[cfg(desktop)]
             flow_commands::flow_shells,
+            #[cfg(desktop)]
             flow_commands::flow_text,
+            #[cfg(desktop)]
             flow_commands::flow_split,
+            #[cfg(desktop)]
             flow_commands::flow_diff,
+            #[cfg(desktop)]
             flow_commands::flow_clipboard,
+            #[cfg(desktop)]
             flow_commands::flow_primary,
+            #[cfg(desktop)]
             flow_commands::flow_paste_blocked,
+            #[cfg(desktop)]
             flow_commands::flow_usage,
+            #[cfg(desktop)]
             flow_commands::flow_search,
+            #[cfg(desktop)]
             flow_commands::flow_search_warm,
+            #[cfg(desktop)]
             flow_commands::flow_conversation,
+            #[cfg(desktop)]
             flow_commands::flow_agents_status,
+            #[cfg(desktop)]
             flow_commands::flow_agent_key_set,
+            #[cfg(desktop)]
             flow_commands::flow_agent_install,
             sync_commands::sync_status,
             sync_commands::sync_direct_set,

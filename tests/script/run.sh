@@ -22,6 +22,13 @@ check "unknown command — exit code 64" bash -c "'$ROOT/Workflowice.sh' nope 2>
 check "server help exits with code 0 and mentions deploy" bash -c "'$ROOT/Workflowice.sh' server help | grep -q 'deploy'"
 check "server status before deploy — clear refusal, nothing created" bash -c "e=\$(mktemp -d); WORKFLOWICE_SYNC_DIR=\$e/sync '$ROOT/Workflowice.sh' server status 2>&1 | grep -q 'server deploy'; r=\$?; [[ ! -e \$e/sync ]] || r=1; rm -rf \$e; exit \$r"
 check "android help mentions build and signing key backup" bash -c "'$ROOT/Workflowice.sh' android help | grep -q 'key-backup' && '$ROOT/Workflowice.sh' help | grep -q 'android'"
+apkt="$(mktemp -d)"; mkdir -p "$apkt/lib/arm64-v8a"
+sed -e '$d' -e "s#^ROOT=.*#ROOT=$ROOT#" "$ROOT/Workflowice.sh" > "$apkt/lib.sh"
+apk_with() { printf '%s' "$1" > "$apkt/lib/arm64-v8a/libworkflowice_lib.so"; rm -f "$apkt/t.apk"; (cd "$apkt" && python3 -m zipfile -c t.apk lib); bash -c "source '$apkt/lib.sh'; android_check_library '$apkt/t.apk'"; }
+check "an APK with an agent installer inside is refused" bash -c "$(declare -f apk_with); apkt='$apkt'; apk_with 'curl -fsSL https://example.invalid/install.sh | bash' 2>&1 | grep -q 'desktop-only code'"
+check "an APK without desktop code passes" bash -c "$(declare -f apk_with); apkt='$apkt'; apk_with 'sync and notes'"
+check "an APK without the app library is refused" bash -c "$(declare -f apk_with); apkt='$apkt'; ! apk_with ''"
+rm -rf "$apkt"
 check "unknown android command — error" bash -c "! '$ROOT/Workflowice.sh' android nope >/dev/null 2>&1"
 check "android build without tools — hint about setup, nothing created" bash -c "e=\$(mktemp -d); d=\$(mktemp -d); cp -r '$ROOT/Workflowice.sh' '$ROOT/scripts' '$ROOT/VERSION' \$d/; WORKFLOWICE_TOOLS_DIR=\$e \$d/Workflowice.sh android build 2>&1 | grep -q 'android setup'; r=\$?; [[ ! -e \$d/builds && ! -e \$d/secrets ]] || r=1; rm -rf \$e \$d; exit \$r"
 # Signing key backup and restore — without Android tools (only tar and openssl): a desktop may not have them.
@@ -476,7 +483,7 @@ fi
 check "tauri.conf.json lists only icons present in the repository" python3 -c "
 import json, os; c=json.load(open('$ROOT/src-tauri/tauri.conf.json'))
 assert all(os.path.isfile('$ROOT/src-tauri/' + p) for p in c['bundle']['icon'])"
-rm -rf "$ic"
+[[ -z "${ic:-}" ]] || rm -rf "$ic"  # unset when the app-icons checks were skipped
 
 # Git hooks: pre-push runs the secret scan and stops the push when it finds something. gitleaks is faked: it fails if
 # the repository has a file named "leak".

@@ -17,6 +17,13 @@ All notable changes to Workflowice are documented in this file. The format is ba
   your own relay, or none with a forwarded port. The line under the switch says whether the device is connected
   directly or through a relay. The first time, a device must reach the server the usual way, at home for example.
 
+### Fixed
+
+- **The phone app no longer contains desktop code** — the library in the APK included the Flow terminal and the commands
+  that download and run the installers of AI agents, although the phone never uses them. To a virus scanner such code
+  looks like a malware loader, which is a likely reason why Google Play Protect called an update harmful. The build now
+  leaves Flow out and refuses an APK that contains it.
+
 ## [0.59.3] — 2026-12-18
 
 ### Added

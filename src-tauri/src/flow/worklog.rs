@@ -6,8 +6,8 @@
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
 use rusqlite::Connection;
-use serde::{Deserialize, Serialize};
 
+pub use super::detail::{Detail, commits_in};
 use super::{agents, transcripts};
 use crate::error::AppResult;
 use crate::store::{self, channels, settings, stats, tasks};
@@ -106,22 +106,6 @@ pub fn tick(conn: &Connection, now: i64, live: &[Live], enabled: bool) -> AppRes
         }
     }
     Ok(())
-}
-
-/// What was done: your prompts to the agent for the day and commits. Stored in the task; the report renders the text
-/// in its own language.
-#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
-pub struct Detail {
-    pub requests: Vec<String>,
-    #[serde(default)]
-    pub more: usize,
-    #[serde(default)]
-    pub commits: u32,
-}
-
-/// Commit count in the stored agent task description; a corrupted or old description gives 0.
-pub fn commits_in(detail: &str) -> u32 {
-    serde_json::from_str::<Detail>(detail).map_or(0, |d| d.commits)
 }
 
 fn short(text: &str) -> Option<String> {

@@ -30,7 +30,7 @@ pub async fn stats_agents(state: S<'_>, days: Vec<String>) -> AppResult<Vec<stat
             &s.conn,
             &days,
             store::now_ms(),
-            crate::flow::worklog::commits_in,
+            crate::flow::detail::commits_in,
         )
     })
 }

@@ -59,6 +59,7 @@ pub struct AppState {
     /// Unpacked import source between "preview" and "import".
     pub import_src: Mutex<Option<PathBuf>>,
     /// Flow channel terminals of the open profile (closed together with the profile).
+    #[cfg(desktop)]
     pub terminals: crate::flow::pty::Terminals,
     /// `install-id` of this installation; `None` disables the copy check (tests, read failure).
     pub install_id: Option<String>,
@@ -122,6 +123,7 @@ impl AppState {
             problem: Mutex::new(problem),
             host,
             import_src: Mutex::new(None),
+            #[cfg(desktop)]
             terminals: Default::default(),
             install_id: None,
         })
@@ -261,6 +263,7 @@ impl AppState {
             self.profiles.set_moved_from(&meta.id, None)?;
         }
         self.profiles.set_last(&meta.id)?;
+        #[cfg(desktop)]
         if let Err(e) = crate::flow_claude::apply(&conn) {
             log::warn!(
                 "Flow: Claude folder from settings not applied: {}",
@@ -315,8 +318,11 @@ impl AppState {
 
     pub fn lock(&self) {
         // Agents run on behalf of the profile and stop along with it.
-        self.terminals.close_all();
-        crate::flow_claude::clear();
+        #[cfg(desktop)]
+        {
+            self.terminals.close_all();
+            crate::flow_claude::clear();
+        }
         if let Ok(mut g) = self.session.lock() {
             if let Some(dir) = g.as_ref().and_then(|s| self.notes_folder(s)) {
                 datadir::release_lock(&dir, &self.host);

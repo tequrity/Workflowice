@@ -4,12 +4,11 @@ use std::path::PathBuf;
 
 use serde::Serialize;
 use serde_json::Value;
-use tauri::{AppHandle, Manager};
+use tauri::AppHandle;
 
 use crate::datadir;
 use crate::error::{AppError, AppResult};
 use crate::profiles::ProfileMeta;
-use crate::state::AppState;
 use crate::store::settings;
 
 use super::S;
@@ -91,8 +90,17 @@ pub async fn profile_unlock(
 /// Restores the Flow channels that were running before the app quit or the computer shut down. Runs in the background,
 /// so sign-in doesn't wait for the agents.
 pub(crate) fn restore_channels(app: &AppHandle) {
-    let app = app.clone();
-    std::thread::spawn(move || crate::flow_commands::restore(&app, &app.state::<AppState>()));
+    #[cfg(desktop)]
+    {
+        use tauri::Manager;
+        let app = app.clone();
+        std::thread::spawn(move || {
+            crate::flow_commands::restore(&app, &app.state::<crate::state::AppState>())
+        });
+    }
+    // The phone has no Flow.
+    #[cfg(mobile)]
+    let _ = app;
 }
 
 /// The window was reloaded (F5) but the profile is still open in the core: return to it without a password, since it
@@ -202,6 +210,7 @@ pub async fn settings_set(state: S<'_>, key: String, value: Value) -> AppResult<
     }
     state.with(|s| {
         settings::set(&s.conn, &key, &value)?;
+        #[cfg(desktop)]
         if key == crate::flow_claude::SETTING {
             crate::flow_claude::apply(&s.conn)?;
         }
