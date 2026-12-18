@@ -717,7 +717,8 @@ export const id: Record<Key, string> = {
   "upd.retry": "Periksa lagi",
   "upd.available": "Versi {v} tersedia ({mb} MB).",
   "upd.hint":
-    "Android akan meminta izin untuk menginstal aplikasi dari Workflowice — izinkan. Di Samsung, nonaktifkan dulu Auto Blocker (Pengaturan → Keamanan dan privasi), lalu aktifkan lagi setelah pembaruan. Entri Anda tetap aman.",
+    "File disimpan di Download, lalu folder itu terbuka. Ketuk Workflowice-update.apk dan konfirmasi pembaruan; jika Android bertanya, izinkan penginstalan dari sumber ini. Di Samsung, nonaktifkan dulu Auto Blocker (Pengaturan → Keamanan dan privasi), lalu aktifkan lagi setelah pembaruan. Entri Anda tetap aman.",
+  "upd.saved": "Workflowice-update.apk ada di Download. Ketuk untuk menginstal pembaruan.",
   "upd.availableDesktop": "Versi baru {v} tersedia.",
   "upd.tried":
     'Versi {v} tidak terpasang terakhir kali. Windows meminta izin perubahan setelah aplikasi ditutup: jika ditolak atau tidak dijawab, versi lama tetap dipakai. Coba lagi dan pilih "Ya". Rinciannya ada di installer.log di folder log.',

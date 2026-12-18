@@ -220,7 +220,7 @@ pub async fn app_update_check(app: AppHandle) -> AppResult<Option<engine::AppRel
     Ok(find_apk(&app).await?.map(|(rel, _)| rel.into()))
 }
 
-/// Downloads the newer app (verified by SHA-256) and hands it to the Android installer. The descriptor is re-read right
+/// Downloads the newer app (verified by SHA-256); the page puts it into "Downloads", where the user installs it. The descriptor is re-read right
 /// here, so the page can't slip in another file or an older version.
 #[tauri::command]
 pub async fn app_update_download(

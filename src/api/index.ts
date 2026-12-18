@@ -333,6 +333,8 @@ type AndroidBridge = {
   share?(path: string, mime: string): boolean;
   /** Report from the export folder goes to "Downloads/Workflowice/…"; returns a user-facing path or "". */
   saveToDownloads?(path: string): string;
+  /** App update goes to "Downloads", and that folder opens; `false` if it could not be saved (Android 9). */
+  saveUpdate?(path: string): boolean;
 };
 const bridge = () => (window as unknown as { WfAndroid?: AndroidBridge }).WfAndroid;
 const uiLang = () => asLang(document.documentElement.lang);
@@ -346,6 +348,11 @@ export function openOnPhone(f: PhoneOpen | null): void {
 /** "Share" a file on the phone (log, report): the Android system sheet to send or save it. */
 export function shareOnPhone(f: PhoneOpen): void {
   if (!bridge()?.share?.(f.path, f.mime)) throw new Error(translate(uiLang(), "share.failed"));
+}
+
+/** App update on the phone: into "Downloads"; where that isn't possible, the user picks a place in the system sheet. */
+function saveUpdateOnPhone(f: PhoneOpen): void {
+  if (!bridge()?.saveUpdate?.(f.path)) shareOnPhone(f);
 }
 
 /** Report on the phone goes to "Downloads"; a user-facing path or `null` if not possible (Android 9, failure). */
@@ -444,7 +451,7 @@ export const api = {
   desktopUpdateCheck: () => call<DesktopRelease | null>("desktop_update_check"),
   desktopUpdateInstall: () => call<void>("desktop_update_install"),
   /** Downloads (with SHA-256 verification) and opens the Android installer. */
-  appUpdateInstall: () => call<PhoneOpen>("app_update_download").then(openOnPhone),
+  appUpdateInstall: () => call<PhoneOpen>("app_update_download").then(saveUpdateOnPhone),
   checkPassword: (password: string) => call<void>("profile_check_password", { password }),
   changePassword: (oldPassword: string, newPassword: string) =>
     call<void>("profile_change_password", { oldPassword, newPassword }),

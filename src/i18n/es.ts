@@ -722,7 +722,8 @@ export const es: Record<Key, string> = {
   "upd.retry": "Volver a buscar",
   "upd.available": "Está disponible la versión {v} ({mb} MB).",
   "upd.hint":
-    "Android pedirá permitir que Workflowice instale apps: permítelo. En Samsung, primero desactiva el Bloqueador automático (Ajustes → Seguridad y privacidad) y vuelve a activarlo tras la actualización. Tus registros se conservan.",
+    "El archivo se guarda en Descargas y se abre esa carpeta. Toca Workflowice-update.apk y confirma la actualización; si Android lo pide, permite instalar desde esta fuente. En Samsung, primero desactiva el Bloqueador automático (Ajustes → Seguridad y privacidad) y vuelve a activarlo tras la actualización. Tus registros se conservan.",
+  "upd.saved": "Workflowice-update.apk está en Descargas. Tócalo para instalar la actualización.",
   "upd.availableDesktop": "Hay una versión nueva {v} disponible.",
   "upd.tried":
     "La versión {v} no se instaló la última vez. Windows pide permiso para los cambios después de cerrarse la aplicación: si lo rechaza o no responde, se queda la versión anterior. Inténtelo de nuevo y elija «Sí». Los detalles están en installer.log, en la carpeta de registros.",

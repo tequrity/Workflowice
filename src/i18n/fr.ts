@@ -730,7 +730,8 @@ export const fr: Record<Key, string> = {
   "upd.retry": "Vérifier à nouveau",
   "upd.available": "La version {v} est disponible ({mb} Mo).",
   "upd.hint":
-    "Android demandera d'autoriser l'installation d'applications depuis Workflowice — autorisez-la. Sur Samsung, désactivez d'abord Auto Blocker (Paramètres → Sécurité et confidentialité) et réactivez-le après la mise à jour. Vos entrées sont conservées.",
+    "Le fichier est enregistré dans Téléchargements et ce dossier s'ouvre. Touchez Workflowice-update.apk et confirmez la mise à jour ; si Android le demande, autorisez l'installation depuis cette source. Sur Samsung, désactivez d'abord Auto Blocker (Paramètres → Sécurité et confidentialité) et réactivez-le après la mise à jour. Vos entrées sont conservées.",
+  "upd.saved": "Workflowice-update.apk est dans Téléchargements. Touchez-le pour installer la mise à jour.",
   "upd.availableDesktop": "Une nouvelle version {v} est disponible.",
   "upd.tried":
     "La version {v} n’a pas été installée la dernière fois. Windows demande l’autorisation après la fermeture de l’application : en cas de refus ou sans réponse, l’ancienne version reste. Réessayez et choisissez « Oui ». Les détails sont dans installer.log, dans le dossier des journaux.",

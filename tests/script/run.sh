@@ -29,6 +29,7 @@ check "an APK with an agent installer inside is refused" bash -c "$(declare -f a
 check "an APK without desktop code passes" bash -c "$(declare -f apk_with); apkt='$apkt'; apk_with 'sync and notes'"
 check "an APK without the app library is refused" bash -c "$(declare -f apk_with); apkt='$apkt'; ! apk_with ''"
 rm -rf "$apkt"
+check "the phone app never asks to install apps (Play Protect blocks such an app)" bash -c "! grep -rq REQUEST_INSTALL_PACKAGES '$ROOT/src-tauri/gen/android/app/src/main/AndroidManifest.xml' && ! sed -n '/^ANDROID_ALLOWED_PERMISSIONS=/,/^)/p' '$ROOT/scripts/android.sh' | grep -q INSTALL_PACKAGES"
 check "unknown android command — error" bash -c "! '$ROOT/Workflowice.sh' android nope >/dev/null 2>&1"
 check "android build without tools — hint about setup, nothing created" bash -c "e=\$(mktemp -d); d=\$(mktemp -d); cp -r '$ROOT/Workflowice.sh' '$ROOT/scripts' '$ROOT/VERSION' \$d/; WORKFLOWICE_TOOLS_DIR=\$e \$d/Workflowice.sh android build 2>&1 | grep -q 'android setup'; r=\$?; [[ ! -e \$d/builds && ! -e \$d/secrets ]] || r=1; rm -rf \$e \$d; exit \$r"
 # Signing key backup and restore — without Android tools (only tar and openssl): a desktop may not have them.

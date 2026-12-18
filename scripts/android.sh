@@ -311,7 +311,8 @@ BUILDS_ANDROID="builds/android"
 # release is the APK for phones (arm64), signed with the key from secrets/; debug is for the test emulator (x86_64).
 #
 # The phone APK may request only these permissions. A new permission from a plugin or library stops the build: either
-# add it here deliberately or remove it from the manifest (tools:node="remove").
+# add it here deliberately or remove it from the manifest (tools:node="remove"). Never add REQUEST_INSTALL_PACKAGES: with
+# it Play Protect blocks this app as harmful, without it the same build is "safe" (checked on 2026-12-18).
 ANDROID_ALLOWED_PERMISSIONS=(
   android.permission.INTERNET
   android.permission.ACCESS_NETWORK_STATE
@@ -319,7 +320,6 @@ ANDROID_ALLOWED_PERMISSIONS=(
   android.permission.CAMERA
   android.permission.USE_BIOMETRIC
   android.permission.USE_FINGERPRINT
-  android.permission.REQUEST_INSTALL_PACKAGES
   android.permission.RECEIVE_BOOT_COMPLETED
   org.workflowice.Workflowice.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION
 )

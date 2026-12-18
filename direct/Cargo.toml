@@ -1,6 +1,6 @@
 [package]
 name = "workflowice-direct"
-version = "0.60.0"
+version = "0.60.1"
 edition = "2024"
 license = "AGPL-3.0-only"
 publish = false

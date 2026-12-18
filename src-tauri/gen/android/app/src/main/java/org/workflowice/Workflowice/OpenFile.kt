@@ -1,6 +1,7 @@
 package org.workflowice.Workflowice
 
 import android.app.Activity
+import android.app.DownloadManager
 import android.content.ActivityNotFoundException
 import android.content.ClipData
 import android.content.ContentUris
@@ -46,9 +47,7 @@ class OpenFile(private val activity: Activity) {
       setDataAndType(uriOf(file), mime.ifBlank { "application/octet-stream" })
       addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
     }
-    // An app update goes straight to the Android installer, without an app chooser.
-    val apk = mime == "application/vnd.android.package-archive"
-    return start(if (apk) view else Intent.createChooser(view, null))
+    return start(Intent.createChooser(view, null))
   }
 
   /** "Share" a file: mail, messenger, "Save to Files" or Drive; the user picks where. */
@@ -63,6 +62,27 @@ class OpenFile(private val activity: Activity) {
       addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
     }
     return start(Intent.createChooser(send, null).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION))
+  }
+
+  /**
+   * Puts a downloaded app update into "Downloads" and opens that folder, where the user taps the file to install it.
+   * The app doesn't open the installer itself: that needs REQUEST_INSTALL_PACKAGES, and Play Protect blocks an app that
+   * both downloads and installs APKs as harmful. The name is always the same, so old updates don't pile up. Returns
+   * false if the file couldn't be saved, also on Android 9, which has no MediaStore.Downloads (the page then offers
+   * "Share").
+   */
+  @JavascriptInterface
+  fun saveUpdate(path: String): Boolean {
+    if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) return false
+    val file = inside(path, "open/update") ?: return false
+    try {
+      put(file, Environment.DIRECTORY_DOWNLOADS, UPDATE_NAME)
+    } catch (_: Exception) {
+      return false
+    }
+    // The file is saved even if the phone has no screen for this; the page says where it is.
+    start(Intent(DownloadManager.ACTION_VIEW_DOWNLOADS))
+    return true
   }
 
   /**
@@ -90,7 +110,7 @@ class OpenFile(private val activity: Activity) {
     }
   }
 
-  private fun put(f: File, folder: String) {
+  private fun put(f: File, folder: String, name: String = f.name) {
     if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) return
     val resolver = activity.contentResolver
     val collection = MediaStore.Downloads.EXTERNAL_CONTENT_URI
@@ -99,19 +119,23 @@ class OpenFile(private val activity: Activity) {
       collection,
       arrayOf(MediaStore.MediaColumns._ID),
       "${MediaStore.MediaColumns.RELATIVE_PATH}=? AND ${MediaStore.MediaColumns.DISPLAY_NAME}=?",
-      arrayOf(rel, f.name),
+      arrayOf(rel, name),
       null,
     )?.use { c -> if (c.moveToFirst()) ContentUris.withAppendedId(collection, c.getLong(0)) else null }
     // The type Android knows for this extension; otherwise MediaStore would append its own ("report.md.txt").
     val mime = MimeTypeMap.getSingleton().getMimeTypeFromExtension(f.extension.lowercase())
       ?: "application/octet-stream"
     val uri = existing ?: resolver.insert(collection, ContentValues().apply {
-      put(MediaStore.MediaColumns.DISPLAY_NAME, f.name)
+      put(MediaStore.MediaColumns.DISPLAY_NAME, name)
       put(MediaStore.MediaColumns.MIME_TYPE, mime)
       put(MediaStore.MediaColumns.RELATIVE_PATH, rel)
     }) ?: throw IOException("MediaStore: ${f.name}")
     (resolver.openOutputStream(uri, "wt") ?: throw IOException("MediaStore: ${f.name}")).use { out ->
       f.inputStream().use { it.copyTo(out) }
     }
+  }
+
+  private companion object {
+    const val UPDATE_NAME = "Workflowice-update.apk"
   }
 }

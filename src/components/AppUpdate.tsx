@@ -65,6 +65,8 @@ export function AppUpdate({ current }: { current: string | undefined }) {
   const [busy, setBusy] = useState(false);
   // Stays on the page until the next try: a toast is gone before the reason can be read.
   const [why, setWhy] = useState<string | null>(null);
+  // Phone: the update is in "Downloads"; stays on the page, because the user leaves it to install and may come back.
+  const [saved, setSaved] = useState(false);
   const [got, setGot] = useState<{ done: number; total: number | null } | null>(null);
   const load = useCallback(() => {
     api
@@ -123,7 +125,9 @@ export function AppUpdate({ current }: { current: string | undefined }) {
                 onClick={() => {
                   setBusy(true);
                   setWhy(null);
+                  setSaved(false);
                   install()
+                    .then(() => setSaved(isAndroid()))
                     .catch((e) => setWhy(errorMessage(e)))
                     .finally(() => {
                       setBusy(false);
@@ -136,6 +140,7 @@ export function AppUpdate({ current }: { current: string | undefined }) {
               </button>
             </div>
           )}
+          {saved && <span role="status">{t("upd.saved")}</span>}
           {rel.tried && !why && !busy && (
             <span role="alert" className="error-text">
               {t("upd.tried", { v: rel.version })}

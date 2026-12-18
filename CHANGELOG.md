@@ -4,6 +4,20 @@ All notable changes to Workflowice are documented in this file. The format is ba
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project follows
 [Semantic Versioning](https://semver.org/).
 
+## [0.60.1] — 2026-12-18
+
+### Changed
+
+- **Updating the phone app takes one more tap** — **Download and update** now saves the checked file to Downloads and
+  opens that folder; tap `Workflowice-update.apk` there to install it.
+
+### Fixed
+
+- **Google Play Protect no longer blocks the phone app** — it called updates harmful because the app had the
+  permission to install apps, which it used for its own updates. The permission is gone. In an emulator with Google
+  Play, two builds that differ only in this permission got “Harmful app blocked” with it and “This app looks safe”
+  without it.
+
 ## [0.60.0] — 2026-12-18
 
 ### Added
@@ -21,7 +35,7 @@ All notable changes to Workflowice are documented in this file. The format is ba
 
 - **The phone app no longer contains desktop code** — the library in the APK included the Flow terminal and the commands
   that download and run the installers of AI agents, although the phone never uses them. To a virus scanner such code
-  looks like a malware loader, which is a likely reason why Google Play Protect called an update harmful. The build now
+  looks like a malware loader (it was not what Google Play Protect blocked, see 0.60.1). The build now
   leaves Flow out and refuses an APK that contains it.
 
 ## [0.59.3] — 2026-12-18

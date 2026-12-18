@@ -94,7 +94,7 @@ To turn it on or off later: Settings → **Profile** → **Fingerprint unlock**.
    Expected: `✓ Phones will get the update to …`. If the server is on the same machine, leave the address out.
 2. The phone checks the server when the app opens and every 6 hours, and says that a new version is available.
 3. **Samsung only:** turn off Auto Blocker, as for the installation.
-4. Settings → **About** → <kbd>Download and update</kbd>. The first time, Android asks to allow installing apps from Workflowice: allow it. Then press <kbd>Update</kbd>.
+4. Settings → **About** → <kbd>Download and update</kbd>. The app downloads the file, puts it into Downloads and opens that folder. Tap `Workflowice-update.apk`; if Android asks, allow installing from this source. Then press <kbd>Update</kbd>.
 5. Turn Auto Blocker back on.
 
 The phone compares the downloaded file with the server's checksum, and Android installs an update only if it is signed with the same key, so a replaced file cannot be installed.
@@ -168,5 +168,6 @@ For a new signing key the console asks for its SHA-256 fingerprint: `./Workflowi
 - **Fingerprint sign-in is gone** — a fingerprint was added on the phone or the profile password was changed. Sign in with the password and the app offers it again.
 - **<kbd>Download and update</kbd> reports an error** — check the connection to the sync source and try again. If the checksum does not match, the file changed during the download or is damaged: publish the APK again.
 - **“This page could not be shown because of an error. Your entries are safe.”** The page failed, the rest of the app works: press <kbd>Try again</kbd> or open another page. If that does not help, press <kbd>Reload the app</kbd>. If it repeats, expand <kbd>Details</kbd> and send the text to the developer: it contains only the error and its place in the app, none of your records.
-- **The update is blocked** — Auto Blocker is on, or Workflowice may not install apps (Android Settings → Apps → Workflowice → Install unknown apps).
+- **The update is blocked** — Auto Blocker is on, or the app you opened the file with (the file manager) may not install apps (Android Settings → Apps → that app → Install unknown apps).
+- **Google Play Protect says “Harmful app blocked”** — versions up to 0.60.0 were blocked because they installed their own updates. Install 0.60.1 or newer and leave Play Protect on. If it offers to scan the file, agree.
 - **I cannot find a saved report** — in the phone's file manager: Downloads → Workflowice → your login. The folder cannot be changed; to save a report elsewhere, press <kbd>Share</kbd> in the message after saving.

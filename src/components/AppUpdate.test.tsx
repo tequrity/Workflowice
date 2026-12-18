@@ -41,6 +41,7 @@ describe("phone app update", () => {
     expect(screen.getByText(/Auto Blocker/)).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: /Завантажити й оновити/ }));
     await waitFor(() => expect(api.appUpdateInstall).toHaveBeenCalled());
+    expect((await screen.findByRole("status")).textContent).toMatch(/Workflowice-update\.apk/);
   });
 
   it("no newer version: says so", async () => {
@@ -55,6 +56,7 @@ describe("phone app update", () => {
     render(<AppUpdate current="0.43.0" />);
     fireEvent.click(await screen.findByRole("button", { name: /Завантажити й оновити/ }));
     expect((await screen.findByRole("alert")).textContent).toBe("не збігається");
+    expect(screen.queryByRole("status")).toBeNull();
     expect((screen.getByRole("button", { name: /Завантажити й оновити/ }) as HTMLButtonElement).disabled).toBe(false);
   });
 

@@ -711,7 +711,8 @@ export const en: Record<Key, string> = {
   "upd.retry": "Check again",
   "upd.available": "Version {v} is available ({mb} MB).",
   "upd.hint":
-    "Android will ask to allow installing apps from Workflowice — allow it. On Samsung first turn off Auto Blocker (Settings → Security and privacy), and turn it back on after the update. Your records stay.",
+    "The file is saved to Downloads, and that folder opens. Tap Workflowice-update.apk and confirm the update; if Android asks, allow installing from this source. On Samsung first turn off Auto Blocker (Settings → Security and privacy), and turn it back on after the update. Your records stay.",
+  "upd.saved": "Workflowice-update.apk is in Downloads. Tap it to install the update.",
   "upd.availableDesktop": "A new version {v} is available.",
   "upd.tried":
     'Version {v} was not installed last time. Windows asks to allow changes after the app has closed: if you decline or do not answer, the old version stays. Try again and choose "Yes". Details are in installer.log in the logs folder.',

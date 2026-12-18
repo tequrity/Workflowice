@@ -691,7 +691,8 @@ export const zhCN: Record<Key, string> = {
   "upd.retry": "再次检查",
   "upd.available": "有新版本 {v}（{mb} MB）。",
   "upd.hint":
-    "Android 会请求允许从 Workflowice 安装应用，请允许。三星手机请先关闭“自动拦截器”（“设置”→“安全和隐私”），更新后再重新开启。你的记录会保留。",
+    "文件会保存到“下载”，并打开该文件夹。点按 Workflowice-update.apk 并确认更新；如果 Android 询问，请允许从此来源安装。三星手机请先关闭“自动拦截器”（“设置”→“安全和隐私”），更新后再重新开启。你的记录会保留。",
+  "upd.saved": "Workflowice-update.apk 已在“下载”中。点按它即可安装更新。",
   "upd.availableDesktop": "有新版本 {v} 可用。",
   "upd.tried":
     "上次未能安装版本 {v}。Windows 会在应用关闭后询问是否允许更改：如果拒绝或未回应，将保留旧版本。请重试并选择“是”。详细信息见日志文件夹中的 installer.log。",

@@ -3898,7 +3898,7 @@ dependencies = [
 
 [[package]]
 name = "workflowice-direct"
-version = "0.60.0"
+version = "0.60.1"
 dependencies = [
  "iroh",
  "log",
@@ -3907,7 +3907,7 @@ dependencies = [
 
 [[package]]
 name = "workflowice-sync"
-version = "0.60.0"
+version = "0.60.1"
 dependencies = [
  "axum",
  "axum-server",

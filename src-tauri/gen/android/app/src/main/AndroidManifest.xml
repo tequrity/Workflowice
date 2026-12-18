@@ -9,9 +9,6 @@
     <uses-permission android:name="android.permission.WAKE_LOCK" tools:node="remove" />
     <!-- Camera — only for the connection QR, the permission is requested at scan time; the app works without a camera. -->
     <uses-permission android:name="android.permission.CAMERA" />
-    <!-- Updates from your sync server: Android will still ask the user and install only an APK signed with the same
-         key. -->
-    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
     <uses-feature android:name="android.hardware.camera.any" android:required="false" />
     <uses-feature android:name="android.hardware.camera" android:required="false" />
 

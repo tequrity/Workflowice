@@ -248,8 +248,8 @@ if (phase === "hub") {
   check((await hub(`has ${PH}`, 90_000)).ok, "entry from the phone reached the PC profile");
 
   // Update from the PC: it serves an APK of a newer version, and the phone shows it in "About", downloads it, verifies
-  // its SHA-256 and opens the Android installer. The APK is a fake that Android won't install; the in-place install is
-  // covered by the update phase.
+  // its SHA-256, puts it into Downloads and opens that folder. The APK is a fake that Android won't install; the
+  // in-place install is covered by the update phase.
   check((await hub("apk 99.0.0 99000000")).ok, "PC serves APK version 99.0.0");
   await nav.getByRole("button", { name: "Налаштування" }).click();
   await page.getByRole("button", { name: "Про програму" }).click();
@@ -264,27 +264,35 @@ if (phase === "hub") {
     "phone sees the update from the PC",
   );
   await page.getByRole("button", { name: "Завантажити й оновити" }).click();
-  const installer = async (ms) => {
+  const downloads = async (ms) => {
     for (const end = Date.now() + ms; Date.now() < end;) {
       const top = String(await device.shell("dumpsys activity activities"))
         .split("\n")
         .filter((l) => /ResumedActivity/.test(l))
         .join(" ");
-      if (/packageinstaller|ExternalSources/i.test(top)) return true;
+      if (/documentsui|downloads/i.test(top)) return true;
       await new Promise((r) => setTimeout(r, 1_000));
     }
     return false;
   };
-  check(await installer(90_000), "APK downloaded from the PC and verified — Android installer opened");
+  check(await downloads(90_000), "APK downloaded from the PC and verified — the Downloads folder opened");
+  check(
+    /Workflowice-update\.apk/.test(String(await device.shell("ls /sdcard/Download"))),
+    "the update is in Downloads under its usual name",
+  );
   await device.shell("input keyevent 4");
   await new Promise((r) => setTimeout(r, 1_500));
-  if (await installer(1_000)) {
+  if (await downloads(1_000)) {
     await device.shell("input keyevent 4");
     await new Promise((r) => setTimeout(r, 1_500));
   }
   check(
+    await page.getByText(/Workflowice-update\.apk — у/).isVisible(),
+    "back in the app: it says where the update file is",
+  );
+  check(
     String(await device.shell("pidof org.workflowice.Workflowice")).trim() !== "",
-    "app is alive after the installer",
+    "app is alive after the Downloads folder",
   );
   // On a phone an open settings section replaces the list: go back to the list.
   await page.getByRole("button", { name: "Назад" }).first().click();

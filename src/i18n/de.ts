@@ -727,7 +727,8 @@ export const de: Record<Key, string> = {
   "upd.retry": "Erneut prüfen",
   "upd.available": "Version {v} ist verfügbar ({mb} MB).",
   "upd.hint":
-    "Android fragt, ob die Installation von Apps aus Workflowice erlaubt werden soll — erlauben Sie es. Auf Samsung schalten Sie zuerst die Automatische Sperre aus (Einstellungen → Sicherheit und Datenschutz) und nach dem Update wieder ein. Ihre Einträge bleiben erhalten.",
+    "Die Datei wird unter „Downloads“ gespeichert, und dieser Ordner öffnet sich. Tippen Sie auf Workflowice-update.apk und bestätigen Sie das Update; falls Android fragt, erlauben Sie die Installation aus dieser Quelle. Auf Samsung schalten Sie zuerst die Automatische Sperre aus (Einstellungen → Sicherheit und Datenschutz) und nach dem Update wieder ein. Ihre Einträge bleiben erhalten.",
+  "upd.saved": "Workflowice-update.apk liegt unter „Downloads“. Tippen Sie darauf, um das Update zu installieren.",
   "upd.availableDesktop": "Eine neue Version {v} ist verfügbar.",
   "upd.tried":
     "Version {v} wurde beim letzten Mal nicht installiert. Windows fragt erst nach dem Schließen der App, ob Änderungen erlaubt sind: Bei Ablehnung oder ohne Antwort bleibt die alte Version. Versuchen Sie es erneut und wählen Sie „Ja“. Details stehen in installer.log im Protokollordner.",

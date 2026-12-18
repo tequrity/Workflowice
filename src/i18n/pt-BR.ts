@@ -722,7 +722,8 @@ export const ptBR: Record<Key, string> = {
   "upd.retry": "Verificar de novo",
   "upd.available": "A versão {v} está disponível ({mb} MB).",
   "upd.hint":
-    "O Android vai pedir para permitir a instalação de apps pelo Workflowice — permita. Em aparelhos Samsung, primeiro desative o Bloqueador automático (Configurações → Segurança e privacidade) e ative-o de novo depois da atualização. Seus registros continuam.",
+    "O arquivo é salvo em Downloads, e essa pasta se abre. Toque em Workflowice-update.apk e confirme a atualização; se o Android pedir, permita a instalação desta fonte. Em aparelhos Samsung, primeiro desative o Bloqueador automático (Configurações → Segurança e privacidade) e ative-o de novo depois da atualização. Seus registros continuam.",
+  "upd.saved": "Workflowice-update.apk está em Downloads. Toque nele para instalar a atualização.",
   "upd.availableDesktop": "Uma nova versão {v} está disponível.",
   "upd.tried":
     'A versão {v} não foi instalada da última vez. O Windows pede permissão para as alterações depois que o aplicativo fecha: se você recusar ou não responder, a versão antiga permanece. Tente de novo e escolha "Sim". Os detalhes estão em installer.log, na pasta de logs.',
