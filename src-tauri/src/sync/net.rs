@@ -691,6 +691,35 @@ impl Net {
             .await
     }
 
+    /// The node's key, relay and addresses for the direct path; `None` — the node has none.
+    pub async fn direct_info(&self) -> NetResult<Option<(String, String, Vec<String>)>> {
+        #[derive(Deserialize)]
+        struct R {
+            node: String,
+            relay: String,
+            #[serde(default)]
+            addrs: Vec<String>,
+        }
+        match self.json::<R>(Method::GET, "/v1/direct", None).await {
+            Ok(r) => Ok(Some((r.node, r.relay, r.addrs))),
+            Err(NetError::NotFound) => Ok(None),
+            Err(e) => Err(e),
+        }
+    }
+
+    /// Register this device's key for the direct path.
+    pub async fn direct_register(&self, key: &str, proof: &str) -> NetResult<()> {
+        self.send(
+            Method::PUT,
+            "/v1/direct",
+            None,
+            Some(json!({ "key": key, "proof": proof })),
+            Duration::from_secs(20),
+        )
+        .await
+        .map(|_| ())
+    }
+
     /// Current addresses of the PC node. A standalone server has no such route — `None`.
     pub async fn hub_addrs(&self) -> NetResult<Option<Vec<String>>> {
         #[derive(Deserialize)]
@@ -823,6 +852,50 @@ async fn read_capped<B: AsRef<[u8]>>(
         out.extend_from_slice(part.as_ref());
     }
     Ok(out)
+}
+
+/// The local door of the direct path (see `crate::sync_direct`): while it is up, the node's client goes through it
+/// first. Kept here, next to the client that uses it, so the sync core does not depend on how the door is made.
+pub struct Front {
+    pub vault: String,
+    /// Vault, node key, relay and addresses the door was made for: a change of any of them makes a new one.
+    pub tag: String,
+    pub fwd: std::sync::Arc<workflowice_direct::Forwarder>,
+}
+
+static FRONT: std::sync::Mutex<Option<Front>> = std::sync::Mutex::new(None);
+
+/// The door's local address for this vault, if it is up.
+pub fn front(vault: &str) -> Option<std::net::SocketAddr> {
+    let g = FRONT.lock().ok()?;
+    g.as_ref().filter(|f| f.vault == vault).map(|f| f.fwd.local)
+}
+
+/// The door itself, to ask which way it goes.
+pub fn front_door() -> Option<std::sync::Arc<workflowice_direct::Forwarder>> {
+    FRONT.lock().ok()?.as_ref().map(|f| f.fwd.clone())
+}
+
+/// Whether the door is up and made for exactly this tag.
+pub fn front_is(tag: &str) -> bool {
+    FRONT
+        .lock()
+        .is_ok_and(|g| g.as_ref().is_some_and(|f| f.tag == tag))
+}
+
+pub fn set_front(f: Front) {
+    if let Ok(mut g) = FRONT.lock() {
+        *g = Some(f);
+    }
+}
+
+/// Close the door of this vault (another profile's door is left alone).
+pub fn close_front(vault: &str) {
+    if let Ok(mut g) = FRONT.lock()
+        && g.as_ref().is_some_and(|f| f.vault == vault)
+    {
+        *g = None;
+    }
 }
 
 #[cfg(test)]

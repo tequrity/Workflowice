@@ -4,6 +4,19 @@ All notable changes to Workflowice are documented in this file. The format is ba
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project follows
 [Semantic Versioning](https://semver.org/).
 
+## [0.60.0] — 2026-12-18
+
+### Added
+
+- **Direct connection to the sync server, from any network** — a phone on mobile data or a laptop on someone else's
+  Wi-Fi syncs with your server without a VPN, a tunnel or an open HTTPS port. Turn it on for the server
+  (`WFS_DIRECT` in its `.env`, see [Direct connection](docs/operations.md#direct-connection-no-vpn-or-tunnel)) and with
+  **Settings → Sync → Direct connection** on each device. Each device has its own key, and the server lets in only keys
+  of linked devices; a revoked device is cut off at once. Inside, the same HTTPS with the same certificate check runs,
+  and records stay encrypted with your key. A relay helps devices behind NAT find each other: the public iroh relays,
+  your own relay, or none with a forwarded port. The line under the switch says whether the device is connected
+  directly or through a relay. The first time, a device must reach the server the usual way, at home for example.
+
 ## [0.59.3] — 2026-12-18
 
 ### Added

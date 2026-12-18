@@ -131,6 +131,14 @@ Se sincroniza: chat y adjuntos, tareas y temporizadores, pasos de procesos, info
 
 El código contiene la clave de tus datos: muéstralo solo a tus propios dispositivos y no lo envíes por mensajería.
 
+## Cómo sincronizar desde cualquier red sin VPN
+
+1. Abre <kbd>Ajustes</kbd> → <kbd>Sincronización</kbd> en el dispositivo mientras llega al servidor por la vía habitual (por ejemplo, en casa).
+2. Activa <kbd>Conexión directa (sin VPN ni túnel)</kbd>.
+3. Espera a que la línea bajo el interruptor diga <kbd>Conectado directamente</kbd> o <kbd>Conectado a través de un relé</kbd>. Ahora la sincronización funciona también con datos móviles y en cualquier wifi.
+
+Los registros siguen cifrados con tu clave; un relé no puede leer nada, pero ve las direcciones de los dispositivos. Los dispositivos ajenos no pasan. Si dice <kbd>El servidor no ofrece conexión directa</kbd>, debe activarla quien administra el servidor (ver `docs/operations.md`).
+
 ## Cómo revocar un dispositivo o desactivar la sincronización
 
 - **Dispositivo perdido o vendido:** <kbd>Revocar</kbd> junto a él en la lista. Ya no recibe cambios; lo que ya tiene se queda.

@@ -131,6 +131,14 @@ Synced: chat and attachments, tasks and timers, process steps, reports, planner 
 
 The code contains the key to your data: show it only to your own devices and do not send it through messengers.
 
+## How to sync from any network without a VPN
+
+1. Open <kbd>Settings</kbd> → <kbd>Sync</kbd> on the device while it reaches the server the usual way (at home, for example).
+2. Turn on <kbd>Direct connection (no VPN or tunnel)</kbd>.
+3. Wait until the line under the switch says <kbd>Connected directly</kbd> or <kbd>Connected through a relay</kbd>. Sync now works on mobile data and on any Wi-Fi too.
+
+Records stay encrypted with your key; a relay can read nothing, but it sees device addresses. Devices that are not yours get nothing through. If it says <kbd>The server offers no direct connection</kbd>, whoever runs the server has to turn it on (see `docs/operations.md`).
+
 ## How to revoke a device or turn sync off
 
 - **Lost or sold device:** <kbd>Revoke</kbd> next to it in the list. It receives no more changes; what is already on it stays.

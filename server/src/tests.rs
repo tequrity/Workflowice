@@ -1483,3 +1483,215 @@ async fn an_upload_that_stops_arriving_is_abandoned_and_stores_nothing() {
         .await;
     assert_eq!(parts.json()["parts"], json!([]));
 }
+
+/// A node with the direct path on; the allow list is returned to look into.
+fn direct_node() -> (T, workflowice_direct::Allow) {
+    let allow = workflowice_direct::Allow::default();
+    let t = T {
+        app: App::new(Store::memory()).with_direct(crate::api::Direct {
+            allow: allow.clone(),
+            node: workflowice_direct::public_id(&workflowice_direct::new_secret()),
+            relay: "public".into(),
+            addrs: vec!["192.0.2.10:7000".into()],
+        }),
+    };
+    (t, allow)
+}
+
+fn put_key(key: &str, proof: &str) -> Body {
+    Body::from(serde_json::json!({ "key": key, "proof": proof }).to_string())
+}
+
+fn id_of(secret: &[u8; 32]) -> workflowice_direct::EndpointId {
+    workflowice_direct::key_id(&workflowice_direct::public_id(secret)).unwrap()
+}
+
+impl T {
+    async fn me(&self, tok: &str) -> String {
+        self.call("GET", "/v1/devices", Some(tok), Body::empty(), false)
+            .await
+            .json()["me"]
+            .as_str()
+            .unwrap()
+            .to_string()
+    }
+
+    /// The device registers the key of `secret`, signed as the device itself would.
+    async fn register(&self, tok: &str, secret: &[u8; 32]) -> StatusCode {
+        let proof = workflowice_direct::prove(secret, &self.me(tok).await);
+        let key = workflowice_direct::public_id(secret);
+        self.call("PUT", "/v1/direct", Some(tok), put_key(&key, &proof), true)
+            .await
+            .status
+    }
+}
+
+#[tokio::test]
+async fn without_the_direct_path_its_requests_are_not_found() {
+    let t = T::new();
+    let (_, pc) = t.join(None, "PC").await;
+    assert_eq!(
+        t.call("GET", "/v1/direct", Some(&pc), Body::empty(), false)
+            .await
+            .status,
+        StatusCode::NOT_FOUND
+    );
+    assert_eq!(
+        t.register(&pc, &workflowice_direct::new_secret()).await,
+        StatusCode::NOT_FOUND
+    );
+}
+
+#[tokio::test]
+async fn a_device_learns_the_node_key_and_its_registered_key_is_let_through() {
+    let (t, allow) = direct_node();
+    let (_, pc) = t.join(None, "PC").await;
+    let info = t
+        .call("GET", "/v1/direct", Some(&pc), Body::empty(), false)
+        .await
+        .json();
+    assert_eq!(info["relay"], "public");
+    assert_eq!(info["addrs"][0], "192.0.2.10:7000");
+    assert!(workflowice_direct::key_id(info["node"].as_str().unwrap()).is_ok());
+    let secret = workflowice_direct::new_secret();
+    assert!(!allow.contains(&id_of(&secret)));
+    assert_eq!(t.register(&pc, &secret).await, StatusCode::NO_CONTENT);
+    assert!(allow.contains(&id_of(&secret)));
+}
+
+#[tokio::test]
+async fn the_direct_path_needs_a_device_token_and_a_valid_key() {
+    let (t, _) = direct_node();
+    let (_, pc) = t.join(None, "PC").await;
+    let secret = workflowice_direct::new_secret();
+    let key = workflowice_direct::public_id(&secret);
+    let proof = workflowice_direct::prove(&secret, &t.me(&pc).await);
+    assert_eq!(
+        t.call("GET", "/v1/direct", None, Body::empty(), false)
+            .await
+            .status,
+        StatusCode::UNAUTHORIZED
+    );
+    assert_eq!(
+        t.call("PUT", "/v1/direct", None, put_key(&key, &proof), true)
+            .await
+            .status,
+        StatusCode::UNAUTHORIZED
+    );
+    assert_eq!(
+        t.call(
+            "PUT",
+            "/v1/direct",
+            Some(&pc),
+            put_key("not-a-key", &proof),
+            true
+        )
+        .await
+        .status,
+        StatusCode::BAD_REQUEST
+    );
+}
+
+#[tokio::test]
+async fn a_key_without_a_proof_from_its_secret_is_refused() {
+    let (t, allow) = direct_node();
+    let (vault, pc) = t.join(None, "PC").await;
+    let (_, phone) = t.join(Some(&vault), "Phone").await;
+    let secret = workflowice_direct::new_secret();
+    let key = workflowice_direct::public_id(&secret);
+    // A proof made for another device (the phone) does not register the key for the PC.
+    let for_phone = workflowice_direct::prove(&secret, &t.me(&phone).await);
+    assert_eq!(
+        t.call(
+            "PUT",
+            "/v1/direct",
+            Some(&pc),
+            put_key(&key, &for_phone),
+            true
+        )
+        .await
+        .status,
+        StatusCode::BAD_REQUEST
+    );
+    assert_eq!(
+        t.call("PUT", "/v1/direct", Some(&pc), put_key(&key, ""), true)
+            .await
+            .status,
+        StatusCode::BAD_REQUEST
+    );
+    assert!(!allow.contains(&id_of(&secret)));
+}
+
+#[tokio::test]
+async fn a_device_cannot_take_over_the_key_of_another_device() {
+    let (t, allow) = direct_node();
+    let (vault, pc) = t.join(None, "PC").await;
+    let (_, phone) = t.join(Some(&vault), "Phone").await;
+    let secret = workflowice_direct::new_secret();
+    assert_eq!(t.register(&phone, &secret).await, StatusCode::NO_CONTENT);
+    // Even holding the secret, the PC cannot move the phone's key to itself.
+    assert_eq!(t.register(&pc, &secret).await, StatusCode::BAD_REQUEST);
+    assert!(allow.contains(&id_of(&secret)));
+}
+
+#[tokio::test]
+async fn a_new_key_replaces_the_old_one_of_the_same_device() {
+    let (t, allow) = direct_node();
+    let (_, pc) = t.join(None, "PC").await;
+    let (old, new) = (
+        workflowice_direct::new_secret(),
+        workflowice_direct::new_secret(),
+    );
+    assert_eq!(t.register(&pc, &old).await, StatusCode::NO_CONTENT);
+    assert_eq!(t.register(&pc, &new).await, StatusCode::NO_CONTENT);
+    assert!(!allow.contains(&id_of(&old)));
+    assert!(allow.contains(&id_of(&new)));
+}
+
+#[tokio::test]
+async fn a_revoked_device_loses_the_direct_path_at_once() {
+    let (t, allow) = direct_node();
+    let (vault, pc) = t.join(None, "PC").await;
+    let (_, phone) = t.join(Some(&vault), "Phone").await;
+    let secret = workflowice_direct::new_secret();
+    t.register(&phone, &secret).await;
+    assert!(allow.contains(&id_of(&secret)));
+    let phone_id = t.me(&phone).await;
+    t.call(
+        "DELETE",
+        &format!("/v1/devices/{phone_id}"),
+        Some(&pc),
+        Body::empty(),
+        false,
+    )
+    .await;
+    assert!(!allow.contains(&id_of(&secret)));
+}
+
+#[tokio::test]
+async fn erasing_the_vault_closes_the_direct_path_of_all_its_devices() {
+    let (t, allow) = direct_node();
+    let (vault, pc) = t.join(None, "PC").await;
+    let (_, phone) = t.join(Some(&vault), "Phone").await;
+    let secret = workflowice_direct::new_secret();
+    t.register(&phone, &secret).await;
+    t.call("DELETE", "/v1/vault", Some(&pc), Body::empty(), false)
+        .await;
+    assert!(!allow.contains(&id_of(&secret)));
+}
+
+#[tokio::test]
+async fn a_revoke_made_outside_the_running_server_reaches_the_allow_list_on_refresh() {
+    let (t, allow) = direct_node();
+    let (vault, pc) = t.join(None, "PC").await;
+    let (_, phone) = t.join(Some(&vault), "Phone").await;
+    let secret = workflowice_direct::new_secret();
+    t.register(&phone, &secret).await;
+    let phone_id = t.me(&phone).await;
+    // As `workflowice-sync revoke` does from another process: straight in the database.
+    t.app.store.lock().unwrap().admin_revoke(&phone_id).unwrap();
+    let _ = pc;
+    assert!(allow.contains(&id_of(&secret)));
+    t.app.refresh_direct();
+    assert!(!allow.contains(&id_of(&secret)));
+}

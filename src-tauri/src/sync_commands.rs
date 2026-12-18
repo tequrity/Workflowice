@@ -28,6 +28,8 @@ pub struct SyncView {
     source: Option<String>,
     /// The profile turned out to be a copy from another installation and was unlinked from sync.
     copied: bool,
+    /// The direct path (iroh); `None` while not linked.
+    direct: Option<crate::sync_direct::View>,
     #[serde(flatten)]
     status: Status,
 }
@@ -59,7 +61,12 @@ pub async fn sync_status(app: AppHandle) -> AppResult<SyncView> {
         ))
     })?;
     let status = runtime(&app).status();
+    let direct = match conf {
+        Some(_) => Some(crate::sync_direct::view(&db(&app)).await?),
+        None => None,
+    };
     Ok(SyncView {
+        direct,
         connected: conf.is_some(),
         server: conf.as_ref().map(|c| c.server.h.clone()),
         addresses: conf
@@ -72,6 +79,14 @@ pub async fn sync_status(app: AppHandle) -> AppResult<SyncView> {
         copied,
         status,
     })
+}
+
+/// Turn the direct path on or off on this device; the next round starts or stops it.
+#[tauri::command]
+pub async fn sync_direct_set(app: AppHandle, on: bool) -> AppResult<()> {
+    db(&app).with(|c, _, _| crate::sync_direct::set_on(c, on))?;
+    runtime(&app).poke();
+    Ok(())
 }
 
 /// "Got it" under the explanation about the unlinked profile copy.

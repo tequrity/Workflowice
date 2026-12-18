@@ -5,6 +5,7 @@ dist-demo/
 node_modules/
 src-tauri/target/
 server/target/
+direct/target/
 src-tauri/gen/schemas/
 # The Android project (src-tauri/gen/android) is tracked: custom MainActivity, manifest and signing config.
 coverage/

@@ -9,7 +9,15 @@ import {
   isEnabled as autostartIsOn,
 } from "@tauri-apps/plugin-autostart";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { api, type Checked, type HubFirewall, type HubStatus, type SyncDevice, type SyncView } from "../api";
+import {
+  api,
+  type Checked,
+  type DirectState,
+  type HubFirewall,
+  type HubStatus,
+  type SyncDevice,
+  type SyncView,
+} from "../api";
 import { useLang, useT, isolate } from "../i18n";
 import { fileSize } from "../lib/format";
 import { checkHubAddress, firewallShown, hubState } from "../lib/hub";
@@ -845,6 +853,8 @@ function Connected({ view, onChange }: { view: SyncView; onChange: () => void })
         </span>
       </div>
 
+      {view.direct && <DirectPath direct={view.direct} onChange={onChange} />}
+
       {view.state === "needsKey" && (
         <Field label={t("sync.enterKey")} hint={t("sync.enterKeyHint")}>
           <div className="row">
@@ -1165,5 +1175,43 @@ function PairDialog({
         {t("sync.pairWarn")}
       </p>
     </Modal>
+  );
+}
+
+/** The direct path to the sync node: no VPN or tunnel, from any network. Off by default; the line under the switch
+ *  says how the node is reached now. */
+function DirectPath({ direct, onChange }: { direct: NonNullable<SyncView["direct"]>; onChange: () => void }) {
+  const t = useT();
+  const relay =
+    direct.relay === "public"
+      ? t("sync.direct.relayPublic")
+      : direct.relay && direct.relay !== "off" && direct.relay !== "none"
+        ? t("sync.direct.relayOwn", { url: direct.relay })
+        : null;
+  const line: Record<DirectState, string | null> = {
+    off: null,
+    unsupported: t("sync.direct.unsupported"),
+    waiting: t("sync.direct.waiting"),
+    direct: t("sync.direct.direct"),
+    relay: t("sync.direct.relay", { relay: relay ?? "" }),
+  };
+  const tone =
+    direct.state === "direct" || direct.state === "relay" ? "ok" : direct.state === "unsupported" ? "warn" : "";
+  return (
+    <Toggle
+      checked={direct.state !== "off"}
+      label={t("sync.direct.toggle")}
+      hint={t("sync.direct.hint")}
+      onChange={(v) => void api.syncDirectSet(v).then(onChange)}
+    >
+      {line[direct.state] && (
+        <span className={`toggle-status ${tone}`} role="status">
+          <span>
+            {line[direct.state]}
+            {relay && direct.state !== "relay" && direct.state !== "unsupported" ? ` · ${relay}` : ""}
+          </span>
+        </span>
+      )}
+    </Toggle>
   );
 }

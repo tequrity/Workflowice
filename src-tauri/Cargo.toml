@@ -1,6 +1,6 @@
 [package]
 name = "workflowice"
-version = "0.59.3"
+version = "0.60.0"
 description = "Chat-style work log with timers, daily reports, planner, notes and AI coding agents"
 license = "AGPL-3.0-only"
 edition = "2024"
@@ -31,6 +31,7 @@ chacha20poly1305 = "0.11.0"
 getrandom = "0.4.3"
 zeroize = { version = "1.9.2", features = ["derive"] }
 data-encoding = "2.11.1"
+workflowice-direct = { path = "../direct" }
 # Verification of the update APK downloaded from the sync server.
 sha2 = "=0.11.3"
 uuid = { version = "1.29.3", features = ["v4"] }

@@ -278,7 +278,10 @@ export type SyncView = SyncStatus & {
   source?: "hub" | "pc" | null;
   /** The profile is a copy from another installation, disconnected from sync. */
   copied?: boolean;
+  /** The direct path (iroh): its state on this device and the node's relay (`public`, `off` or a URL). */
+  direct?: { state: DirectState; relay: string | null } | null;
 };
+export type DirectState = "off" | "unsupported" | "waiting" | "direct" | "relay";
 /** State of sync serving from this PC. */
 /** Check of a single source address. */
 export type Probe = {
@@ -450,6 +453,7 @@ export const api = {
 
   // Sync between devices.
   syncStatus: () => call<SyncView>("sync_status"),
+  syncDirectSet: (on: boolean) => call<void>("sync_direct_set", { on }),
   syncDefaultName: () => call<string>("sync_default_name"),
   /** `false`: connected to an existing store, but the recovery key is still needed. */
   syncConnect: (text: string, name: string, recovery?: string) =>

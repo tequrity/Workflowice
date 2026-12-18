@@ -183,6 +183,8 @@ cmd_test() {
   say "Module structure…"
   if structure_linter_ready; then cmd_check_structure
   else say "Module structure check skipped: $STRUCTURE_LINTER $STRUCTURE_LINTER_VERSION is not installed (./Workflowice.sh setup)"; fi
+  say "Direct connection tests…"
+  (cd direct && cargo fmt --check && cargo clippy --quiet --all-targets -- -D warnings && cargo test --quiet)
   say "Sync server tests…"
   (cd server && cargo clippy --quiet --all-targets -- -D warnings && cargo test --quiet && cargo build --quiet)
   say "Rust lint and tests…"

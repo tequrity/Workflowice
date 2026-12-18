@@ -199,11 +199,12 @@ for size in 1280,800 1000,700 390,844; do
   done
 done
 # Flow on a wide window in every language: the search label next to its shortcut and the label inside the token ring fit;
-# processes with the control buttons, one of them cancelled.
+# processes with the control buttons, one of them cancelled; the direct connection switch with its status line.
 for lang in uk en id de es fr pt-BR hi bn ar ja zh-CN; do
   for variant in "1920,1080 page=flow&style=winter&theme=dark" "1440,900 page=flow&style=cyber&theme=light" \
     "1920,1080 page=flow&nav=wide&style=heraldic&theme=light" "1280,800 page=processes&item=4&cancelled=1" \
-    "390,844 page=processes&item=4&style=winter" "390,844 page=chat&cancelled=1"; do
+    "390,844 page=processes&item=4&style=winter" "390,844 page=chat&cancelled=1" \
+    "1280,800 page=settings&tab=4&direct=relay&theme=light" "390,844 page=settings&tab=4&direct=unsupported&theme=dark"; do
     size="${variant%% *}"; variant="lang=$lang&${variant#* }"
     res="$(layout_of "$size" "layout=1&$variant")"
     if [[ "$res" == 'data-layout="ok"' ]]; then echo "  ✓ labels $size $variant"

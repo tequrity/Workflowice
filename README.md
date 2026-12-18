@@ -6,7 +6,7 @@
 A private, encrypted work log that feels like a chat — with timers, reports, a planner, notes and AI coding agents.</p>
 
 <p align="center">
-<img src="https://img.shields.io/badge/version-0.59.3-5b5ff0" alt="Version">
+<img src="https://img.shields.io/badge/version-0.60.0-5b5ff0" alt="Version">
 <img src="https://img.shields.io/badge/platforms-Linux%20·%20Windows%20·%20Android-4a5568" alt="Platforms: Linux, Windows, Android">
 <img src="https://img.shields.io/badge/data-encrypted-2e9e6b" alt="Encrypted data">
 <img src="https://img.shields.io/badge/languages-12-4a5568" alt="12 languages">
@@ -177,6 +177,10 @@ the profile. There are two ways to use it, and in both the records are end-to-en
 
   It builds the container, sets up HTTPS and prints a one-time connection string. Paste the string into
   **Settings → Sync** and press <kbd>Connect</kbd>.
+
+  To reach the server from any network without a VPN or an open HTTPS port, turn on its
+  [direct connection](docs/operations.md#direct-connection-no-vpn-or-tunnel) and the <kbd>Direct connection</kbd>
+  switch on each device.
 
 To add a phone or another PC, press <kbd>Add device</kbd> and scan the QR code or copy the string. Settings, Flow and notes
 in a plain folder are not synced, and Flow is not available on Android. Revoking a device does not change the encryption

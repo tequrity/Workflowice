@@ -147,6 +147,8 @@ struct Srv {
     addr: std::net::SocketAddr,
     /// The address devices see (through a "tunnel" with latency, if set).
     public: std::net::SocketAddr,
+    /// The direct path (iroh) is on, without a relay.
+    direct: bool,
 }
 
 impl Drop for Srv {
@@ -171,8 +173,9 @@ impl Srv {
         let _ = self.child.wait();
     }
 
-    fn spawn(dir: &Path, addr: std::net::SocketAddr) -> Child {
+    fn spawn(dir: &Path, addr: std::net::SocketAddr, direct: bool) -> Child {
         Command::new(server_bin())
+            .env("WFS_DIRECT", if direct { "none" } else { "off" })
             .env("WFS_DATA", dir.join("data"))
             .env("WFS_LISTEN", addr.to_string())
             .env("WFS_TLS_CERT", dir.join("server.crt"))
@@ -196,16 +199,20 @@ impl Srv {
     /// Start the same server again (same data folder and address).
     async fn restart(&mut self) {
         self.stop();
-        self.child = Self::spawn(self.dir.path(), self.addr);
+        self.child = Self::spawn(self.dir.path(), self.addr, self.direct);
         Self::wait_up(self.addr).await;
     }
 
     async fn start(latency: Duration) -> Self {
+        Self::start_with(latency, false).await
+    }
+
+    async fn start_with(latency: Duration, direct: bool) -> Self {
         let dir = tempfile::tempdir().unwrap();
         make_ca(dir.path());
         std::fs::create_dir_all(dir.path().join("data")).unwrap();
         let addr: std::net::SocketAddr = format!("127.0.0.1:{}", free_port()).parse().unwrap();
-        let child = Self::spawn(dir.path(), addr);
+        let child = Self::spawn(dir.path(), addr, direct);
         Self::wait_up(addr).await;
         let public = if latency.is_zero() {
             addr
@@ -217,6 +224,7 @@ impl Srv {
             dir,
             addr,
             public,
+            direct,
         }
     }
 
@@ -1002,4 +1010,47 @@ fn an_unlinked_phone_is_called_a_phone_and_a_computer_by_its_host_name() {
     );
     assert_eq!(t(Lang::En, Msg::DefaultPhoneName), "Phone");
     assert_eq!(t(Lang::Uk, Msg::DefaultPhoneName), "Телефон");
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn with_the_usual_address_gone_the_phone_syncs_through_the_direct_path() {
+    let srv = Srv::start_with(Duration::ZERO, true).await;
+    let (pc, phone) = pc_and_phone(&srv).await;
+    phone.c(|c| crate::sync_direct::set_on(c, true).unwrap());
+    let conf = phone.conf();
+    let n = net(&conf).unwrap();
+    crate::sync_direct::ensure(&phone, &conf, &n).await;
+    assert!(
+        crate::sync_direct::address(&conf.vault).is_some(),
+        "the pipe is up"
+    );
+
+    // The usual address leads nowhere now, like a home server seen from a mobile network.
+    let dead = Server {
+        a: vec!["127.0.0.1:9".into()],
+        ..conf.server.clone()
+    };
+    set_server(&phone, &conf, &dead).unwrap();
+    pc.c(|c| messages::add_text(c, DAY, "sent from home", &[], now()).unwrap());
+    pc.sync().await;
+    let r = phone.sync().await;
+    assert!(r.tables.contains("messages"), "{r:?}");
+    let v = crate::sync_direct::view(&phone).await.unwrap();
+    assert_eq!(v.state, crate::sync_direct::State::Direct);
+    // Disconnecting closes the pipe at once and forgets the device key.
+    phone.c(|c| super::super::outbox::forget_conn(c, false).unwrap());
+    assert!(crate::sync_direct::address(&conf.vault).is_none());
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn a_server_without_the_direct_path_is_reported_and_sync_goes_on_as_usual() {
+    let srv = Srv::start(Duration::ZERO).await;
+    let (_pc, phone) = pc_and_phone(&srv).await;
+    phone.c(|c| crate::sync_direct::set_on(c, true).unwrap());
+    let conf = phone.conf();
+    crate::sync_direct::ensure(&phone, &conf, &net(&conf).unwrap()).await;
+    assert!(crate::sync_direct::address(&conf.vault).is_none());
+    let v = crate::sync_direct::view(&phone).await.unwrap();
+    assert_eq!(v.state, crate::sync_direct::State::Unsupported);
+    phone.sync().await;
 }

@@ -131,6 +131,14 @@ Synchronisiert werden: Chat und Anhänge, Aufgaben und Timer, Prozessschritte, B
 
 Der Code enthält den Schlüssel zu Ihren Daten: Zeigen Sie ihn nur Ihren eigenen Geräten und senden Sie ihn nicht über Messenger.
 
+## So synchronisieren Sie aus jedem Netz ohne VPN
+
+1. Öffnen Sie auf dem Gerät <kbd>Einstellungen</kbd> → <kbd>Synchronisierung</kbd>, solange es den Server auf dem üblichen Weg erreicht (etwa zu Hause).
+2. Schalten Sie <kbd>Direkte Verbindung (ohne VPN oder Tunnel)</kbd> ein.
+3. Warten Sie, bis unter dem Schalter <kbd>Direkt verbunden</kbd> oder <kbd>Über ein Relay verbunden</kbd> steht. Die Synchronisierung läuft jetzt auch über mobile Daten und jedes WLAN.
+
+Die Einträge bleiben mit Ihrem Schlüssel verschlüsselt; ein Relay kann nichts lesen, sieht aber die Adressen der Geräte. Fremde Geräte kommen nicht durch. Steht dort <kbd>Der Server bietet keine direkte Verbindung</kbd>, muss sie einschalten, wer den Server betreut (siehe `docs/operations.md`).
+
 ## So entziehen Sie einem Gerät den Zugriff oder schalten die Synchronisierung aus
 
 - **Verlorenes oder verkauftes Gerät:** <kbd>Entziehen</kbd> neben ihm in der Liste. Es erhält keine Änderungen mehr; was bereits darauf ist, bleibt.

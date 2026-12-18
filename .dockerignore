@@ -6,3 +6,5 @@
 !server/Cargo.lock
 !server/rust-toolchain.toml
 !server/src
+!direct/Cargo.toml
+!direct/src

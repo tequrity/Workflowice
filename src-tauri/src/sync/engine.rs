@@ -95,8 +95,14 @@ fn same(c: &Connection, conf: &Conf) -> AppResult<()> {
     }
 }
 
-fn net(conf: &Conf) -> AppResult<Net> {
-    Net::new(&conf.server, Some(conf.token.clone()))
+/// The client for the node. With the direct path up, its local port goes first: it works from anywhere, and the
+/// usual addresses stay behind it.
+pub fn net(conf: &Conf) -> AppResult<Net> {
+    let mut server = conf.server.clone();
+    if let Some(a) = super::net::front(&conf.vault) {
+        server.a.insert(0, a.to_string());
+    }
+    Net::new(&server, Some(conf.token.clone()))
 }
 
 fn key_of(conf: &Conf) -> AppResult<&[u8; KEY_LEN]> {

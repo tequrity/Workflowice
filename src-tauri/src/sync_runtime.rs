@@ -182,8 +182,10 @@ async fn run(app: AppHandle) {
             conf.vault,
             conf.token,
             conf.server.h,
-            conf.server.a.join(",")
-        );
+            conf.server.a.join(","),
+        ) + &crate::sync_direct::address(&conf.vault)
+            .map(|a| a.to_string())
+            .unwrap_or_default();
         if background {
             if let Some((_, h)) = live.take() {
                 h.abort();
@@ -192,7 +194,7 @@ async fn run(app: AppHandle) {
             if let Some((_, h)) = live.take() {
                 h.abort();
             }
-            if let Ok(n) = Net::new(&conf.server, Some(conf.token.clone())) {
+            if let Ok(n) = engine::net(&conf) {
                 let a = app.clone();
                 live = Some((
                     tag,
@@ -218,6 +220,9 @@ async fn run(app: AppHandle) {
             Step::Round { pull } => pull,
         };
         rt().set(&app, |s| s.state = "syncing".into());
+        if let Ok(n) = Net::new(&conf.server, Some(conf.token.clone())) {
+            crate::sync_direct::ensure(&db, &conf, &n).await;
+        }
         match engine::round(&db, &conf, pull, PREFETCH).await {
             Ok(r) => {
                 fails = 0;

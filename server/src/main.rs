@@ -8,7 +8,12 @@
 //! (PEM; without them, plain HTTP for running behind a reverse proxy), `WFS_QUOTA_MB` (per-vault limit, 0 means
 //! unlimited), `WFS_DOMAIN` (server name from the connection string, for the PC update file URL), `WFS_TRUST_PROXY`
 //! (whose X-Real-IP headers to trust: empty means nobody; `1` means anyone, for a container reachable only by the
-//! proxy; or the proxy IPs, comma-separated).
+//! proxy; or the proxy IPs, comma-separated), `WFS_DIRECT` (the direct path over iroh: `off` — default, `public` —
+//! with the public iroh relays, or the URL of an own relay), `WFS_DIRECT_TARGET` (where the devices' HTTPS ends: the
+//! server's own port when it has a certificate, otherwise the proxy's address — required then), `WFS_DIRECT_PORT`
+//! (UDP port of the direct path, 0 — any free one; a fixed one can be forwarded on the router), `WFS_DIRECT_ADDRS`
+//! (`IP:port` where devices find that port from outside, comma-separated; with `WFS_DIRECT=none` — no relay — that
+//! is the only way in from another network).
 
 use workflowice_sync::{api, store};
 
@@ -47,10 +52,24 @@ async fn serve() -> Result<(), String> {
         .parse()
         .map_err(|e| format!("WFS_LISTEN: {e}"))?;
     let trust = api::TrustProxy::parse(&std::env::var("WFS_TRUST_PROXY").unwrap_or_default());
-    let app = api::App::new(store)
+    let mut app = api::App::new(store)
         .with_apps(data_dir().join("app"))
         .with_trust(trust)
         .with_domain(std::env::var("WFS_DOMAIN").ok());
+    let tls = std::env::var("WFS_TLS_CERT").is_ok_and(|v| !v.is_empty());
+    if let Some(d) = direct(listen, tls).await? {
+        app = app.with_direct(d);
+        // Revokes made by `workflowice-sync revoke` (another process) reach the allow list within a minute.
+        let a = app.clone();
+        tokio::spawn(async move {
+            let mut every = tokio::time::interval(std::time::Duration::from_secs(60));
+            loop {
+                every.tick().await;
+                let a = a.clone();
+                let _ = tokio::task::spawn_blocking(move || a.refresh_direct()).await;
+            }
+        });
+    }
     // Purge expired codes once an hour.
     workflowice_sync::spawn_cleanup(app.store.clone(), workflowice_sync::CLEANUP_EVERY);
     let router = api::router(app);
@@ -102,6 +121,102 @@ async fn serve() -> Result<(), String> {
                 .map_err(|e| e.to_string())
         }
     }
+}
+
+/// The direct path: an iroh endpoint with the node's own key (kept in the data folder) that pipes allowed devices to
+/// the HTTPS port. `None` — switched off.
+async fn direct(listen: std::net::SocketAddr, tls: bool) -> Result<Option<api::Direct>, String> {
+    let setting = std::env::var("WFS_DIRECT").unwrap_or_default();
+    let relay =
+        workflowice_direct::Relay::parse(&setting).map_err(|e| format!("WFS_DIRECT: {e}"))?;
+    if setting.trim().is_empty() || setting.trim() == "off" {
+        return Ok(None);
+    }
+    let target = match std::env::var("WFS_DIRECT_TARGET")
+        .ok()
+        .filter(|v| !v.is_empty())
+    {
+        Some(t)
+            if t.rsplit_once(':')
+                .is_some_and(|(h, p)| !h.is_empty() && p.parse::<u16>().is_ok()) =>
+        {
+            t
+        }
+        Some(t) => return Err(format!("WFS_DIRECT_TARGET: expected host:port, got {t}")),
+        None if tls => format!("127.0.0.1:{}", listen.port()),
+        None => {
+            return Err(
+                "WFS_DIRECT_TARGET: behind a proxy, set where the devices' HTTPS ends".into(),
+            );
+        }
+    };
+    let port: u16 = match std::env::var("WFS_DIRECT_PORT")
+        .ok()
+        .filter(|p| !p.trim().is_empty())
+    {
+        None => 0,
+        Some(p) => p
+            .trim()
+            .parse()
+            .map_err(|_| format!("WFS_DIRECT_PORT: expected a port number 0–65535, got {p}"))?,
+    };
+    let secret = node_secret()?;
+    let allow = workflowice_direct::Allow::default();
+    let ep = workflowice_direct::bind(
+        &secret,
+        &relay,
+        allow.clone(),
+        port,
+        workflowice_direct::Side::Node,
+    )
+    .await?;
+    log::info!(
+        "Direct path on, node key {} (relay: {setting}), to {target}",
+        ep.id()
+    );
+    let node = ep.id().to_string();
+    let mut addrs: Vec<String> = std::env::var("WFS_DIRECT_ADDRS")
+        .unwrap_or_default()
+        .split(',')
+        .map(str::trim)
+        .filter(|a| a.parse::<std::net::SocketAddr>().is_ok())
+        .map(str::to_string)
+        .collect();
+    // Its own port on this machine: for a device on the same machine and for tests; on a network the relay or
+    // WFS_DIRECT_ADDRS lead to it.
+    if let Some(p) = ep.bound_sockets().first().map(|a| a.port()) {
+        addrs.push(std::net::SocketAddr::from(([127, 0, 0, 1], p)).to_string());
+    }
+    addrs.truncate(16);
+    tokio::spawn(workflowice_direct::serve(ep, allow.clone(), target));
+    Ok(Some(api::Direct {
+        allow,
+        node,
+        relay: setting.trim().to_string(),
+        addrs,
+    }))
+}
+
+/// The node's key: made once, kept only for the owner of the data folder.
+fn node_secret() -> Result<[u8; 32], String> {
+    let path = data_dir().join("direct.key");
+    if let Ok(b) = std::fs::read(&path) {
+        return <[u8; 32]>::try_from(b.as_slice())
+            .map_err(|_| format!("{}: damaged", path.display()));
+    }
+    let secret = workflowice_direct::new_secret();
+    let mut o = std::fs::OpenOptions::new();
+    o.write(true).create_new(true);
+    #[cfg(unix)]
+    std::os::unix::fs::OpenOptionsExt::mode(&mut o, 0o600);
+    std::io::Write::write_all(
+        &mut o
+            .open(&path)
+            .map_err(|e| format!("{}: {e}", path.display()))?,
+        &secret,
+    )
+    .map_err(|e| e.to_string())?;
+    Ok(secret)
 }
 
 fn admin(args: &[String]) -> Result<(), String> {

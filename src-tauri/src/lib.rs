@@ -37,6 +37,7 @@ pub mod state;
 pub mod store;
 pub mod sync;
 pub mod sync_commands;
+pub mod sync_direct;
 pub mod sync_runtime;
 #[cfg(desktop)]
 mod tray;
@@ -580,6 +581,7 @@ pub fn run() {
             flow_commands::flow_agent_key_set,
             flow_commands::flow_agent_install,
             sync_commands::sync_status,
+            sync_commands::sync_direct_set,
             sync_commands::sync_copied_dismiss,
             sync_commands::sync_default_name,
             sync_commands::sync_connect,

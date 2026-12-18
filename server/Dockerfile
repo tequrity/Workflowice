@@ -4,6 +4,8 @@ FROM docker.io/library/rust:1.99.0-slim-trixie@sha256:2752b332db73fdbb7dc576f06c
 WORKDIR /src
 COPY server/Cargo.toml server/Cargo.lock server/rust-toolchain.toml ./
 COPY server/src ./src
+COPY direct/Cargo.toml /direct/Cargo.toml
+COPY direct/src /direct/src
 RUN cargo build --release --locked && cp target/release/workflowice-sync /workflowice-sync
 
 FROM gcr.io/distroless/cc-debian13:nonroot@sha256:29ee70762214fe8190cea04ef1c0a84a8365879e047ce8f911ae5a5ab2355fa2

@@ -245,6 +245,12 @@ compose_for() {  # $1 — .env contents; prints the generated compose.yaml
 check "server: behind a reverse proxy its address header is trusted, no port is published, WFS_TRUST_PROXY narrows it" bash -c "$(declare -f compose_for); d='$d'; c=\$(compose_for WFS_MODE=proxy) && grep -qxF '      WFS_TRUST_PROXY: \${WFS_TRUST_PROXY:-1}' <<<\"\$c\" && ! grep -q 'ports:' <<<\"\$c\""
 check "server: with its own CA (open port) address headers are not trusted" bash -c "$(declare -f compose_for); d='$d'; c=\$(compose_for WFS_MODE=own) && ! grep -q WFS_TRUST_PROXY <<<\"\$c\""
 check "server: proxy on another machine — trust only the proxy IP from .env, none without it" bash -c "$(declare -f compose_for); d='$d'; c=\$(compose_for WFS_MODE=external) && grep -qF 'WFS_TRUST_PROXY: \${WFS_TRUST_PROXY:-}' <<<\"\$c\""
+check "server: the direct path is off unless .env turns it on, and no UDP port is published then" bash -c "$(declare -f compose_for); d='$d'; c=\$(compose_for WFS_MODE=own) && grep -qxF '      WFS_DIRECT: \${WFS_DIRECT:-off}' <<<\"\$c\" && ! grep -q '/udp' <<<\"\$c\""
+check "server: a fixed direct-path port is published as UDP in every mode" bash -c "$(declare -f compose_for); d='$d'; for m in own external proxy; do c=\$(compose_for \"WFS_MODE=\$m
+WFS_DIRECT_PORT=7843\") && grep -qxF '      - \"7843:7843/udp\"' <<<\"\$c\" || exit 1; done"
+check "server: a direct-path port that is not a number is not published" bash -c "$(declare -f compose_for); d='$d'; c=\$(compose_for 'WFS_MODE=own
+WFS_DIRECT_PORT=7843:1/tcp') && ! grep -q '/udp' <<<\"\$c\" && c=\$(compose_for 'WFS_MODE=own
+WFS_DIRECT_PORT=99999') && ! grep -q '/udp' <<<\"\$c\""
 check "server: an unknown mode never becomes another one" bash -c "$(declare -f compose_for); d='$d'; ! compose_for WFS_MODE=something-else && ! compose_for WFS_MODE="
 check "server: without labels and a network in .env the compose file has neither" bash -c "$(declare -f compose_for); d='$d'; c=\$(compose_for WFS_MODE=proxy) && ! grep -qE 'labels:|networks:' <<<\"\$c\""
 # shellcheck disable=SC2016  # literal text: a label with every character that YAML or compose would change

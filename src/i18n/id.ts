@@ -758,6 +758,16 @@ export const id: Record<Key, string> = {
   "sync.st.waiting": "Memulai…",
   "sync.now": "Sinkronkan sekarang",
   "sync.server": "Server {server} ({addrs})",
+  "sync.direct.toggle": "Koneksi langsung (tanpa VPN atau\u00a0terowongan)",
+  "sync.direct.hint":
+    "Sinkronkan dari jaringan mana pun langsung ke server. Catatan tetap terenkripsi dengan kunci Anda. Pertama kali, perangkat harus menjangkau server dengan cara biasa, misalnya di rumah.",
+  "sync.direct.unsupported":
+    "Server tidak menawarkan koneksi langsung: perbarui server dan aktifkan koneksi langsung di\u00a0sana.",
+  "sync.direct.waiting": "Menyiapkan koneksi langsung…",
+  "sync.direct.direct": "Terhubung langsung",
+  "sync.direct.relay": "Terhubung melalui relai: {relay}",
+  "sync.direct.relayPublic": "relai publik iroh",
+  "sync.direct.relayOwn": "relai sendiri {url}",
   "sync.pending": "menunggu dikirim: {n}",
   "sync.filesLeft": "lampiran masih dalam perjalanan: {n}",
   "sync.enterKey": "Kunci pemulihan sinkronisasi",

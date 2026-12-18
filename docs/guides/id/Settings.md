@@ -131,6 +131,14 @@ Yang disinkronkan: obrolan dan lampiran, tugas dan timer, langkah proses, lapora
 
 Kode berisi kunci ke data Anda: tunjukkan hanya ke perangkat Anda sendiri dan jangan kirim melalui aplikasi pesan.
 
+## Cara menyinkronkan dari jaringan mana pun tanpa VPN
+
+1. Buka <kbd>Pengaturan</kbd> → <kbd>Sinkronisasi</kbd> di perangkat selagi perangkat menjangkau server dengan cara biasa (misalnya di rumah).
+2. Aktifkan <kbd>Koneksi langsung (tanpa VPN atau terowongan)</kbd>.
+3. Tunggu sampai baris di bawah sakelar menampilkan <kbd>Terhubung langsung</kbd> atau <kbd>Terhubung melalui relai</kbd>. Sinkronisasi kini berjalan juga di data seluler dan Wi-Fi mana pun.
+
+Catatan tetap terenkripsi dengan kunci Anda; relai tidak bisa membaca apa pun, tetapi melihat alamat perangkat. Perangkat yang bukan milik Anda tidak bisa masuk. Jika muncul <kbd>Server tidak menawarkan koneksi langsung</kbd>, pengelola server harus mengaktifkannya (lihat `docs/operations.md`).
+
 ## Cara mencabut perangkat atau menonaktifkan sinkronisasi
 
 - **Perangkat hilang atau dijual:** <kbd>Cabut</kbd> di sampingnya di daftar. Perangkat tidak menerima perubahan lagi; yang sudah ada di perangkat tetap tersimpan.

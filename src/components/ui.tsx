@@ -153,19 +153,23 @@ export function Toggle({
   onChange,
   label,
   hint,
+  children,
 }: {
   checked: boolean;
   onChange: (v: boolean) => void;
   label: ReactNode;
   hint?: ReactNode;
+  /** A line under the hint (a status), aligned with the label; the switch then stays level with the label. */
+  children?: ReactNode;
 }) {
   return (
-    <label className="toggle">
+    <label className={children ? "toggle top" : "toggle"}>
       <input type="checkbox" checked={checked} onChange={(e) => onChange(e.target.checked)} />
       <span className="track" />
       <span className="stack" style={{ gap: 2 }}>
         <span>{label}</span>
         {hint && <small className="muted">{hint}</small>}
+        {children}
       </span>
     </label>
   );

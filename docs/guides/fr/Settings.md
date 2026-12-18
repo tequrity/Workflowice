@@ -131,6 +131,14 @@ Sont synchronisés : la discussion et les pièces jointes, les tâches et les m
 
 Le code contient la clé de vos données : ne le montrez qu'à vos propres appareils et ne l'envoyez pas par messagerie.
 
+## Comment synchroniser depuis n'importe quel réseau sans VPN
+
+1. Ouvrez <kbd>Réglages</kbd> → <kbd>Synchronisation</kbd> sur l'appareil pendant qu'il joint le serveur par le chemin habituel (à la maison par exemple).
+2. Activez <kbd>Connexion directe (sans VPN ni tunnel)</kbd>.
+3. Attendez que la ligne sous l'interrupteur indique <kbd>Connecté directement</kbd> ou <kbd>Connecté via un relais</kbd>. La synchronisation fonctionne désormais aussi en données mobiles et sur n'importe quel Wi-Fi.
+
+Les entrées restent chiffrées avec votre clé ; un relais ne peut rien lire, mais il voit les adresses des appareils. Les appareils étrangers ne passent pas. S'il est écrit <kbd>Le serveur ne propose pas de connexion directe</kbd>, la personne qui gère le serveur doit l'activer (voir `docs/operations.md`).
+
 ## Comment révoquer un appareil ou désactiver la synchronisation
 
 - **Appareil perdu ou vendu :** <kbd>Révoquer</kbd> à côté de lui dans la liste. Il ne reçoit plus de modifications ; ce qui est déjà dessus reste.

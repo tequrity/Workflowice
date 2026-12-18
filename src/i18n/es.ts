@@ -763,6 +763,16 @@ export const es: Record<Key, string> = {
   "sync.st.waiting": "Iniciando…",
   "sync.now": "Sincronizar ahora",
   "sync.server": "Servidor {server} ({addrs})",
+  "sync.direct.toggle": "Conexión directa (sin VPN ni\u00a0túnel)",
+  "sync.direct.hint":
+    "Sincroniza desde cualquier red directamente con el servidor. Los registros siguen cifrados con tu clave. La primera vez, el dispositivo debe llegar al servidor por la vía habitual, por ejemplo en casa.",
+  "sync.direct.unsupported":
+    "El servidor no ofrece conexión directa: actualízalo y activa allí la conexión\u00a0directa.",
+  "sync.direct.waiting": "Preparando la conexión directa…",
+  "sync.direct.direct": "Conectado directamente",
+  "sync.direct.relay": "Conectado a través de un relé: {relay}",
+  "sync.direct.relayPublic": "el relé público de iroh",
+  "sync.direct.relayOwn": "relé propio {url}",
   "sync.pending": "pendientes de enviar: {n}",
   "sync.filesLeft": "adjuntos aún en camino: {n}",
   "sync.enterKey": "Clave de recuperación de la sincronización",

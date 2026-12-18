@@ -85,6 +85,11 @@ CREATE TABLE IF NOT EXISTS files (
     data BLOB NOT NULL,
     PRIMARY KEY (vault, fid, idx)
 );
+-- Direct path (iroh): the public key of each device that may use it. Gone with the device; ignored once revoked.
+CREATE TABLE IF NOT EXISTS direct_keys (
+    device TEXT PRIMARY KEY REFERENCES devices(id) ON DELETE CASCADE,
+    key TEXT NOT NULL UNIQUE
+);
 "#;
 
 pub struct Store {
@@ -317,6 +322,33 @@ impl Store {
             return Err(Error::NotFound);
         }
         Ok(())
+    }
+
+    /// The device's key for the direct path; a new key replaces its old one.
+    pub fn set_direct_key(&self, a: &Auth, key: &str) -> Res<()> {
+        // A key belongs to one device: another one may not take it over (a public key is no secret).
+        let taken: bool = self.conn.query_row(
+            "SELECT EXISTS(SELECT 1 FROM direct_keys WHERE key = ?1 AND device <> ?2)",
+            params![key, a.device],
+            |r| r.get(0),
+        )?;
+        if taken {
+            return Err(Error::Invalid("key already registered"));
+        }
+        self.conn.execute(
+            "INSERT INTO direct_keys (device, key) VALUES (?1, ?2) ON CONFLICT(device) DO UPDATE SET key = excluded.key",
+            params![a.device, key],
+        )?;
+        Ok(())
+    }
+
+    /// Keys of the devices that may use the direct path now: not revoked.
+    pub fn direct_keys(&self) -> Res<Vec<String>> {
+        Ok(self
+            .conn
+            .prepare("SELECT k.key FROM direct_keys k JOIN devices d ON d.id = k.device WHERE d.revoked_at IS NULL")?
+            .query_map([], |r| r.get(0))?
+            .collect::<Result<_, _>>()?)
     }
 
     fn used_bytes(&self, vault: &str) -> Res<i64> {

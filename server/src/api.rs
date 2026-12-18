@@ -66,6 +66,20 @@ pub struct App {
     domain: Option<String>,
     snapshots: Memory,
     uploads: Memory,
+    /// The direct path (iroh), if this node offers it.
+    direct: Option<Direct>,
+}
+
+/// The direct path of this node: who may use it and what devices need to reach it.
+#[derive(Clone)]
+pub struct Direct {
+    pub allow: workflowice_direct::Allow,
+    /// The node's key.
+    pub node: String,
+    /// `none`, `public` or the URL of an own relay.
+    pub relay: String,
+    /// Addresses where devices may find the node without a relay (its own and `WFS_DIRECT_ADDRS`).
+    pub addrs: Vec<String>,
 }
 
 impl App {
@@ -81,7 +95,28 @@ impl App {
             domain: None,
             snapshots: Memory::new(SNAPSHOT_MEMORY),
             uploads: Memory::new(UPLOAD_MEMORY),
+            direct: None,
         }
+    }
+
+    /// Offer the direct path; the allow list is filled from the database at once.
+    pub fn with_direct(mut self, d: Direct) -> Self {
+        self.direct = Some(d);
+        self.refresh_direct();
+        self
+    }
+
+    /// Bring the allow list in line with the database (after a key is added, a device revoked or a vault erased; and
+    /// on a timer, for revokes made by the admin command in another process). The list is written while the store is
+    /// still locked, so a slower refresh can never put back a key that a newer one has already removed.
+    pub fn refresh_direct(&self) {
+        let Some(d) = &self.direct else { return };
+        let Ok(s) = self.store.lock() else { return };
+        let Ok(keys) = s.direct_keys() else { return };
+        d.allow.set(
+            keys.iter()
+                .filter_map(|k| workflowice_direct::key_id(k).ok()),
+        );
     }
 
     /// Embedded node mode (the PC serves sync). Only private networks and tunnels are accepted, judged by the
@@ -631,6 +666,44 @@ async fn revoke(
         return Err(ApiError::Invalid("invalid device id"));
     }
     app.db(move |s| s.revoke(&a, &id)).await?;
+    app.refresh_direct();
+    Ok(StatusCode::NO_CONTENT)
+}
+
+/// What a device needs to reach this node directly: its key and relay. 404 — the node has no direct path.
+async fn direct_info(State(app): State<App>, _: Device) -> Result<impl IntoResponse, ApiError> {
+    let d = app.direct.as_ref().ok_or(ApiError::NotFound)?;
+    Ok(Json(
+        json!({ "node": d.node, "relay": d.relay, "addrs": d.addrs }),
+    ))
+}
+
+#[derive(Deserialize)]
+struct DirectKey {
+    key: String,
+    /// The key's signature over this device and the key ([`workflowice_direct::proof_text`]): only the holder of the
+    /// secret can register it, and only for itself.
+    #[serde(default)]
+    proof: String,
+}
+
+/// A device registers its key for the direct path (over the usual, authenticated path).
+async fn direct_key(
+    State(app): State<App>,
+    Device(a): Device,
+    Json(b): Json<DirectKey>,
+) -> Result<impl IntoResponse, ApiError> {
+    if app.direct.is_none() {
+        return Err(ApiError::NotFound);
+    }
+    let key = workflowice_direct::key_id(&b.key)
+        .map_err(|_| ApiError::Invalid("invalid key"))?
+        .to_string();
+    if !workflowice_direct::proof_ok(&key, &a.device, &b.proof) {
+        return Err(ApiError::Invalid("invalid key proof"));
+    }
+    app.db(move |s| s.set_direct_key(&a, &key)).await?;
+    app.refresh_direct();
     Ok(StatusCode::NO_CONTENT)
 }
 
@@ -749,6 +822,7 @@ async fn wipe(State(app): State<App>, Device(a): Device) -> Result<impl IntoResp
         a.device
     );
     app.db(move |s| s.wipe_vault(&a)).await?;
+    app.refresh_direct();
     Ok(StatusCode::NO_CONTENT)
 }
 
@@ -854,7 +928,8 @@ pub fn router(app: App) -> Router {
         .route("/v1/files/{fid}", get(file_parts).delete(delete_file))
         .route("/v1/files/{fid}/{idx}", put(put_file).get(get_file))
         .route("/v1/vault", delete(wipe))
-        .route("/v1/events", get(events));
+        .route("/v1/events", get(events))
+        .route("/v1/direct", get(direct_info).put(direct_key));
     r = if hub {
         r.route("/v1/hub", get(hub_info))
     } else {

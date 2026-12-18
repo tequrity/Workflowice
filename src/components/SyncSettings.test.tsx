@@ -18,6 +18,7 @@ vi.mock("../state/app", () => ({ useApp: () => app }));
 const api = {
   syncStatus: vi.fn<() => Promise<SyncView>>(),
   syncDefaultName: vi.fn(async () => "my-pc"),
+  syncDirectSet: vi.fn(async () => undefined),
   syncConnect: vi.fn(async () => true),
   syncRescan: vi.fn(async (): Promise<"addresses" | "reconnected"> => "addresses"),
   syncDiagnose: vi.fn(async () => [
@@ -177,6 +178,33 @@ describe("Settings -> Sync", () => {
     // Clicking the list's title revokes nothing (inside a <label> such a click would press the first button).
     fireEvent.click(screen.getByText("Пристрої"));
     expect(screen.queryByRole("dialog")).toBeNull();
+  });
+
+  it("the direct connection is off by default and turns on with the switch", async () => {
+    api.syncStatus.mockResolvedValue({ ...on, direct: { state: "off", relay: null } });
+    render(<SyncSettings />);
+    const sw = await screen.findByRole("checkbox", { name: /Пряме з'єднання/ });
+    expect((sw as HTMLInputElement).checked).toBe(false);
+    fireEvent.click(sw);
+    await waitFor(() => expect(api.syncDirectSet).toHaveBeenCalledWith(true));
+  });
+
+  it("the direct connection says whether it goes directly or through a relay, and which one", async () => {
+    api.syncStatus.mockResolvedValue({ ...on, direct: { state: "relay", relay: "public" } });
+    const { unmount } = render(<SyncSettings />);
+    expect(await screen.findByText("Зв'язок через ретранслятор: публічний ретранслятор iroh")).toBeTruthy();
+    unmount();
+    api.syncStatus.mockResolvedValue({ ...on, direct: { state: "direct", relay: "https://relay.example.lan/" } });
+    render(<SyncSettings />);
+    expect(
+      await screen.findByText(/Зв'язок напряму · власний ретранслятор https:\/\/relay\.example\.lan/),
+    ).toBeTruthy();
+  });
+
+  it("a server without the direct connection is named, not left waiting", async () => {
+    api.syncStatus.mockResolvedValue({ ...on, direct: { state: "unsupported", relay: null } });
+    render(<SyncSettings />);
+    expect(await screen.findByText(/Сервер не пропонує прямого з'єднання/)).toBeTruthy();
   });
 
   it("the new-device QR isn't regenerated when the page refreshes status", async () => {

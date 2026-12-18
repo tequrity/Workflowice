@@ -1205,6 +1205,8 @@ const handlers: Record<string, (a: Record<string, unknown>) => unknown> = {
                 lastOk: Date.now() - 40_000,
                 filesLeft: 0,
                 source: null,
+                // ?direct=off|waiting|direct|relay|unsupported — the direct connection switch and its line.
+                direct: { state: q.get("direct") ?? "off", relay: q.get("direct") === "unsupported" ? null : "public" },
               },
   // "Why unavailable?": home address — the PC does not accept connections, tunnel — not responding.
   sync_diagnose: () => [
@@ -1212,6 +1214,7 @@ const handlers: Record<string, (a: Record<string, unknown>) => unknown> = {
     { addr: "tunnel.sync.example:41837", result: { kind: "timeout" } },
   ],
   sync_rescan: () => "addresses",
+  sync_direct_set: () => null,
   // App update on the PC: ?upd=1 — the server offers a newer version; ?upd=portable — portable build.
   desktop_update_check: () =>
     q.get("upd") ? { version: NEXT_VERSION, installable: q.get("upd") !== "portable" } : null,

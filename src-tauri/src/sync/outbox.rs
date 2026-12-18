@@ -88,9 +88,19 @@ pub fn disable(conn: &Connection) -> AppResult<()> {
 pub fn forget_conn(c: &Connection, wiped: bool) -> AppResult<()> {
     {
         disable(c)?;
+        // The pipe to the forgotten link closes now, not at the next start.
+        if let Some(v) = meta(c, "vault")? {
+            super::net::close_front(&v);
+        }
         let tx = c.unchecked_transaction()?;
         tx.execute(
             "DELETE FROM sync_meta WHERE k IN ('server', 'token', 'sdev', 'skew', 'source')",
+            [],
+        )?;
+        // The direct path's keys of this link (`direct_*`; the `direct` switch itself stays): a copied profile must
+        // not reuse the device key.
+        tx.execute(
+            r"DELETE FROM sync_meta WHERE k LIKE 'direct\_%' ESCAPE '\'",
             [],
         )?;
         tx.execute("DELETE FROM sync_files", [])?;

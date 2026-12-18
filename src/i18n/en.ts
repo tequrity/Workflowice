@@ -752,6 +752,16 @@ export const en: Record<Key, string> = {
   "sync.st.waiting": "Starting…",
   "sync.now": "Sync now",
   "sync.server": "Server {server} ({addrs})",
+  "sync.direct.toggle": "Direct connection (no VPN or\u00a0tunnel)",
+  "sync.direct.hint":
+    "Sync from any network straight to the server. Records stay encrypted with your key. The first time, the device has to reach the server the usual way, at home for example.",
+  "sync.direct.unsupported":
+    "The server offers no direct connection: update it and turn the direct connection on\u00a0there.",
+  "sync.direct.waiting": "Setting up the direct connection…",
+  "sync.direct.direct": "Connected directly",
+  "sync.direct.relay": "Connected through a relay: {relay}",
+  "sync.direct.relayPublic": "the public iroh relay",
+  "sync.direct.relayOwn": "own relay {url}",
   "sync.pending": "waiting to send: {n}",
   "sync.filesLeft": "attachments still on the way: {n}",
   "sync.enterKey": "Sync recovery key",

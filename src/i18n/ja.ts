@@ -760,6 +760,16 @@ export const ja: Record<Key, string> = {
   "sync.st.waiting": "開始中…",
   "sync.now": "今すぐ同期",
   "sync.server": "サーバー {server}（{addrs}）",
+  "sync.direct.toggle": "直接接続（VPN\u00a0やトンネルなし）",
+  "sync.direct.hint":
+    "どのネットワークからでもサーバーと直接同期します。記録は引き続きあなたの鍵で暗号化されます。初回だけは、自宅などいつもの経路でサーバーに届く必要があります。",
+  "sync.direct.unsupported":
+    "サーバーが直接接続に対応していません。サーバーを更新し、そこで直接接続をオンにしてください。",
+  "sync.direct.waiting": "直接接続を準備しています…",
+  "sync.direct.direct": "直接つながっています",
+  "sync.direct.relay": "リレー経由でつながっています: {relay}",
+  "sync.direct.relayPublic": "iroh の公開リレー",
+  "sync.direct.relayOwn": "独自リレー {url}",
   "sync.pending": "送信待ち：{n}",
   "sync.filesLeft": "転送中の添付ファイル：{n}",
   "sync.enterKey": "同期の回復キー",

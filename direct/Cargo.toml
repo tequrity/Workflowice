@@ -1,0 +1,15 @@
+[package]
+name = "workflowice-direct"
+version = "0.60.0"
+edition = "2024"
+license = "AGPL-3.0-only"
+publish = false
+description = "Direct device-to-device path to a Workflowice sync node over iroh: a byte pipe for the sync HTTPS."
+
+[dependencies]
+iroh = { version = "=1.7.0", default-features = false, features = ["tls-ring-ml-kem"] }
+tokio = { version = "=1.54.1", features = ["rt", "net", "io-util", "sync", "time", "macros"] }
+log = "=0.4.35"
+
+[dev-dependencies]
+tokio = { version = "=1.54.1", features = ["rt-multi-thread", "macros"] }

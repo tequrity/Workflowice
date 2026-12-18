@@ -1,6 +1,6 @@
 [package]
 name = "workflowice-sync"
-version = "0.59.3"
+version = "0.60.0"
 description = "Workflowice sync server: stores only encrypted changes, holds no keys"
 license = "AGPL-3.0-only"
 edition = "2024"
@@ -24,6 +24,7 @@ default = ["bin"]
 bin = ["dep:axum-server", "dep:env_logger", "rusqlite/bundled", "tokio/rt-multi-thread", "tokio/signal"]
 
 [dependencies]
+workflowice-direct = { path = "../direct" }
 axum = "=0.8.9"
 # HTTPS without a reverse proxy; ring needs neither cmake nor a C compiler in the image.
 axum-server = { version = "=0.9.2", features = ["tls-rustls-ring"], optional = true }

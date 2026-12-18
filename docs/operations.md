@@ -271,6 +271,48 @@ without it the backups cannot be opened. To restore on another machine, put the 
 - **The server is out of space.** Check the disk and `WFS_QUOTA_MB` in the server's `.env` (see [Limits](#limits)), then run `server redeploy`.
 - **A device says this copy was disconnected from sync.** Its profile was copied from another installation. Add it as a new device and do not revoke the original.
 
+### Direct connection (no VPN or tunnel)
+
+Devices can reach the server from any network, a phone on mobile data for example, without a VPN, a tunnel or an open
+HTTPS port. The server and each device have their own key. A device connects by the server's key, and the server lets
+in only keys of devices linked to it. Inside the connection the app speaks the same HTTPS as always and checks the same
+certificate, and records stay encrypted with your key, so the direct connection adds a layer and replaces none.
+
+It is off until you turn it on in `~/.runtime/Workflowice/sync/.env` and redeploy:
+
+```bash
+echo 'WFS_DIRECT=public' >> ~/.runtime/Workflowice/sync/.env
+./Workflowice.sh server redeploy
+```
+
+Expected: the log line `Direct path on, node key …` in `./Workflowice.sh server logs`.
+
+| In `.env` | Meaning |
+|---|---|
+| `WFS_DIRECT` | `off` (default); `public` — the public relays of the iroh project help devices behind NAT find each other and carry the traffic when no direct path forms; `none` — no relay, devices use `WFS_DIRECT_ADDRS` or the local network; or the `https://` address of your own relay |
+| `WFS_DIRECT_TARGET` | Where the devices' HTTPS ends, `host:port`. Not needed with the server's own HTTPS; behind a reverse proxy — the proxy's address as the container sees it |
+| `WFS_DIRECT_PORT` | A fixed UDP port (published by the container); `0` — any free one |
+| `WFS_DIRECT_ADDRS` | `IP:port` where devices find that port from outside (a forwarded port), comma-separated |
+
+**What a relay sees.** It cannot read anything: the traffic is end-to-end encrypted. It does see the IP addresses and
+keys of the devices and when they talk. With `public` that is a third party; to avoid it, run your own relay
+(`iroh-relay`, it needs a public address and ports 443/TCP and 7842/UDP) or use `none` with a forwarded port.
+
+**Strangers.** A device that is not linked is turned away right after the handshake, before any of the sync reaches
+it. A device registers its key with a signature made by that key, so nobody can register or take over another
+device's key. A device revoked in the app loses the direct connection at once, its open connection included; one
+revoked with `server revoke` on the server loses it within a minute. Devices themselves accept no incoming
+connections at all.
+
+**Behind a reverse proxy** (`WFS_DIRECT_TARGET` points at the proxy), a linked device reaches the proxy from inside the
+container's network, so it could also open other sites that proxy serves to that network. Only your own linked
+devices can do this, but if the proxy also guards private sites by source address, prefer the server's own HTTPS
+mode for the direct connection.
+
+**First connection.** A device registers its key over the usual path, so the first time it must reach the server the
+usual way (at home, for example). After that it works from anywhere. In the app: **Settings → Sync →
+Direct connection**.
+
 ## Sync sharing from a PC
 
 A PC can share sync without a server: **Settings → Sync → Turn on sharing**. It works while the app is open and the profile
