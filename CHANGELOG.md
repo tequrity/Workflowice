@@ -4,6 +4,15 @@ All notable changes to Workflowice are documented in this file. The format is ba
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project follows
 [Semantic Versioning](https://semver.org/).
 
+## [0.61.1] — 2026-12-22
+
+### Fixed
+
+- **Switches that are off are easy to see** — an off switch now has an outlined track and a grey knob in every style
+  and theme. Before, in the three basic styles and in Matrix the knob was the colour of the card and almost vanished
+  on dark cards; in Matrix it even looked green, as if on. Styles with their own switch design keep it, with a firmer
+  rim in light Glass and light Citadel.
+
 ## [0.61.0] — 2026-12-22
 
 ### Added

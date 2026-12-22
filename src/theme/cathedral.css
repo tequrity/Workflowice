@@ -323,6 +323,11 @@
   box-shadow: 0 2px 4px rgba(0, 0, 0, 0.7); transition: transform 0.35s cubic-bezier(0.3, 1.3, 0.5, 1); }
 [data-style="cathedral"] .toggle input:checked + .track { background: linear-gradient(180deg, #0a0807, #1d1611); box-shadow: inset 0 2px 5px rgba(0, 0, 0, 0.9), 0 0 0 1.5px #c9984a, 0 0 calc(var(--glow) * 14px) -2px color-mix(in srgb, var(--accent2) 70%, transparent); }
 [data-style="cathedral"][data-mode="light"] .toggle input:checked + .track { background: linear-gradient(180deg, #e7d8b6, #f6ecd6); }
+/* Off is unlit: a dulled brass knob; on is lit: a warm amber track and the polished knob, so the two differ in colour too. */
+[data-style="cathedral"] .toggle input:not(:checked) + .track::after { filter: saturate(0.2) brightness(0.8); }
+[data-style="cathedral"][data-mode="light"] .toggle input:not(:checked) + .track::after { filter: saturate(0.2) brightness(0.95); }
+[data-style="cathedral"] .toggle input:checked + .track { background: linear-gradient(180deg, #2e1c08, #5a3812); }
+[data-style="cathedral"][data-mode="light"] .toggle input:checked + .track { background: linear-gradient(180deg, #dfb164, #efd08e); }
 [data-style="cathedral"] .toggle input:checked + .track::after { transform: translateX(30px);
   background: radial-gradient(circle at 45% 40%, #fff4d2 0, var(--accent2) 3px, color-mix(in srgb, var(--accent2) 60%, #000) 5.5px, transparent 6px), var(--brassC); }
 /* Checkbox — a socket in brass; checked — stained glass */

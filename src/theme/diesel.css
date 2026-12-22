@@ -102,7 +102,7 @@
 [data-style="diesel"] .input:focus, [data-style="diesel"] .textarea:focus, [data-style="diesel"] .select:focus { border-color: var(--neon); }
 [data-style="diesel"] .toggle .track { background: var(--well); box-shadow: inset 0 2px 5px rgba(0, 0, 0, 0.8); }
 [data-style="diesel"] .toggle .track::after { background: linear-gradient(180deg, #f4f3ef, #bdbbb5); box-shadow: 0 2px 3px rgba(0, 0, 0, 0.6); }
-[data-style="diesel"] .toggle input:checked + .track { background: var(--well); box-shadow: inset 0 2px 5px rgba(0, 0, 0, 0.8), 0 0 var(--gl) -2px var(--neon); }
+[data-style="diesel"] .toggle input:checked + .track { background: color-mix(in srgb, var(--neon) 24%, var(--well)); box-shadow: inset 0 2px 5px rgba(0, 0, 0, 0.8), inset 0 0 0 1px color-mix(in srgb, var(--neon) 55%, transparent), 0 0 var(--gl) -2px var(--neon); }
 [data-style="diesel"] .toggle input:checked + .track::after { background: radial-gradient(circle, var(--neon) 0 3px, #d9d7d2 4px, #9f9d97); }
 /* An empty checkbox is a ring socket, not solid ebonite: otherwise it's easy to mistake for a checked one */
 [data-style="diesel"] input[type="checkbox"] { appearance: none; width: 18px; height: 18px; border-radius: 4px; background: transparent; box-shadow: inset 0 0 0 2px var(--ink), inset 0 2px 3px rgba(0, 0, 0, 0.25); display: inline-grid; place-items: center; cursor: pointer; }

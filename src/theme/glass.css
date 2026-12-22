@@ -106,9 +106,12 @@
   top: 1.5px; background: radial-gradient(circle at 35% 30%, #fff, rgba(255, 255, 255, 0.55) 50%, rgba(255, 255, 255, 0.25));
   box-shadow: 0 2px 6px var(--shade); transition: transform 0.55s var(--spring);
 }
-[data-style="glass"] .toggle input:checked + .track { background: linear-gradient(160deg, color-mix(in srgb, var(--neon) 45%, transparent), rgba(255, 255, 255, 0.14)); }
+[data-style="glass"] .toggle input:checked + .track { background: linear-gradient(160deg, color-mix(in srgb, var(--neon) 62%, transparent), rgba(255, 255, 255, 0.14)); }
 [data-style="glass"] .toggle input:checked + .track::after { background: radial-gradient(circle at 35% 30%, #fff, rgba(255, 255, 255, 0.7) 50%, rgba(255, 255, 255, 0.35)); }
 [data-style="glass"][data-fx="on"] .toggle input:checked + .track::after { animation: lg-stretch 0.55s ease; }
+/* Light: a white droplet on frosted white needs a firmer rim to read as a switch when off. */
+[data-style="glass"][data-mode="light"] .toggle input:not(:checked) + .track { border-color: rgba(40, 50, 65, 0.38); }
+[data-style="glass"][data-mode="light"] .toggle input:not(:checked) + .track::after { box-shadow: 0 1px 4px rgba(40, 50, 65, 0.45), inset 0 0 0 1px rgba(40, 50, 65, 0.2); }
 [data-style="glass"] .range { background: rgba(0, 0, 0, 0.12); }
 [data-style="glass"] .range::-webkit-slider-thumb { background: radial-gradient(circle at 35% 30%, #fff, rgba(255, 255, 255, 0.6) 55%, var(--neon)); border-color: transparent; }
 [data-style="glass"] .seg { border-radius: 22px; }

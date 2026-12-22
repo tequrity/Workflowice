@@ -1,6 +1,6 @@
 [package]
 name = "workflowice-sync"
-version = "0.61.0"
+version = "0.61.1"
 description = "Workflowice sync server: stores only encrypted changes, holds no keys"
 license = "AGPL-3.0-only"
 edition = "2024"

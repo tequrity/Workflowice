@@ -107,10 +107,17 @@ input::placeholder, textarea::placeholder { color: var(--muted); opacity: 0.85; 
    window, and focus on tap would scroll the entire document, leaving only the background visible on a phone. */
 .toggle { position: relative; display: flex; align-items: center; gap: 12px; cursor: pointer; }
 .toggle input { position: absolute; inset-inline-start: 0; top: 0; width: 1px; height: 1px; margin: 0; opacity: 0; }
-.toggle .track { width: 44px; height: 24px; border-radius: 12px; box-shadow: var(--sh-in); position: relative; flex: none; }
+/* Off: an outlined track and a neutral grey knob, so the switch reads as one on any card in either theme (a knob in the
+   card's own colour vanished on dark cards). The grey is fixed, not taken from --muted: a tinted muted (green in Matrix)
+   made an off knob look on. On: the accent. Styles with their own switch look override these. */
+:root { --toggle-off: #8b929d; --toggle-off-rim: rgba(84, 92, 104, 0.5); }
+:root[data-mode="dark"] { --toggle-off: #a7adb6; --toggle-off-rim: rgba(205, 211, 220, 0.34); }
+.toggle .track { width: 44px; height: 24px; border-radius: 12px; position: relative; flex: none;
+  box-shadow: var(--sh-in), inset 0 0 0 1.5px var(--toggle-off-rim); }
 .toggle .track::after { content: ""; position: absolute; top: 3px; inset-inline-start: 3px; width: 18px; height: 18px; border-radius: 50%;
-  background: var(--base); box-shadow: var(--sh-out-sm); transition: transform var(--motion), background var(--motion); }
-.toggle input:checked + .track { background: var(--accent-soft); }
+  background: var(--toggle-off); box-shadow: var(--sh-out-sm);
+  transition: transform var(--motion), background var(--motion); }
+.toggle input:checked + .track { background: color-mix(in srgb, var(--accent) 32%, var(--card)); box-shadow: var(--sh-in), inset 0 0 0 1.5px color-mix(in srgb, var(--accent) 55%, transparent); }
 .toggle input:checked + .track::after { transform: translateX(20px); background: var(--accent); }
 /* With a status line under the hint the block is tall: the switch stays level with the label, not with the middle. */
 .toggle.top { align-items: flex-start; margin-bottom: 8px; }

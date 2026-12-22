@@ -79,3 +79,24 @@ describe("styles: messages outside the screen are skipped", () => {
     expect(r?.body).toMatch(/overflow-clip-margin/);
   });
 });
+
+describe("styles: switches", () => {
+  it("an off switch has an outlined track and a fixed neutral knob in both themes, so it shows on any card", () => {
+    const track = rules.find((r) => r.sel === ".toggle .track");
+    const knob = rules.find((r) => r.sel === ".toggle .track::after");
+    expect(track?.body).toMatch(/inset 0 0 0 1\.5px var\(--toggle-off-rim\)/);
+    expect(knob?.body).toMatch(/background\s*:\s*var\(--toggle-off\)/);
+    for (const sel of [":root", ':root[data-mode="dark"]']) {
+      const vars = rules
+        .filter((r) => r.sel === sel)
+        .map((r) => r.body)
+        .join(";");
+      expect(vars, sel).toMatch(/--toggle-off\s*:\s*#[0-9a-f]{6}/);
+      expect(vars, sel).toMatch(/--toggle-off-rim\s*:/);
+    }
+  });
+  it("an on switch has a clear accent fill, so on and off are told apart by colour as well as by the knob side", () => {
+    const on = rules.find((r) => r.sel === ".toggle input:checked + .track");
+    expect(on?.body).toMatch(/background\s*:\s*color-mix\(in srgb, var\(--accent\) \d{2}%, var\(--card\)\)/);
+  });
+});

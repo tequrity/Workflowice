@@ -202,7 +202,8 @@ const localConfig = {
   remoteUrl: "",
   remoteModel: "",
   remoteContext: 32768,
-  allowWrites: false,
+  // ?localAllow=1: one switch on and one off, to compare the two states side by side.
+  allowWrites: q.get("localAllow") === "1",
   allowCommands: false,
 };
 let localStatus: Record<string, unknown> = LOCAL

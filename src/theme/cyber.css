@@ -130,8 +130,8 @@
   border-color: var(--accent); box-shadow: var(--sh-in), 0 0 var(--gl) color-mix(in srgb, var(--accent) 40%, transparent);
 }
 [data-style="cyber"] .toggle .track { border-radius: 2px; }
-[data-style="cyber"] .toggle .track::after { border-radius: 1px; background: var(--muted); box-shadow: none; }
-[data-style="cyber"] .toggle input:checked + .track { background: color-mix(in srgb, var(--accent) 14%, var(--card)); }
+[data-style="cyber"] .toggle .track::after { border-radius: 1px; background: var(--toggle-off); box-shadow: none; }
+[data-style="cyber"] .toggle input:checked + .track { background: color-mix(in srgb, var(--accent) 30%, var(--card)); box-shadow: var(--sh-in), inset 0 0 0 1px var(--accent); }
 [data-style="cyber"] .toggle input:checked + .track::after { background: var(--accent); box-shadow: 0 0 var(--gl) var(--neon); }
 [data-style="cyber"] .check input { border-radius: 1px; }
 [data-style="cyber"] .check input:checked { box-shadow: 0 0 var(--gl) color-mix(in srgb, var(--accent) 60%, transparent); }
