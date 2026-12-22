@@ -36,10 +36,17 @@ pub async fn flow_agents() -> Vec<AgentInfo> {
             id: a.id,
             name: a.name,
         })
-        .chain([AgentInfo {
-            id: agents::CUSTOM,
-            name: "",
-        }])
+        // The UI names these two in its own language.
+        .chain([
+            AgentInfo {
+                id: agents::LOCAL,
+                name: "",
+            },
+            AgentInfo {
+                id: agents::CUSTOM,
+                name: "",
+            },
+        ])
         .collect()
 }
 
@@ -208,6 +215,10 @@ pub async fn flow_start(
     cols: u16,
     rows: u16,
 ) -> AppResult<()> {
+    // The own agent has no terminal: the window talks to it through `local_send`.
+    if state.with(|s| channels::get(&s.conn, id))?.agent == agents::LOCAL {
+        return Ok(());
+    }
     launch(&app, &state, id, (cols, rows), true)
 }
 

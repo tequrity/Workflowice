@@ -6,6 +6,7 @@ pub mod attachments;
 pub mod cancel;
 pub mod channels;
 pub mod events;
+pub mod local_messages;
 pub mod messages;
 pub mod overnight;
 pub mod processes;

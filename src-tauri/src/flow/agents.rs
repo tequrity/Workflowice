@@ -57,6 +57,8 @@ pub struct Install {
 }
 
 pub const CUSTOM: &str = "custom";
+/// The own agent: the app talks to the model itself, nothing runs in a terminal (see `local_commands`).
+pub const LOCAL: &str = "local";
 
 /// Profile setting: start Claude Code without its permission prompts. Off unless the user turned it on; profiles
 /// created before the setting existed get it on from migration 17 (`db.rs`), because that is how they already worked.
@@ -243,7 +245,7 @@ pub fn not_installed(agent: &str, env: &HashMap<String, String>) -> Option<Strin
 }
 
 pub fn is_known(id: &str) -> bool {
-    id == CUSTOM || AGENTS.iter().any(|a| a.id == id)
+    id == CUSTOM || id == LOCAL || AGENTS.iter().any(|a| a.id == id)
 }
 
 /// Name of Claude's conversations folder for a working folder: every character except Latin letters and digits becomes

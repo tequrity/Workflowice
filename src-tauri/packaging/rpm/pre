@@ -3,7 +3,7 @@
 # dnf5 (Fedora 41+) silently installs an older package over a newer one as "Downgrading" — so we check ourselves.
 # This package's version is written by ./Workflowice.sh sync-version: rpm doesn't pass it to its scriptlets.
 # To deliberately go back to an older one: WORKFLOWICE_ALLOW_DOWNGRADE=1 (see docs/operations.md).
-THIS="0.60.1"
+THIS="0.61.0"
 
 installed="$(rpm -q --qf '%{VERSION}\n' workflowice 2>/dev/null | head -n 1)"
 case "$installed" in ''|*' '*) exit 0 ;; esac   # not installed ("package … is not installed")

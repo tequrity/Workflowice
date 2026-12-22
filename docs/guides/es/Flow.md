@@ -97,6 +97,20 @@ Normalmente Claude Code pregunta en el terminal antes de ejecutar un comando o c
 
 Los demás agentes se inician sin opciones de este tipo y siguen sus propios ajustes.
 
+## Cómo trabajar con tu agente propio
+
+El agente propio trabaja con un modelo en tu ordenador o servidor (cómo iniciarlo: [Ajustes](Settings.md#cómo-ejecutar-tu-agente-propio-con-tu-propio-modelo)). En lugar de un terminal, el canal muestra una conversación que dibuja la propia app.
+
+![Agente propio en Flow](../../img/flow-local.png)
+
+1. Crea un canal (o abre ⚙ de uno existente) y elige el agente <kbd>Agente propio</kbd>.
+2. Escribe la tarea y pulsa <kbd>Enter</kbd> (<kbd>Shift+Enter</kbd> empieza una línea nueva).
+3. El agente lista, lee y busca por su cuenta los archivos de la carpeta del canal; cada acción aparece debajo de la respuesta: haz clic en ella para ver el resultado.
+4. Antes de cambiar un archivo, el agente muestra los cambios (en rojo, lo que quita; en verde, lo que añade), y antes de ejecutar un comando, el comando. Pulsa <kbd>Permitir</kbd> o <kbd>Rechazar</kbd>, o permite esas acciones durante el resto de la conversación.
+5. <kbd>Detener</kbd> interrumpe la respuesta actual; <kbd>Nueva conversación</kbd> empieza desde cero.
+
+El agente no sale de la carpeta del canal. Abajo ves cuánta memoria de la conversación se usa y a qué velocidad escribe el modelo. Cuando la memoria se agota, las partes más antiguas de la conversación se acortan solas. Las conversaciones se guardan cifradas en el perfil y no se sincronizan con otros dispositivos.
+
 ## Cómo pegar un comando listo
 
 1. En la cabecera del canal haz clic en <kbd>Comandos</kbd>.
@@ -192,6 +206,9 @@ Las líneas largas de este texto no están cortadas por el ancho de la pantalla,
 - **No puedo seleccionar texto con el ratón.** En tmux el ratón desplaza y cambia de panel; mantén <kbd>Mayús</kbd> al seleccionar.
 - **No hay botón de dividir.** El agente funciona sin tmux. Activa tmux en los ajustes y vuelve a iniciar el canal.
 - **«La carpeta del canal no está en git» en los cambios.** Los cambios solo se muestran en carpetas con git.
+- **«El modelo no está en marcha» en un canal con agente propio.** Pulsa <kbd>Iniciar</kbd> en esa franja o en «Ajustes → Agente propio».
+- **El agente propio dice «No hay suficiente memoria de vídeo o RAM».** Reduce la memoria de la conversación en «Ajustes → Agente propio» o elige un modelo más pequeño (por ejemplo, Q3 en lugar de Q4).
+- **El agente propio responde muy despacio.** El modelo no cabe en la tarjeta gráfica y en parte funciona en el procesador. Reduce la memoria de la conversación, cierra otros programas que usen la tarjeta gráfica o elige un modelo más pequeño.
 - **La búsqueda no encuentra nada.** De momento solo se busca en las conversaciones con Claude Code. Comprueba que la palabra está escrita como en la conversación.
 - **El temporizador del agente corre aunque no estoy trabajando.** El agente está imprimiendo algo (p. ej., una compilación larga): ese es su trabajo. Detén el agente ■ o desactiva la medición en los ajustes.
 - **«sin precio» en los gastos.** El modelo no está en la tabla de precios: añádelo en «Ajustes → Flow → Precios de modelos».

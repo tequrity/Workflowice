@@ -156,6 +156,57 @@ export type DayTask = {
 /** Agent work in a channel for a day. */
 export type AgentDay = { day: string; channelId: number; name: string; activeMs: number; commits: number };
 export type FlowAgent = { id: string; name: string };
+/** The own agent (local model): settings, see `local_commands.rs`. */
+export type LocalConfig = {
+  source: "local" | "remote";
+  modelDir: string;
+  modelFile: string;
+  context: number;
+  variant: string;
+  serverPath: string;
+  extra: string;
+  remoteUrl: string;
+  remoteModel: string;
+  remoteContext: number;
+  allowWrites: boolean;
+  allowCommands: boolean;
+};
+export type LocalStatus =
+  | { state: "stopped" }
+  | { state: "installing"; done: number; total: number | null }
+  | { state: "loading" }
+  | { state: "ready"; model: string; context: number }
+  | { state: "failed"; message: string; log: string[] };
+export type LocalInfo = {
+  config: LocalConfig;
+  status: LocalStatus;
+  models: string[];
+  variant: string;
+  variantSize: number;
+  installed: boolean;
+  remoteKey: boolean;
+};
+/** A message of the own agent's conversation, in the OpenAI chat format. */
+export type LocalMessage = {
+  role: "user" | "assistant" | "tool" | "system";
+  content: string | null;
+  reasoning_content?: string;
+  tool_calls?: { id: string; function: { name: string; arguments: string } }[];
+  tool_call_id?: string;
+};
+export type LocalAsk =
+  { type: "write"; path: string; diff: string; created: boolean } | { type: "command"; command: string };
+export type LocalUsage = { prompt: number; completion: number; speed: number | null; context: number };
+export type LocalEvent = { channel: number } & (
+  | { kind: "text"; text: string }
+  | { kind: "reasoning"; text: string }
+  | { kind: "tool"; name: string }
+  | { kind: "message"; message: LocalMessage }
+  | { kind: "ask"; id: number; ask: LocalAsk }
+  | { kind: "done"; stopped: boolean; usage: LocalUsage | null }
+  | { kind: "error"; message: string }
+);
+export type LocalDecision = "allow" | "allowAll" | "deny";
 export type FlowChannel = {
   id: number;
   name: string;
@@ -361,6 +412,19 @@ export function saveExportOnPhone(path: string): string | null {
 }
 
 export const api = {
+  localInfo: () => call<LocalInfo>("local_info"),
+  localConfigSave: (config: LocalConfig) => call<void>("local_config_save", { config }),
+  localKeySet: (key: string | null) => call<void>("local_key_set", { key }),
+  localModels: (dir: string) => call<string[]>("local_models", { dir }),
+  localStart: () => call<void>("local_start"),
+  localStop: () => call<void>("local_stop"),
+  localRemoteModels: (url: string) => call<string[]>("local_remote_models", { url }),
+  localHistory: (channel: number) => call<LocalMessage[]>("local_history", { channel }),
+  localClear: (channel: number) => call<void>("local_clear", { channel }),
+  localBusy: () => call<{ channels: number[]; asks: { id: number; channel: number; ask: LocalAsk }[] }>("local_busy"),
+  localSend: (channel: number, text: string) => call<void>("local_send", { channel, text }),
+  localTurnStop: (channel: number) => call<void>("local_turn_stop", { channel }),
+  localAnswer: (id: number, decision: LocalDecision) => call<void>("local_answer", { id, decision }),
   flowAgents: () => call<FlowAgent[]>("flow_agents"),
   flowChannels: () => call<FlowChannel[]>("flow_channels"),
   flowSaveChannel: (id: number | null, name: string, dir: string, agent: string, command: string) =>

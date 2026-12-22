@@ -637,6 +637,16 @@ dependencies = [
 ]
 
 [[package]]
+name = "bstr"
+version = "1.14.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "a680398c10c7bc0488067c4612226ea905a85f607134b69f3068d505d58c4214"
+dependencies = [
+ "memchr",
+ "serde_core",
+]
+
+[[package]]
 name = "bumpalo"
 version = "3.20.4"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -5793,6 +5803,15 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "e3a9fe34e3e7a50316060351f37187a3f546bce95496156754b601a5fa71b76e"
 
 [[package]]
+name = "similar"
+version = "3.3.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "2bfe70f49889649adf3570fc2c89c7c8a858f05539d5b5befe3707c66483f24e"
+dependencies = [
+ "bstr",
+]
+
+[[package]]
 name = "simple-dns"
 version = "0.13.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -8057,7 +8076,7 @@ dependencies = [
 
 [[package]]
 name = "workflowice"
-version = "0.60.1"
+version = "0.61.0"
 dependencies = [
  "arboard",
  "argon2",
@@ -8078,6 +8097,7 @@ dependencies = [
  "portable-pty",
  "qrcode",
  "rcgen",
+ "regex",
  "reqwest",
  "rfd",
  "ring",
@@ -8086,6 +8106,8 @@ dependencies = [
  "serde",
  "serde_json",
  "sha2 0.11.3",
+ "similar",
+ "tar",
  "tauri",
  "tauri-build",
  "tauri-plugin-autostart",
@@ -8103,6 +8125,7 @@ dependencies = [
  "tower",
  "trash",
  "uuid",
+ "walkdir",
  "webpki-roots",
  "windows-sys 0.61.2",
  "workflowice-direct",
@@ -8122,7 +8145,7 @@ dependencies = [
 
 [[package]]
 name = "workflowice-sync"
-version = "0.60.1"
+version = "0.61.0"
 dependencies = [
  "axum",
  "data-encoding",
@@ -8529,6 +8552,7 @@ checksum = "07db37dec4a7c468df4723fba4cadb4822d1d0f10dbea367100b6a6881b2a9c9"
 dependencies = [
  "constant_time_eq",
  "crc32fast",
+ "flate2",
  "getrandom 0.4.3",
  "indexmap 2.14.2",
  "libc",

@@ -5,9 +5,9 @@ vi.mock("../state/app", () => ({ useApp: () => ({}) }));
 const { tabsFor } = await import("./Settings");
 
 describe("settings sections by device", () => {
-  it("on Android there is no data folder, Flow, agents or autostart", () => {
+  it("on Android there is no data folder, Flow, agents, own agent or autostart", () => {
     const ids = tabsFor(true, true).map((x) => x.id);
-    for (const gone of ["storage", "flow", "agents", "system"]) expect(ids).not.toContain(gone);
+    for (const gone of ["storage", "flow", "agents", "local", "system"]) expect(ids).not.toContain(gone);
     expect(ids).toContain("sync");
     expect(ids).toContain("profile");
   });
@@ -21,6 +21,7 @@ describe("settings sections by device", () => {
       "notes",
       "flow",
       "agents",
+      "local",
       "sounds",
       "system",
       "about",

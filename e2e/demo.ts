@@ -175,6 +175,74 @@ if (q.get("chan") === "5")
     unread: false,
     exit: 0,
   } as (typeof channels)[number]);
+// ?local=1 — a channel of the own agent (local model) with a short conversation and a pending request to change a file.
+// Only on request, so the other screenshots don't change.
+const LOCAL = q.get("local") === "1";
+if (LOCAL)
+  channels.push({
+    id: 6,
+    name: "Аудит безпеки",
+    dir: `${ROOT}/Бот замовлень`,
+    agent: "local",
+    command: "",
+    position: 4,
+    createdAt: 0,
+    running: false,
+    unread: false,
+    exit: null,
+  } as (typeof channels)[number]);
+const localConfig = {
+  source: "local",
+  modelDir: "~/Моделі/gemma-4-26b",
+  modelFile: "",
+  context: 65536,
+  variant: "",
+  serverPath: "",
+  extra: "",
+  remoteUrl: "",
+  remoteModel: "",
+  remoteContext: 32768,
+  allowWrites: false,
+  allowCommands: false,
+};
+let localStatus: Record<string, unknown> = LOCAL
+  ? { state: "ready", model: "gemma-4-26b-a4b-it.Q4_K_M.gguf", context: 65536 }
+  : { state: "stopped" };
+const localHistory: Record<string, unknown>[] = [
+  { role: "user", content: "Перевір, чи бот не пише токен у журнал." },
+  {
+    role: "assistant",
+    content: "",
+    tool_calls: [{ id: "c1", type: "function", function: { name: "search", arguments: '{"pattern":"TOKEN"}' } }],
+  },
+  {
+    role: "tool",
+    tool_call_id: "c1",
+    content: 'bot.py:12: log.info(f"start with {TOKEN}")\nbot.py:3: TOKEN = os.environ["BOT_TOKEN"]',
+  },
+  {
+    role: "assistant",
+    content:
+      "Так, `bot.py:12` пише токен у журнал під час запуску. Будь-хто з доступом до журналу отримає повний доступ до бота. Пропоную прибрати токен із повідомлення.",
+    tool_calls: [
+      {
+        id: "c2",
+        type: "function",
+        function: { name: "edit_file", arguments: '{"path":"bot.py"}' },
+      },
+    ],
+  },
+];
+const localAsk = {
+  id: 1,
+  channel: 6,
+  ask: {
+    type: "write",
+    path: "bot.py",
+    created: false,
+    diff: '--- a/bot.py\n+++ b/bot.py\n@@ -10,4 +10,4 @@\n \n def main():\n-    log.info(f"start with {TOKEN}")\n+    log.info("start")\n     app.run()',
+  },
+};
 /** Interface text in the language of the page: the helpers below find buttons by it. */
 const label = (key: Key) => DICTS[(q.get("lang") ?? "uk") as keyof typeof DICTS][key] ?? key;
 const E = "\x1b[";
@@ -1840,11 +1908,39 @@ const handlers: Record<string, (a: Record<string, unknown>) => unknown> = {
   flow_agent_install: () => ({ ...channels[0], id: 99, name: "Встановлення OpenCode" }),
   flow_logs_open: () => undefined,
   flow_claude_dir: () => ({ chosen: "~/demo/claude-data", effective: "~/demo/claude-data", available: true }),
+  local_info: () => ({
+    config: localConfig,
+    status: localStatus,
+    models: ["gemma-4-26b-a4b-it.Q4_K_M.gguf"],
+    variant: "cuda",
+    variantSize: 573_000_000,
+    installed: LOCAL,
+    remoteKey: false,
+  }),
+  local_config_save: (a) => {
+    Object.assign(localConfig, a.config as object);
+  },
+  local_key_set: () => undefined,
+  local_models: () => ["gemma-4-26b-a4b-it.Q4_K_M.gguf"],
+  local_start: () => {
+    localStatus = { state: "ready", model: "gemma-4-26b-a4b-it.Q4_K_M.gguf", context: 65536 };
+  },
+  local_stop: () => {
+    localStatus = { state: "stopped" };
+  },
+  local_remote_models: () => ["gemma-4-26b"],
+  local_history: (a) => (a.channel === 6 ? localHistory : []),
+  local_clear: () => undefined,
+  local_busy: () => (LOCAL ? { channels: [6], asks: [localAsk] } : { channels: [], asks: [] }),
+  local_send: () => undefined,
+  local_turn_stop: () => undefined,
+  local_answer: () => undefined,
   flow_agents: () => [
     { id: "claude", name: "Claude Code" },
     { id: "opencode", name: "OpenCode" },
     { id: "gemini", name: "Gemini CLI" },
     { id: "codex", name: "Codex" },
+    { id: "local", name: "" },
     { id: "custom", name: "" },
   ],
   flow_channels: () => channels,

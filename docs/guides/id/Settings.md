@@ -4,9 +4,9 @@
 
 Tampilan, bahasa, profil Anda, lokasi data, suara, dan menjalankan aplikasi saat komputer menyala.
 
-Bagian-bagiannya ada di menu sebelah kiri: Tampilan, Bahasa, Profil, Penyimpanan, Sinkronisasi, Catatan, Flow, Agen, Notifikasi, Sistem, Tentang.
+Bagian-bagiannya ada di menu sebelah kiri: Tampilan, Bahasa, Profil, Penyimpanan, Sinkronisasi, Catatan, Flow, Agen, Agen sendiri, Notifikasi, Sistem, Tentang.
 
-Di ponsel, daftar bagian tampil lebih dulu; bagian yang dipilih terbuka di tempatnya, <kbd>Kembali</kbd> untuk kembali. Penyimpanan, Flow, Agen, dan Sistem tidak ada di ponsel. Untuk mengunci profil di ponsel: <kbd>Profil</kbd> → <kbd>Kunci</kbd>. **Buka kunci dengan sidik jari** juga ada di sana (jika Android memiliki sidik jari): <kbd>Aktifkan buka kunci sidik jari</kbd> meminta kata sandi profil dan jari Anda. Di ponsel, <kbd>Tentang</kbd> berisi **Pembaruan** dari server sinkronisasi Anda atau dari PC yang berbagi sinkronisasi: <kbd>Unduh dan perbarui</kbd>.
+Di ponsel, daftar bagian tampil lebih dulu; bagian yang dipilih terbuka di tempatnya, <kbd>Kembali</kbd> untuk kembali. Penyimpanan, Flow, Agen, Agen sendiri, dan Sistem tidak ada di ponsel. Untuk mengunci profil di ponsel: <kbd>Profil</kbd> → <kbd>Kunci</kbd>. **Buka kunci dengan sidik jari** juga ada di sana (jika Android memiliki sidik jari): <kbd>Aktifkan buka kunci sidik jari</kbd> meminta kata sandi profil dan jari Anda. Di ponsel, <kbd>Tentang</kbd> berisi **Pembaruan** dari server sinkronisasi Anda atau dari PC yang berbagi sinkronisasi: <kbd>Unduh dan perbarui</kbd>.
 
 ## Yang dapat Anda lakukan di sini
 
@@ -22,6 +22,7 @@ Di ponsel, daftar bagian tampil lebih dulu; bagian yang dipilih terbuka di tempa
 - mengaktifkan atau menonaktifkan pencatatan waktu kerja agen dan menjalankan agen di tmux, mengubah perintah cepat dan harga model untuk biaya;
 - memilih shell untuk terminal biasa di Flow (**Shell untuk terminal**): di Windows bawaannya PowerShell;
 - melihat agen AI mana yang terinstal dan sudah masuk, menginstal agen, menambahkan kunci API;
+- memulai dan menghentikan agen sendiri dengan model sendiri, atau menghubungkan server model;
 - memilih suara notifikasi dan pengingat (“Suara tema” menyesuaikan gaya yang dipilih);
 - menjalankan aplikasi bersama sistem dan memperkecilnya ke baki;
 - mengaktifkan atau menonaktifkan <kbd>Salin saat dipilih</kbd> (tab Sistem): teks yang Anda pilih dengan mouse di mana pun di aplikasi langsung masuk ke papan klip;
@@ -215,6 +216,33 @@ Di folder biasa, catatan tidak dienkripsi — siapa pun yang memiliki akses ke k
 5. Untuk masuk, jalankan agen di kanal Flow mana pun — agen akan memberi tahu apa yang harus dilakukan.
 
 Kunci API (<kbd>Tambah kunci API</kbd>) hanya untuk yang membayar API, bukan langganan: dengan kunci, agen memakainya.
+
+## Cara menjalankan agen sendiri dengan model sendiri
+
+Agen sendiri adalah agen Workflowice yang bekerja dengan model di komputer atau server Anda. Tidak ada yang dikirim ke cloud, dan modelnya bisa apa saja, termasuk yang tanpa batasan topik (misalnya untuk tinjauan keamanan). Dibutuhkan kartu grafis dengan memori besar: model 26 miliar parameter dalam format Q4 memakan sekitar 17 GB.
+
+![Agen sendiri](../../img/settings-local.png)
+
+1. Unduh model dalam format `.gguf` (misalnya dari Hugging Face) ke folder mana saja.
+2. Buka <kbd>Agen sendiri</kbd>, tekan <kbd>Pilih folder</kbd> dan pilih folder itu. Jika ada beberapa model di dalamnya, pilih salah satu.
+3. Tekan <kbd>Mulai</kbd>. Pertama kali, Workflowice mengunduh llama.cpp untuk kartu grafis Anda dan memeriksa checksum-nya; lalu model dimuat ke memori (hingga satu menit).
+4. Setelah tertulis “Berjalan”, pilih <kbd>Agen sendiri</kbd> sebagai agen kanal Flow.
+5. Untuk membebaskan kartu grafis dan memori, tekan <kbd>Hentikan</kbd>.
+
+**Memori percakapan** adalah seberapa banyak teks yang diingat model. Makin besar, makin banyak memori yang dibutuhkan; 0 berarti sebanyak yang muat. Lapisan model yang tidak muat di kartu grafis tetap di memori utama; llama.cpp memutuskannya sendiri.
+
+<kbd>Lanjutan</kbd>: build llama.cpp lain (CUDA untuk NVIDIA, Vulkan untuk kartu grafis lain, hanya prosesor), jalur ke `llama-server` Anda sendiri (misalnya dengan ROCm) dan opsi tambahan llama.cpp.
+
+## Cara menghubungkan server model
+
+Jika model berjalan di komputer lain (llama.cpp, vLLM, LM Studio, Ollama, atau server lain yang kompatibel dengan OpenAI API):
+
+1. Buka <kbd>Agen sendiri</kbd> dan pilih <kbd>Server model</kbd>.
+2. Masukkan alamat server, misalnya `http://192.168.1.50:8080`.
+3. Jika server memerlukan kunci, masukkan kunci itu dan tekan <kbd>Simpan</kbd>. Kunci disimpan di profil terenkripsi.
+4. Tekan <kbd>Ambil daftar</kbd> dan pilih model. Masukkan ukuran konteks sesuai pengaturan di server.
+
+Server seperti itu dijalankan dan dihentikan oleh pemiliknya; di sini tidak ada tombol <kbd>Mulai</kbd> dan <kbd>Hentikan</kbd>. Alamat `https://` hanya berfungsi dengan sertifikat yang dipercaya browser; untuk server di jaringan rumah gunakan `http://`.
 
 ## Cara menyimpan Claude Code di disk terpisah
 

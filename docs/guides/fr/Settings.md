@@ -4,9 +4,9 @@
 
 L'apparence, la langue, votre profil, l'emplacement des données, les sons et le lancement au démarrage de l'ordinateur.
 
-Les sections sont dans le menu de gauche : Apparence, Langue, Profil, Stockage, Synchronisation, Notes, Flow, Agents, Notifications, Système, À propos.
+Les sections sont dans le menu de gauche : Apparence, Langue, Profil, Stockage, Synchronisation, Notes, Flow, Agents, Agent personnel, Notifications, Système, À propos.
 
-Sur un téléphone, la liste des sections vient d'abord ; celle que vous choisissez s'ouvre à sa place, <kbd>Retour</kbd> revient en arrière. Stockage, Flow, Agents et Système n'existent pas sur le téléphone. Pour verrouiller le profil sur un téléphone : <kbd>Profil</kbd> → <kbd>Verrouiller</kbd>. Le **déverrouillage par empreinte** s'y trouve aussi (si Android a des empreintes enregistrées) : <kbd>Activer le déverrouillage par empreinte</kbd> demande le mot de passe du profil et votre doigt. Sur un téléphone, <kbd>À propos</kbd> contient les **Mises à jour** venant de votre serveur de synchronisation ou du PC qui partage la synchronisation : <kbd>Télécharger et mettre à jour</kbd>.
+Sur un téléphone, la liste des sections vient d'abord ; celle que vous choisissez s'ouvre à sa place, <kbd>Retour</kbd> revient en arrière. Stockage, Flow, Agents, Agent personnel et Système n'existent pas sur le téléphone. Pour verrouiller le profil sur un téléphone : <kbd>Profil</kbd> → <kbd>Verrouiller</kbd>. Le **déverrouillage par empreinte** s'y trouve aussi (si Android a des empreintes enregistrées) : <kbd>Activer le déverrouillage par empreinte</kbd> demande le mot de passe du profil et votre doigt. Sur un téléphone, <kbd>À propos</kbd> contient les **Mises à jour** venant de votre serveur de synchronisation ou du PC qui partage la synchronisation : <kbd>Télécharger et mettre à jour</kbd>.
 
 ## Ce que vous pouvez faire ici
 
@@ -22,6 +22,7 @@ Sur un téléphone, la liste des sections vient d'abord ; celle que vous choisi
 - activer ou désactiver le suivi du temps de travail des agents et l'exécution des agents dans tmux, modifier les commandes rapides et les prix des modèles pour les coûts ;
 - choisir le shell des terminaux simples de Flow (**Shell des terminaux**) : sous Windows, c'est PowerShell par défaut ;
 - voir quels agents IA sont installés et connectés, installer un agent, ajouter une clé API ;
+- démarrer et arrêter votre agent personnel sur votre propre modèle, ou connecter un serveur de modèles ;
 - choisir les sons des notifications et des rappels (« Son du thème » s'accorde au style choisi) ;
 - lancer l'application avec le système et la réduire dans la zone de notification ;
 - activer ou désactiver <kbd>Copier à la sélection</kbd> (onglet Système) : le texte sélectionné à la souris n'importe où dans l'application va directement dans le presse-papiers ;
@@ -215,6 +216,33 @@ Dans un dossier ordinaire, les notes ne sont pas chiffrées — toute personne a
 5. Pour vous connecter, lancez l'agent dans n'importe quel canal Flow — il vous indiquera quoi faire.
 
 Une clé API (<kbd>Ajouter une clé API</kbd>) ne sert qu'à ceux qui paient l'API plutôt qu'un abonnement : avec une clé, l'agent l'utilise.
+
+## Comment lancer votre agent personnel sur votre propre modèle
+
+L'agent personnel est l'agent de Workflowice qui travaille avec un modèle sur votre ordinateur ou votre serveur. Rien ne part dans le cloud, et le modèle peut être n'importe lequel, y compris un modèle sans restriction de sujets (pour des audits de sécurité, par exemple). Il faut une carte graphique avec beaucoup de mémoire : un modèle de 26 milliards de paramètres au format Q4 occupe environ 17 Go.
+
+![Agent personnel](../../img/settings-local.png)
+
+1. Téléchargez un modèle au format `.gguf` (depuis Hugging Face, par exemple) dans n'importe quel dossier.
+2. Ouvrez <kbd>Agent personnel</kbd>, appuyez sur <kbd>Choisir le dossier</kbd> et choisissez ce dossier. S'il contient plusieurs modèles, choisissez-en un.
+3. Appuyez sur <kbd>Démarrer</kbd>. La première fois, Workflowice télécharge llama.cpp pour votre carte graphique et vérifie sa somme de contrôle ; puis le modèle se charge en mémoire (jusqu'à une minute).
+4. Quand « En marche » s'affiche, choisissez <kbd>Agent personnel</kbd> comme agent d'un canal Flow.
+5. Pour libérer la carte graphique et la mémoire, appuyez sur <kbd>Arrêter</kbd>.
+
+La **mémoire de la conversation**, c'est la quantité de texte que le modèle garde en tête. Plus elle est grande, plus il faut de mémoire ; 0 signifie autant que possible. Les couches du modèle qui ne tiennent pas sur la carte graphique restent en mémoire vive ; llama.cpp en décide lui-même.
+
+<kbd>Avancé</kbd> : une autre version de llama.cpp (CUDA pour NVIDIA, Vulkan pour les autres cartes graphiques, processeur seul), le chemin vers votre propre `llama-server` (avec ROCm, par exemple) et des options supplémentaires de llama.cpp.
+
+## Comment connecter un serveur de modèles
+
+Si le modèle tourne sur un autre ordinateur (llama.cpp, vLLM, LM Studio, Ollama ou un autre serveur compatible avec l'OpenAI API) :
+
+1. Ouvrez <kbd>Agent personnel</kbd> et choisissez <kbd>Serveur de modèles</kbd>.
+2. Saisissez l'adresse du serveur, par exemple `http://192.168.1.50:8080`.
+3. Si le serveur demande une clé, saisissez-la et appuyez sur <kbd>Enregistrer</kbd>. La clé est conservée dans le profil chiffré.
+4. Appuyez sur <kbd>Obtenir la liste</kbd> et choisissez le modèle. Saisissez la taille du contexte telle qu'elle est réglée sur le serveur.
+
+Un tel serveur est démarré et arrêté par son propriétaire ; il n'y a donc pas ici de boutons <kbd>Démarrer</kbd> et <kbd>Arrêter</kbd>. Une adresse `https://` ne fonctionne qu'avec un certificat auquel les navigateurs font confiance ; pour un serveur sur votre réseau domestique, utilisez `http://`.
 
 ## Comment conserver Claude Code sur un disque séparé
 

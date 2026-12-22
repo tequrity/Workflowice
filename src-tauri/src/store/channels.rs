@@ -117,6 +117,7 @@ pub fn update(
 
 pub fn delete(conn: &Connection, id: i64) -> AppResult<()> {
     conn.execute("DELETE FROM flow_channels WHERE id = ?1", [id])?;
+    crate::store::local_messages::clear(conn, id)?;
     Ok(())
 }
 

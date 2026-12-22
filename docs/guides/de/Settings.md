@@ -4,9 +4,9 @@
 
 Darstellung, Sprache, Ihr Profil, Speicherort der Daten, Töne und Start mit dem Computer.
 
-Die Bereiche stehen im Menü links: Darstellung, Sprache, Profil, Speicherort, Synchronisierung, Notizen, Flow, Agenten, Benachrichtigungen, System, Info.
+Die Bereiche stehen im Menü links: Darstellung, Sprache, Profil, Speicherort, Synchronisierung, Notizen, Flow, Agenten, Eigener Agent, Benachrichtigungen, System, Info.
 
-Auf einem Telefon kommt zuerst die Liste der Bereiche; der gewählte öffnet sich an ihrer Stelle, <kbd>Zurück</kbd> führt zurück. Speicherort, Flow, Agenten und System gibt es auf dem Telefon nicht. Um das Profil auf einem Telefon zu sperren: <kbd>Profil</kbd> → <kbd>Sperren</kbd>. Dort ist auch das **Entsperren per Fingerabdruck** (wenn Android Fingerabdrücke hat): <kbd>Entsperren per Fingerabdruck einschalten</kbd> fragt nach dem Profilpasswort und Ihrem Finger. Auf einem Telefon hat <kbd>Info</kbd> **Updates** von Ihrem Synchronisierungsserver oder vom PC, der die Synchronisierung freigibt: <kbd>Herunterladen und aktualisieren</kbd>.
+Auf einem Telefon kommt zuerst die Liste der Bereiche; der gewählte öffnet sich an ihrer Stelle, <kbd>Zurück</kbd> führt zurück. Speicherort, Flow, Agenten, Eigener Agent und System gibt es auf dem Telefon nicht. Um das Profil auf einem Telefon zu sperren: <kbd>Profil</kbd> → <kbd>Sperren</kbd>. Dort ist auch das **Entsperren per Fingerabdruck** (wenn Android Fingerabdrücke hat): <kbd>Entsperren per Fingerabdruck einschalten</kbd> fragt nach dem Profilpasswort und Ihrem Finger. Auf einem Telefon hat <kbd>Info</kbd> **Updates** von Ihrem Synchronisierungsserver oder vom PC, der die Synchronisierung freigibt: <kbd>Herunterladen und aktualisieren</kbd>.
 
 ## Was Sie hier tun können
 
@@ -22,6 +22,7 @@ Auf einem Telefon kommt zuerst die Liste der Bereiche; der gewählte öffnet sic
 - das Erfassen der Arbeitszeit von Agenten und das Ausführen von Agenten in tmux ein- oder ausschalten, Schnellbefehle und Modellpreise für die Kosten ändern;
 - die Shell für einfache Flow-Terminals wählen (**Shell für Terminals**): unter Windows ist es standardmäßig PowerShell;
 - sehen, welche KI-Agenten installiert und angemeldet sind, einen Agenten installieren, einen API-Schlüssel hinzufügen;
+- Ihren eigenen Agenten mit Ihrem eigenen Modell starten und stoppen oder einen Modellserver verbinden;
 - Töne für Benachrichtigungen und Erinnerungen wählen („Ton des Stils“ passt zum gewählten Stil);
 - mit dem System starten und in den Infobereich minimieren;
 - <kbd>Beim Markieren kopieren</kbd> ein- oder ausschalten (Tab System): Text, den Sie irgendwo in der App mit der Maus markieren, kommt direkt in die Zwischenablage;
@@ -215,6 +216,33 @@ In einem normalen Ordner sind Notizen nicht verschlüsselt — jeder mit Zugriff
 5. Zum Anmelden starten Sie den Agenten in einem beliebigen Flow-Kanal — er sagt Ihnen, was zu tun ist.
 
 Ein API-Schlüssel (<kbd>API-Schlüssel hinzufügen</kbd>) ist nur für diejenigen, die für die API statt für ein Abonnement bezahlen: Mit einem Schlüssel nutzt der Agent diesen.
+
+## So starten Sie Ihren eigenen Agenten mit Ihrem eigenen Modell
+
+Der eigene Agent ist der Workflowice-Agent, der mit einem Modell auf Ihrem Computer oder Server arbeitet. Nichts geht in die Cloud, und das Modell kann ein beliebiges sein, auch eines ohne Themenbeschränkungen (z. B. für Sicherheitsprüfungen). Nötig ist eine Grafikkarte mit viel Speicher: Ein Modell mit 26 Milliarden Parametern im Format Q4 belegt etwa 17 GB.
+
+![Eigener Agent](../../img/settings-local.png)
+
+1. Laden Sie ein Modell im Format `.gguf` (z. B. von Hugging Face) in einen beliebigen Ordner herunter.
+2. Öffnen Sie <kbd>Eigener Agent</kbd>, drücken Sie <kbd>Ordner wählen</kbd> und wählen Sie diesen Ordner. Liegen dort mehrere Modelle, wählen Sie eines aus.
+3. Drücken Sie <kbd>Starten</kbd>. Beim ersten Mal lädt Workflowice llama.cpp für Ihre Grafikkarte herunter und prüft die Prüfsumme; dann wird das Modell in den Speicher geladen (bis zu einer Minute).
+4. Wenn „Läuft“ angezeigt wird, wählen Sie <kbd>Eigener Agent</kbd> als Agenten eines Flow-Kanals.
+5. Um Grafikkarte und Speicher freizugeben, drücken Sie <kbd>Stoppen</kbd>.
+
+Das **Gesprächsgedächtnis** bestimmt, wie viel Text das Modell im Kopf behält. Mehr braucht mehr Speicher; 0 heißt so viel, wie passt. Modellschichten, die nicht auf die Grafikkarte passen, bleiben im Arbeitsspeicher; das entscheidet llama.cpp selbst.
+
+<kbd>Erweitert</kbd>: ein anderer llama.cpp-Build (CUDA für NVIDIA, Vulkan für andere Grafikkarten, nur Prozessor), ein Pfad zu Ihrem eigenen `llama-server` (z. B. mit ROCm) und zusätzliche llama.cpp-Optionen.
+
+## So verbinden Sie einen Modellserver
+
+Wenn das Modell auf einem anderen Computer läuft (llama.cpp, vLLM, LM Studio, Ollama oder ein anderer mit der OpenAI API kompatibler Server):
+
+1. Öffnen Sie <kbd>Eigener Agent</kbd> und wählen Sie <kbd>Modellserver</kbd>.
+2. Geben Sie die Serveradresse ein, z. B. `http://192.168.1.50:8080`.
+3. Wenn der Server einen Schlüssel verlangt, geben Sie ihn ein und drücken Sie <kbd>Speichern</kbd>. Der Schlüssel wird im verschlüsselten Profil aufbewahrt.
+4. Drücken Sie <kbd>Liste abrufen</kbd> und wählen Sie das Modell. Geben Sie die Kontextgröße so ein, wie sie auf dem Server eingestellt ist.
+
+Ein solcher Server wird von seinem Besitzer gestartet und gestoppt; hier gibt es keine Schaltflächen <kbd>Starten</kbd> und <kbd>Stoppen</kbd>. Eine `https://`-Adresse funktioniert nur mit einem Zertifikat, dem Browser vertrauen; für einen Server im Heimnetz verwenden Sie `http://`.
 
 ## So halten Sie Claude Code auf einem separaten Datenträger
 

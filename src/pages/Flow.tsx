@@ -26,6 +26,7 @@ import { ChannelCosts } from "../components/ChannelCosts";
 import { ChannelText } from "../components/ChannelText";
 import { ConversationSearch } from "../components/ConversationSearch";
 import { ConversationView } from "../components/ConversationView";
+import { LocalAgentView } from "../components/LocalAgentView";
 import { Confirm, Field, Modal } from "../components/ui";
 import { useT, type Key } from "../i18n";
 import { TopBar } from "../layout/Shell";
@@ -56,13 +57,15 @@ export const FLOW_RIGHT_ID = "flow-right";
 
 type Draft = { id: number | null; name: string; dir: string; agent: string; command: string };
 
-function agentName(agents: FlowAgent[], id: string, custom: string): string {
+/** The agent's name; the core sends the own agent and "custom command" without one, the UI names them. */
+function agentName(agents: FlowAgent[], id: string, custom: string, t: ReturnType<typeof useT>): string {
+  if (id === "local") return t("flow.agentLocal");
   return id === "custom" ? custom : (agents.find((a) => a.id === id)?.name ?? id);
 }
 
 /** Caption under the channel name: the agent, "Custom command" or "Terminal". */
 function channelKind(agents: FlowAgent[], c: FlowChannel, t: ReturnType<typeof useT>): string {
-  return isTerminal(c) ? t("flow.terminal") : agentName(agents, c.agent, t("flow.agentCustom"));
+  return isTerminal(c) ? t("flow.terminal") : agentName(agents, c.agent, t("flow.agentCustom"), t);
 }
 
 function ChannelDialog({
@@ -96,7 +99,7 @@ function ChannelDialog({
     };
   }, []);
   const label = (id: string) => {
-    const n = agentName(agents, id, t("flow.agentCustom"));
+    const n = agentName(agents, id, t("flow.agentCustom"), t);
     return missing.has(id) ? `${n} — ${t("flow.notInstalled")}` : n;
   };
   const pick = async () => {
@@ -158,7 +161,15 @@ function ChannelDialog({
         </Field>
         <Field
           label={t("flow.agent")}
-          hint={missing.has(d.agent) ? undefined : d.agent === "custom" ? undefined : t("flow.agentHint")}
+          hint={
+            missing.has(d.agent)
+              ? undefined
+              : d.agent === "custom"
+                ? undefined
+                : d.agent === "local"
+                  ? t("flow.agentLocalHint")
+                  : t("flow.agentHint")
+          }
         >
           <select className="input" value={d.agent} onChange={(e) => setD({ ...d, agent: e.target.value })}>
             {agents.map((a) => (
@@ -169,7 +180,7 @@ function ChannelDialog({
           </select>
           {missing.has(d.agent) && (
             <p className="small" role="status" style={{ margin: "4px 0 0", color: "var(--danger)" }}>
-              {t("flow.agentMissing", { agent: agentName(agents, d.agent, t("flow.agentCustom")) })}{" "}
+              {t("flow.agentMissing", { agent: agentName(agents, d.agent, t("flow.agentCustom"), t) })}{" "}
               {t("flow.openAgents")}.
             </p>
           )}
@@ -1014,6 +1025,39 @@ export default function Flow() {
               onClose={() => setPanel(null)}
               onPrices={() => setPage("settings")}
             />
+          ) : ch && ch.agent === "local" ? (
+            <>
+              <div className="flow-head row">
+                <GitLine dir={ch.dir} full />
+                <span className="grow" />
+                {ch.dir && (
+                  <button
+                    className="btn sm"
+                    title={t("diff.title")}
+                    onClick={() => setPanel({ id: ch.id, kind: "diff" })}
+                  >
+                    <Icon name="history" size={15} />
+                    {t("diff.button")}
+                  </button>
+                )}
+                <button
+                  className="icon-btn sm"
+                  title={t("flow.editChannel")}
+                  aria-label={t("flow.editChannel")}
+                  onClick={() => setEdit({ ...ch })}
+                >
+                  <Icon name="settings" size={16} />
+                </button>
+              </div>
+              <LocalAgentView
+                key={ch.id}
+                channel={ch}
+                onSettings={() => {
+                  sessionStorage.setItem(SETTINGS_TAB_KEY, "local");
+                  setPage("settings");
+                }}
+              />
+            </>
           ) : ch ? (
             <>
               <div className="flow-head row">
@@ -1152,7 +1196,7 @@ export default function Flow() {
                     : t("flow.idle", {
                         agent: isTerminal(ch)
                           ? t("flow.terminal")
-                          : agentName(agents, ch.agent, ch.command || t("flow.agentCustom")),
+                          : agentName(agents, ch.agent, ch.command || t("flow.agentCustom"), t),
                         dir: ch.dir,
                       })}
                 </p>

@@ -4,6 +4,23 @@ All notable changes to Workflowice are documented in this file. The format is ba
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project follows
 [Semantic Versioning](https://semver.org/).
 
+## [0.61.0] — 2026-12-22
+
+### Added
+
+- **Own agent on your own model** — a Workflowice agent that works with a model you run yourself, so nothing goes to
+  the cloud and the model can be any `.gguf`, including one without topic restrictions for security reviews.
+  **Settings → Own agent**: choose the folder with the model, press **Start**, and the first time Workflowice
+  downloads llama.cpp for your graphics card (CUDA, Vulkan or processor only; pinned build, checked by SHA-256); the
+  model loads with as many layers on the graphics card as fit. **Stop** ends the model and frees the graphics card
+  and memory. Instead of a local model you can connect any server compatible with the OpenAI API (llama.cpp, vLLM,
+  LM Studio, Ollama) by its address and key; the key is kept in the encrypted profile.
+- **The own agent in Flow** — choose **Own agent** for a channel, and instead of a terminal the channel shows a
+  conversation. The agent lists, reads and searches the channel folder on its own; it changes files and runs commands
+  only after **Allow** (the change is shown as a coloured diff first), or without asking if you turn that on in the
+  settings. It cannot reach outside the channel folder, symlinks included. It follows the project's `AGENTS.md` or
+  `CLAUDE.md`. Conversations are kept encrypted in the profile and are not synced. Not on the phone.
+
 ## [0.60.1] — 2026-12-18
 
 ### Changed

@@ -97,6 +97,20 @@ Biasanya Claude Code bertanya di terminal sebelum menjalankan perintah atau meng
 
 Agen lain dijalankan tanpa opsi semacam itu dan mengikuti pengaturannya sendiri.
 
+## Cara bekerja dengan agen sendiri
+
+Agen sendiri bekerja dengan model di komputer atau server Anda (cara memulainya: [Pengaturan](Settings.md#cara-menjalankan-agen-sendiri-dengan-model-sendiri)). Alih-alih terminal, kanal menampilkan percakapan yang digambar oleh aplikasi itu sendiri.
+
+![Agen sendiri di Flow](../../img/flow-local.png)
+
+1. Buat kanal (atau buka ⚙ kanal yang sudah ada) dan pilih agen <kbd>Agen sendiri</kbd>.
+2. Tulis tugasnya dan tekan <kbd>Enter</kbd> (<kbd>Shift+Enter</kbd> membuat baris baru).
+3. Agen sendiri melihat daftar, membaca, dan mencari file di folder kanal; setiap tindakan tampil di bawah jawaban, klik untuk melihat hasilnya.
+4. Sebelum mengubah file, agen menunjukkan perubahannya (merah: yang dihapus, hijau: yang ditambahkan), dan sebelum menjalankan perintah, ia menunjukkan perintahnya. Tekan <kbd>Izinkan</kbd> atau <kbd>Tolak</kbd>, atau izinkan tindakan seperti itu untuk sisa percakapan.
+5. <kbd>Hentikan</kbd> menyela jawaban saat ini, <kbd>Percakapan baru</kbd> memulai dari awal.
+
+Agen tetap berada di dalam folder kanal. Di bagian bawah terlihat berapa banyak memori percakapan yang terpakai dan seberapa cepat model menulis. Saat memori habis, bagian percakapan yang paling lama dipersingkat dengan sendirinya. Percakapan disimpan terenkripsi di profil dan tidak disinkronkan ke perangkat lain.
+
 ## Cara menempelkan perintah siap pakai
 
 1. Di judul kanal, klik <kbd>Perintah</kbd>.
@@ -192,6 +206,9 @@ Baris panjang di teks ini tidak terpotong oleh lebar layar, dan tabel dari agen 
 - **Tidak bisa memilih teks dengan mouse.** Di tmux, mouse menggulir dan berpindah panel; tahan <kbd>Shift</kbd> saat memilih.
 - **Tidak ada tombol bagi layar.** Agen berjalan tanpa tmux. Aktifkan tmux di pengaturan dan mulai kanal lagi.
 - **“Folder kanal tidak ada di git” di perubahan.** Perubahan hanya ditampilkan untuk folder dengan git.
+- **“Model tidak berjalan” di kanal agen sendiri.** Tekan <kbd>Mulai</kbd> di strip itu atau di “Pengaturan → Agen sendiri”.
+- **Agen sendiri menulis “Memori video atau memori utama tidak cukup”.** Kurangi memori percakapan di “Pengaturan → Agen sendiri” atau pilih model yang lebih kecil (misalnya Q3, bukan Q4).
+- **Agen sendiri menjawab sangat lambat.** Model tidak muat di kartu grafis dan sebagian berjalan di prosesor. Kurangi memori percakapan, tutup program lain yang memakai kartu grafis, atau pilih model yang lebih kecil.
 - **Pencarian tidak menemukan apa pun.** Untuk saat ini hanya percakapan dengan Claude Code yang dicari. Periksa apakah kata dieja seperti di percakapan.
 - **Timer agen berjalan padahal saya tidak bekerja.** Agen sedang mencetak sesuatu (misalnya build yang lama) — itu adalah pekerjaannya. Hentikan agen ■ atau nonaktifkan pencatatan di pengaturan.
 - **“tanpa harga” di biaya.** Model tidak ada di tabel harga — tambahkan di “Pengaturan → Flow → Harga model”.

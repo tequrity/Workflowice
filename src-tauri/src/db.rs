@@ -233,6 +233,16 @@ const MIGRATIONS: &[&str] = &[
     r#"
     ALTER TABLE messages ADD COLUMN cancelled_at INTEGER;
     ALTER TABLE tasks ADD COLUMN cancelled_at INTEGER;
+    "#, // 19 (0.61.0): the own agent's conversation in a Flow channel, one row per message in the OpenAI chat format. Local
+    // to this device, like the channel itself; removed with the channel.
+    r#"
+    CREATE TABLE local_messages (
+        id INTEGER PRIMARY KEY,
+        channel_id INTEGER NOT NULL,
+        body TEXT NOT NULL,                      -- JSON: role, content, reasoning, tool_calls, tool_call_id
+        created_at INTEGER NOT NULL
+    );
+    CREATE INDEX local_messages_channel ON local_messages(channel_id, id);
     "#,
 ];
 

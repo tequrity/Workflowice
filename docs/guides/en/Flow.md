@@ -97,6 +97,20 @@ Claude Code normally asks in the terminal before it runs a command or changes a 
 
 The other agents are started without such flags and follow their own settings.
 
+## How to work with your own agent
+
+Your own agent works with a model on your computer or server (how to start it: [Settings](Settings.md#how-to-run-your-own-agent-on-your-own-model)). Instead of a terminal, the channel shows a conversation drawn by the app itself.
+
+![Own agent in Flow](../../img/flow-local.png)
+
+1. Create a channel (or open ⚙ of an existing one) and choose the agent <kbd>Own agent</kbd>.
+2. Write the task and press <kbd>Enter</kbd> (<kbd>Shift+Enter</kbd> starts a new line).
+3. The agent lists, reads and searches the channel folder's files on its own; each action shows under the answer, click it to see the result.
+4. Before changing a file the agent shows the changes (red: what it removes, green: what it adds), and before running a command, the command. Press <kbd>Allow</kbd> or <kbd>Decline</kbd>, or allow such actions for the rest of the conversation.
+5. <kbd>Stop</kbd> interrupts the current answer, <kbd>New conversation</kbd> starts from a clean slate.
+
+The agent stays inside the channel folder. At the bottom you see how much of the conversation memory is used and how fast the model writes. When the memory runs out, the oldest parts of the conversation are shortened on their own. Conversations are kept encrypted in the profile and are not synced to other devices.
+
 ## How to paste a ready command
 
 1. In the channel header click <kbd>Commands</kbd>.
@@ -192,6 +206,9 @@ Long lines in this text are not broken by screen wrapping, and an agent's tables
 - **Cannot select text with the mouse.** In tmux the mouse scrolls and switches panes; hold <kbd>Shift</kbd> while selecting.
 - **No split button.** The agent runs without tmux. Turn tmux on in settings and start the channel again.
 - **"The channel folder is not in git" in changes.** Changes are shown only for folders with git.
+- **"The model is not running" in an own-agent channel.** Press <kbd>Start</kbd> in that strip or in "Settings → Own agent".
+- **The own agent says "Not enough video or main memory".** Lower the conversation memory in "Settings → Own agent" or choose a smaller model (Q3 instead of Q4, for example).
+- **The own agent answers very slowly.** The model doesn't fit on the graphics card and partly runs on the processor. Lower the conversation memory, close other programs that use the graphics card, or choose a smaller model.
 - **Search finds nothing.** Only conversations with Claude Code are searched for now. Check the word is spelled as in the conversation.
 - **The agent's timer runs although I'm not working.** The agent is printing something (e.g. a long build) — that is its work. Stop the agent ■ or turn tracking off in settings.
 - **"no price" in costs.** The model is not in the price table — add it in "Settings → Flow → Model prices".

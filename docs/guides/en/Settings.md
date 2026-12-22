@@ -4,9 +4,9 @@
 
 Appearance, language, your profile, data location, sounds and starting with the computer.
 
-Sections are in the menu on the left: Appearance, Language, Profile, Storage, Sync, Notes, Flow, Agents, Notifications, System, About.
+Sections are in the menu on the left: Appearance, Language, Profile, Storage, Sync, Notes, Flow, Agents, Own agent, Notifications, System, About.
 
-On a phone the list of sections comes first; the chosen one opens in its place, <kbd>Back</kbd> returns. Storage, Flow, Agents and System are not on the phone. To lock the profile on a phone: <kbd>Profile</kbd> → <kbd>Lock</kbd>. **Fingerprint unlock** is there too (if Android has fingerprints): <kbd>Turn on fingerprint unlock</kbd> asks for the profile password and your finger. On a phone <kbd>About</kbd> has **Updates** from your sync server or from the PC that shares sync: <kbd>Download and update</kbd>.
+On a phone the list of sections comes first; the chosen one opens in its place, <kbd>Back</kbd> returns. Storage, Flow, Agents, Own agent and System are not on the phone. To lock the profile on a phone: <kbd>Profile</kbd> → <kbd>Lock</kbd>. **Fingerprint unlock** is there too (if Android has fingerprints): <kbd>Turn on fingerprint unlock</kbd> asks for the profile password and your finger. On a phone <kbd>About</kbd> has **Updates** from your sync server or from the PC that shares sync: <kbd>Download and update</kbd>.
 
 ## What you can do here
 
@@ -22,6 +22,7 @@ On a phone the list of sections comes first; the chosen one opens in its place, 
 - turn tracking agents' working time and running agents in tmux on or off, change quick commands and model prices for costs;
 - choose the shell for plain Flow terminals (**Shell for terminals**): on Windows it is PowerShell by default;
 - see which AI agents are installed and signed in, install an agent, add an API key;
+- start and stop your own agent on your own model, or connect a model server;
 - choose notification and reminder sounds (“Theme sound” matches the chosen style);
 - start with the system and minimise to the tray;
 - turn <kbd>Copy on select</kbd> on or off (System tab): text you select with the mouse anywhere in the app goes straight to the clipboard;
@@ -215,6 +216,33 @@ In a regular folder notes are not encrypted — anyone with access to the comput
 5. To sign in, start the agent in any Flow channel — it will tell you what to do.
 
 An API key (<kbd>Add API key</kbd>) is only for those who pay for the API rather than a subscription: with a key, the agent uses it.
+
+## How to run your own agent on your own model
+
+The own agent is the Workflowice agent working with a model on your computer or server. Nothing goes to the cloud, and the model can be any, including one without topic restrictions (for security reviews, for example). It needs a graphics card with plenty of memory: a 26-billion-parameter model in Q4 format takes about 17 GB.
+
+![Own agent](../../img/settings-local.png)
+
+1. Download a model in `.gguf` format (from Hugging Face, for example) into any folder.
+2. Open <kbd>Own agent</kbd>, press <kbd>Choose folder</kbd> and pick that folder. If it has several models, choose one.
+3. Press <kbd>Start</kbd>. The first time, Workflowice downloads llama.cpp for your graphics card and checks its checksum; then the model loads into memory (up to a minute).
+4. When it says "Running", choose <kbd>Own agent</kbd> as the agent of a Flow channel.
+5. To free the graphics card and memory, press <kbd>Stop</kbd>.
+
+**Conversation memory** is how much text the model keeps in mind. More needs more memory; 0 means as much as fits. Model layers that don't fit on the graphics card stay in main memory; llama.cpp decides that itself.
+
+<kbd>Advanced</kbd>: another llama.cpp build (CUDA for NVIDIA, Vulkan for other graphics cards, processor only), a path to your own `llama-server` (with ROCm, for example) and extra llama.cpp options.
+
+## How to connect a model server
+
+If the model runs on another computer (llama.cpp, vLLM, LM Studio, Ollama or another server compatible with the OpenAI API):
+
+1. Open <kbd>Own agent</kbd> and choose <kbd>Model server</kbd>.
+2. Enter the server address, for example `http://192.168.1.50:8080`.
+3. If the server needs a key, enter it and press <kbd>Save</kbd>. The key is kept in the encrypted profile.
+4. Press <kbd>Get list</kbd> and choose the model. Enter the context size as it is set up on the server.
+
+Such a server is started and stopped by its owner; there are no <kbd>Start</kbd> and <kbd>Stop</kbd> buttons here. An `https://` address works only with a certificate that browsers trust; for a server on your home network use `http://`.
 
 ## How to keep Claude Code on a separate disk
 

@@ -27,6 +27,10 @@ pub mod hub;
 mod hub_commands;
 pub mod i18n;
 pub mod legacy;
+#[cfg(desktop)]
+pub mod local;
+#[cfg(desktop)]
+pub mod local_commands;
 pub mod notes;
 mod paths;
 pub mod percent;
@@ -379,6 +383,8 @@ pub fn run() {
             // Core messages use the app language from the very first error.
             i18n::set_current_code(&lang, system_locale().as_deref());
             app.manage(state);
+            #[cfg(desktop)]
+            app.manage(local_commands::LocalState::default());
             // Restart after an update: the same profile opens without a password.
             #[cfg(desktop)]
             if let Some(h) = relaunch::pending() {
@@ -552,6 +558,32 @@ pub fn run() {
             commands::show_main,
             commands::write_text_file,
             #[cfg(desktop)]
+            local_commands::local_info,
+            #[cfg(desktop)]
+            local_commands::local_config_save,
+            #[cfg(desktop)]
+            local_commands::local_key_set,
+            #[cfg(desktop)]
+            local_commands::local_models,
+            #[cfg(desktop)]
+            local_commands::local_start,
+            #[cfg(desktop)]
+            local_commands::local_stop,
+            #[cfg(desktop)]
+            local_commands::local_remote_models,
+            #[cfg(desktop)]
+            local_commands::local_history,
+            #[cfg(desktop)]
+            local_commands::local_clear,
+            #[cfg(desktop)]
+            local_commands::local_busy,
+            #[cfg(desktop)]
+            local_commands::local_send,
+            #[cfg(desktop)]
+            local_commands::local_turn_stop,
+            #[cfg(desktop)]
+            local_commands::local_answer,
+            #[cfg(desktop)]
             flow_commands::flow_agents,
             #[cfg(desktop)]
             flow_commands::flow_claude_dir,
@@ -668,6 +700,9 @@ pub fn run() {
         .expect("failed to start Workflowice")
         .run(|app, event| match event {
             tauri::RunEvent::Exit => {
+                // The model's memory is freed even if the user never pressed Stop.
+                #[cfg(desktop)]
+                app.state::<local_commands::LocalState>().shutdown();
                 let state = app.state::<AppState>();
                 state.lock();
                 state.release_data_dir();

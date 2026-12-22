@@ -1,6 +1,6 @@
 [package]
 name = "workflowice"
-version = "0.60.1"
+version = "0.61.0"
 description = "Chat-style work log with timers, daily reports, planner, notes and AI coding agents"
 license = "AGPL-3.0-only"
 edition = "2024"
@@ -39,7 +39,7 @@ chrono = "0.4.45"
 fontdb = "0.24.0"
 thiserror = "2.0.21"
 # Export and import of the data folder as one .wfbackup file. No compression: the data is already encrypted.
-zip = { version = "=9.9.0", default-features = false }
+zip = { version = "=9.9.0", default-features = false, features = ["deflate-flate2"] }
 # Compression of old Flow conversation logs; the same version was already among the dependencies.
 flate2 = "=1.1.11"
 # Sync: HTTPS only with the CA root received in the connection string or QR; rustls cryptography
@@ -48,7 +48,7 @@ reqwest = { version = "=0.13.5", default-features = false, features = ["rustls-n
 # Mozilla roots for the second update source, GitHub: the same on every system, including Android.
 webpki-roots = "=1.0.12"
 rustls = { version = "=0.23.48", default-features = false, features = ["ring", "std", "tls12"] }
-tokio = { version = "=1.54.1", features = ["time", "sync"] }
+tokio = { version = "=1.54.1", features = ["time", "sync", "macros"] }
 futures-util = { version = "=0.3.34", default-features = false, features = ["std"] }
 # Phone connection QR code — SVG without raster dependencies.
 qrcode = { version = "=0.15.0", default-features = false, features = ["svg"] }
@@ -65,6 +65,14 @@ auto-launch = "=0.6.0"
 trash = "=5.4.0"
 # Flow terminals.
 portable-pty = "=0.9.0"
+# The own agent (local model): file search and listing in a project, previews of its edits.
+regex = "=1.13.2"
+walkdir = "=2.5.1"
+similar = "=3.3.0"
+# The key of the local model server lives in a file only this user can read, not on its command line.
+tempfile = "=3.27.0"
+# Unpacking the official llama.cpp build (tar.gz on Linux; zip on Windows uses `zip` above).
+tar = "=0.4.46"
 # Built-in sync node ("PC as a server"): the same code as the standalone server, used as a library. The database is
 # opened via the app's SQLCipher, without another SQLite or the server's TLS listener.
 workflowice-sync = { path = "../server", default-features = false }

@@ -97,6 +97,20 @@ Normalement, Claude Code demande dans le terminal avant d'exécuter une commande
 
 Les autres agents sont lancés sans option de ce genre et suivent leurs propres réglages.
 
+## Comment travailler avec votre agent personnel
+
+L'agent personnel travaille avec un modèle sur votre ordinateur ou votre serveur (comment le lancer : [Paramètres](Settings.md#comment-lancer-votre-agent-personnel-sur-votre-propre-modèle)). Au lieu d'un terminal, le canal affiche une conversation dessinée par l'application elle-même.
+
+![Agent personnel dans Flow](../../img/flow-local.png)
+
+1. Créez un canal (ou ouvrez ⚙ d'un canal existant) et choisissez l'agent <kbd>Agent personnel</kbd>.
+2. Écrivez la tâche et appuyez sur <kbd>Enter</kbd> (<kbd>Shift+Enter</kbd> commence une nouvelle ligne).
+3. L'agent liste, lit et parcourt lui-même les fichiers du dossier du canal ; chaque action s'affiche sous la réponse, cliquez dessus pour voir le résultat.
+4. Avant de modifier un fichier, l'agent montre les modifications (en rouge : ce qu'il retire, en vert : ce qu'il ajoute), et avant d'exécuter une commande, la commande. Appuyez sur <kbd>Autoriser</kbd> ou <kbd>Refuser</kbd>, ou autorisez ces actions pour le reste de la conversation.
+5. <kbd>Arrêter</kbd> interrompt la réponse en cours, <kbd>Nouvelle conversation</kbd> repart de zéro.
+
+L'agent reste dans le dossier du canal. En bas, vous voyez quelle part de la mémoire de la conversation est utilisée et à quelle vitesse le modèle écrit. Quand la mémoire est pleine, les parties les plus anciennes de la conversation sont raccourcies d'elles-mêmes. Les conversations sont conservées chiffrées dans le profil et ne sont pas synchronisées avec les autres appareils.
+
 ## Comment coller une commande toute prête
 
 1. Dans l'en-tête du canal, cliquez sur <kbd>Commandes</kbd>.
@@ -192,6 +206,9 @@ Les longues lignes de ce texte ne sont pas coupées par la largeur de l'écran, 
 - **Impossible de sélectionner du texte à la souris.** Dans tmux, la souris fait défiler et change de volet ; maintenez <kbd>Maj</kbd> pendant la sélection.
 - **Pas de bouton de division.** L'agent tourne sans tmux. Activez tmux dans les paramètres et relancez le canal.
 - **« Le dossier du canal n'est pas sous git » dans les modifications.** Les modifications ne sont affichées que pour les dossiers sous git.
+- **« Le modèle n'est pas lancé » dans un canal avec l'agent personnel.** Appuyez sur <kbd>Démarrer</kbd> dans ce bandeau ou dans « Paramètres → Agent personnel ».
+- **L'agent personnel indique « Pas assez de mémoire vidéo ou vive ».** Réduisez la mémoire de la conversation dans « Paramètres → Agent personnel » ou choisissez un modèle plus petit (Q3 au lieu de Q4, par exemple).
+- **L'agent personnel répond très lentement.** Le modèle ne tient pas sur la carte graphique et tourne en partie sur le processeur. Réduisez la mémoire de la conversation, fermez les autres programmes qui utilisent la carte graphique ou choisissez un modèle plus petit.
 - **La recherche ne trouve rien.** Pour l'instant, seules les conversations avec Claude Code sont parcourues. Vérifiez que le mot est écrit comme dans la conversation.
 - **Le minuteur de l'agent tourne alors que je ne travaille pas.** L'agent affiche quelque chose (par ex. une longue compilation) — c'est son travail. Arrêtez l'agent ■ ou désactivez le suivi dans les paramètres.
 - **« sans prix » dans les coûts.** Le modèle n'est pas dans le tableau des prix — ajoutez-le dans « Paramètres → Flow → Prix des modèles ».

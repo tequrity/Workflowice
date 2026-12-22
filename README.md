@@ -6,7 +6,7 @@
 A private, encrypted work log that feels like a chat — with timers, reports, a planner, notes and AI coding agents.</p>
 
 <p align="center">
-<img src="https://img.shields.io/badge/version-0.60.1-5b5ff0" alt="Version">
+<img src="https://img.shields.io/badge/version-0.61.0-5b5ff0" alt="Version">
 <img src="https://img.shields.io/badge/platforms-Linux%20·%20Windows%20·%20Android-4a5568" alt="Platforms: Linux, Windows, Android">
 <img src="https://img.shields.io/badge/data-encrypted-2e9e6b" alt="Encrypted data">
 <img src="https://img.shields.io/badge/languages-12-4a5568" alt="12 languages">
@@ -44,7 +44,7 @@ stored encrypted on your device and leave it only if you turn on sync. There is 
 | 🗒️ **Notes** | Nested folders, tables, checklists, media, `[[links]]`, `#tags`, templates and history. Kept encrypted, or as a plain Markdown folder that works with Obsidian. |
 | 🧩 **Processes** | Break any task or event into steps, and include them in the report when you need the detail. |
 | 📊 **Statistics** | Working time, finished tasks and events by day, week, month or any range. |
-| 🤖 **Flow** | Run AI coding agents — Claude Code, Codex, Gemini CLI, OpenCode or your own command — in real terminals, one channel per project. See when an agent is waiting for you, the project's git status and what changed. For Claude Code only: token usage, estimated cost and search in past conversations. |
+| 🤖 **Flow** | Run AI coding agents — Claude Code, Codex, Gemini CLI, OpenCode or your own command — in real terminals, one channel per project. Or your own agent on a model you run yourself (any `.gguf` through llama.cpp, or an OpenAI-compatible server), with nothing sent to the cloud. See when an agent is waiting for you, the project's git status and what changed. For Claude Code only: token usage, estimated cost and search in past conversations. |
 | 🔒 **Encryption** | Each profile's records and attachments are encrypted, and the key is protected by the profile's own password. A recovery key helps if you forget it, and all profiles can be backed up to one file. See [what is not encrypted](SECURITY.md#known-limits-by-design). |
 | 🔄 **Sync** | Optional, through your own server or directly from your PC. Records are end-to-end encrypted; a server still sees metadata such as device names, sizes and timing. Start a timer on the PC and stop it on the phone. |
 | 📱 **Android** | Chat, reports, processes, planner, notes and statistics on your phone, with QR pairing and fingerprint unlock. |
@@ -63,6 +63,10 @@ for asking before it runs a command. For Claude Code you can turn these prompts 
 (`--dangerously-skip-permissions`): it then runs any command and changes or deletes any file your account can access
 without asking, so use this only for projects and content you trust. The switch is off in new profiles. Profiles created
 before the switch existed keep it on, because earlier versions always started Claude Code this way. Review it there.
+
+The own agent (**Settings → Own agent**) reads and searches only inside the channel folder. It changes files and runs
+commands only after you press **Allow** on each request, unless you turn on the two switches there that let it do so
+without asking. Commands run with your account's permissions, like any other agent.
 
 ## Screenshots
 

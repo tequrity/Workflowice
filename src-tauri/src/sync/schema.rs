@@ -309,7 +309,13 @@ mod tests {
 
     #[test]
     fn local_only_tables_are_not_synced() {
-        for t in ["settings", "flow_channels", "agent_keys", "notes_fts"] {
+        for t in [
+            "settings",
+            "flow_channels",
+            "agent_keys",
+            "notes_fts",
+            "local_messages",
+        ] {
             assert!(spec(t).is_none(), "{t}");
         }
     }

@@ -97,6 +97,20 @@ Normalerweise fragt Claude Code im Terminal, bevor es einen Befehl ausführt ode
 
 Die anderen Agenten werden ohne solche Optionen gestartet und richten sich nach ihren eigenen Einstellungen.
 
+## So arbeiten Sie mit Ihrem eigenen Agenten
+
+Der eigene Agent arbeitet mit einem Modell auf Ihrem Computer oder Server (wie Sie ihn starten: [Einstellungen](Settings.md#so-starten-sie-ihren-eigenen-agenten-mit-ihrem-eigenen-modell)). Statt eines Terminals zeigt der Kanal eine Unterhaltung, die die App selbst darstellt.
+
+![Eigener Agent in Flow](../../img/flow-local.png)
+
+1. Erstellen Sie einen Kanal (oder öffnen Sie ⚙ eines vorhandenen) und wählen Sie den Agenten <kbd>Eigener Agent</kbd>.
+2. Schreiben Sie die Aufgabe und drücken Sie <kbd>Enter</kbd> (<kbd>Shift+Enter</kbd> beginnt eine neue Zeile).
+3. Der Agent listet, liest und durchsucht die Dateien des Kanalordners selbstständig; jede Aktion erscheint unter der Antwort – klicken Sie darauf, um das Ergebnis zu sehen.
+4. Bevor der Agent eine Datei ändert, zeigt er die Änderungen (rot: was er entfernt, grün: was er hinzufügt), und bevor er einen Befehl ausführt, den Befehl. Drücken Sie <kbd>Erlauben</kbd> oder <kbd>Ablehnen</kbd>, oder erlauben Sie solche Aktionen für den Rest der Unterhaltung.
+5. <kbd>Stoppen</kbd> unterbricht die aktuelle Antwort, <kbd>Neues Gespräch</kbd> beginnt von vorn.
+
+Der Agent bleibt im Kanalordner. Unten sehen Sie, wie viel vom Gesprächsgedächtnis belegt ist und wie schnell das Modell schreibt. Wenn das Gedächtnis voll ist, werden die ältesten Teile der Unterhaltung von selbst gekürzt. Unterhaltungen werden verschlüsselt im Profil gespeichert und nicht mit anderen Geräten synchronisiert.
+
 ## So fügen Sie einen fertigen Befehl ein
 
 1. Klicken Sie im Kanalkopf auf <kbd>Befehle</kbd>.
@@ -192,6 +206,9 @@ Lange Zeilen sind in diesem Text nicht durch den Bildschirmumbruch zerteilt, und
 - **Text lässt sich mit der Maus nicht markieren.** In tmux scrollt die Maus und wechselt Bereiche; halten Sie beim Markieren <kbd>Umschalt</kbd> gedrückt.
 - **Keine Schaltfläche zum Teilen.** Der Agent läuft ohne tmux. Schalten Sie tmux in den Einstellungen ein und starten Sie den Kanal neu.
 - **„Der Kanalordner ist nicht in git“ bei den Änderungen.** Änderungen werden nur für Ordner mit git angezeigt.
+- **„Das Modell läuft nicht“ in einem Kanal mit eigenem Agenten.** Drücken Sie <kbd>Starten</kbd> in diesem Streifen oder in „Einstellungen → Eigener Agent“.
+- **Der eigene Agent meldet „Nicht genug Grafik- oder Arbeitsspeicher“.** Verkleinern Sie das Gesprächsgedächtnis in „Einstellungen → Eigener Agent“ oder wählen Sie ein kleineres Modell (z. B. Q3 statt Q4).
+- **Der eigene Agent antwortet sehr langsam.** Das Modell passt nicht auf die Grafikkarte und läuft teilweise auf dem Prozessor. Verkleinern Sie das Gesprächsgedächtnis, schließen Sie andere Programme, die die Grafikkarte nutzen, oder wählen Sie ein kleineres Modell.
 - **Die Suche findet nichts.** Vorerst werden nur Unterhaltungen mit Claude Code durchsucht. Prüfen Sie, ob das Wort so geschrieben ist wie in der Unterhaltung.
 - **Der Timer des Agenten läuft, obwohl ich nicht arbeite.** Der Agent gibt etwas aus (z. B. einen langen Build) — das ist seine Arbeit. Stoppen Sie den Agenten ■ oder schalten Sie die Erfassung in den Einstellungen aus.
 - **„kein Preis“ bei den Kosten.** Das Modell fehlt in der Preistabelle — fügen Sie es unter „Einstellungen → Flow → Modellpreise“ hinzu.

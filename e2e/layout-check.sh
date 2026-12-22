@@ -69,17 +69,17 @@ done
 # Settings → Sync: hosting from the PC (all expanded), two connection paths, "PC unavailable", the "Enable hosting" flow
 # → tray offer → hosting card, in light and several themed styles, at desktop and phone width (≤ 640 px).
 for size in 1280,800 600,1000 390,844; do
-  for variant in "page=settings&tab=10&upd=1&theme=light" "page=settings&tab=10&upd=1&style=cyber&theme=dark" \
+  for variant in "page=settings&tab=11&upd=1&theme=light" "page=settings&tab=11&upd=1&style=cyber&theme=dark" \
     "page=settings&tab=7&theme=light" "page=settings&tab=7&theme=dark" \
     "page=settings&tab=4&hub=1&syncOpen=1&theme=light" "page=settings&tab=4&hub=1&syncOpen=1&theme=dark" \
     "page=settings&tab=4&hub=1&syncOpen=1&style=cyber&theme=light" "page=settings&tab=4&hub=port&syncOpen=1&style=glass&theme=dark" \
     "page=settings&tab=4&hub=noaddr&style=matrix&theme=light" "page=settings&tab=4&sync=off&style=diesel&theme=light" \
     "page=settings&tab=4&syncSource=pc&syncState=offline&syncWhy=1&theme=dark" "page=settings&tab=4&syncSource=pc&syncState=offline&syncWhy=1&theme=light" "page=settings&tab=4&sync=off&syncShare=1&theme=light" \
-    "page=settings&tab=10&upd=1&style=cathedral&theme=light" "page=settings&tab=4&hub=1&syncOpen=1&style=cathedral&theme=dark" \
-    "page=settings&tab=10&upd=1&style=heraldic&theme=dark" "page=settings&tab=4&hub=1&syncOpen=1&style=heraldic&theme=light" \
-    "page=settings&tab=10&upd=1&style=grimoire&theme=light" "page=settings&tab=4&hub=1&syncOpen=1&style=grimoire&theme=dark" \
-    "page=settings&tab=10&upd=1&style=citadel&theme=dark" "page=settings&tab=4&hub=1&syncOpen=1&style=citadel&theme=light" \
-    "page=settings&tab=10&upd=1&style=winter&theme=dark&mood=dusk" "page=settings&tab=4&hub=1&syncOpen=1&style=winter&theme=light" \
+    "page=settings&tab=11&upd=1&style=cathedral&theme=light" "page=settings&tab=4&hub=1&syncOpen=1&style=cathedral&theme=dark" \
+    "page=settings&tab=11&upd=1&style=heraldic&theme=dark" "page=settings&tab=4&hub=1&syncOpen=1&style=heraldic&theme=light" \
+    "page=settings&tab=11&upd=1&style=grimoire&theme=light" "page=settings&tab=4&hub=1&syncOpen=1&style=grimoire&theme=dark" \
+    "page=settings&tab=11&upd=1&style=citadel&theme=dark" "page=settings&tab=4&hub=1&syncOpen=1&style=citadel&theme=light" \
+    "page=settings&tab=11&upd=1&style=winter&theme=dark&mood=dusk" "page=settings&tab=4&hub=1&syncOpen=1&style=winter&theme=light" \
     "page=settings&tab=4&syncCopied=1&theme=light" "page=settings&tab=4&syncCopied=1&style=cyber&theme=dark"; do
     res="$(layout_of "$size" "layout=1&$variant")"
     if [[ "$res" == 'data-layout="ok"' ]]; then echo "  ✓ layout $size $variant"
@@ -180,7 +180,7 @@ for size in 1280,800 1000,700 390,844; do
     "lang=ar&page=settings&tab=4&hub=1&syncOpen=1&theme=light" \
     "lang=ar&page=settings&tab=7&theme=light" "lang=de&page=settings&tab=7&theme=dark" \
     "lang=de&page=chat&theme=light" "lang=de&page=flow&chan=5&style=diesel&theme=dark" "lang=de&page=planner&view=week" \
-    "lang=de&page=settings&tab=4&hub=1&syncOpen=1&theme=dark" "lang=de&page=stats&clock=18:05&statsPeriod=day" "lang=fr&page=settings&tab=10&upd=1" \
+    "lang=de&page=settings&tab=4&hub=1&syncOpen=1&theme=dark" "lang=de&page=stats&clock=18:05&statsPeriod=day" "lang=fr&page=settings&tab=11&upd=1" \
     "lang=fr&page=chat&nav=wide&style=heraldic&theme=light" "lang=pt-BR&page=flow&chan=5&style=glass&theme=light" "lang=es&page=report" \
     "lang=id&page=settings&nav=wide" "lang=hi&page=stats&clock=18:05&statsPeriod=day&theme=dark" "lang=bn&page=chat&theme=dark" \
     "lang=ja&page=planner&view=month" "lang=zh-CN&page=notes&note=n6" \

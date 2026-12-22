@@ -2,6 +2,13 @@
 // Ukrainian: on the way out of the fake core, strings are translated by fragment replacement (longer ones first); on
 // the way in, Flow paths are mapped back.
 const PAIRS: [string, string][] = [
+  ["Перевір, чи бот не пише токен у журнал.", "Check whether the bot writes its token to the log."],
+  [
+    "Так, `bot.py:12` пише токен у журнал під час запуску. Будь-хто з доступом до журналу отримає повний доступ до бота. Пропоную прибрати токен із повідомлення.",
+    "Yes, `bot.py:12` writes the token to the log at startup. Anyone who can read the log gets full control of the bot. I suggest taking the token out of the message.",
+  ],
+  ["Аудит безпеки", "Security review"],
+  ["~/Моделі/gemma-4-26b", "~/Models/gemma-4-26b"],
   ["фото-торта.jpg", "cake.jpg"],
   ["Почала день: пошта, **3 нові замовлення** на торти", "Started the day: mail, **3 new orders** for cakes"],
   ["Почала день: пошта", "Started the day: mail"],

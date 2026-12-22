@@ -940,3 +940,27 @@ span.ink-wrap, span.ink-in { display: inline-block; }
 :root:lang(hi) { --font-script: "Noto Sans Devanagari", "Noto Sans Devanagari UI", "Nirmala UI", "Mangal", sans-serif; }
 :root:lang(bn) { --font-script: "Noto Sans Bengali", "Noto Sans Bengali UI", "Nirmala UI", "Vrinda", sans-serif; }
 :root:lang(ar) { --font-script: "Noto Sans Arabic", "Noto Sans Arabic UI", "Noto Naskh Arabic", "Segoe UI", "Tahoma", sans-serif; }
+
+/* Own agent in Flow: the conversation the app draws itself. */
+.local-agent { flex: 1; min-height: 120px; gap: 0; border-radius: 12px; overflow: hidden; background: var(--card); border: 1px solid var(--line); }
+.local-feed { flex: 1; min-height: 0; overflow: auto; padding: 14px 18px; gap: 12px; }
+.local-empty { max-width: 60ch; }
+.local-msg { max-width: 92ch; line-height: 1.5; overflow-wrap: anywhere; }
+.local-msg.user { align-self: flex-end; white-space: pre-wrap; padding: 8px 12px; border-radius: 12px;
+  background: color-mix(in srgb, var(--accent) 10%, transparent); border: 1px solid var(--line); }
+.local-md > :first-child { margin-top: 0; }
+.local-md > :last-child { margin-bottom: 0; }
+.local-md pre, .local-out, .local-diff { font-family: 'JetBrains Mono', 'DejaVu Sans Mono', Consolas, monospace;
+  font-size: 0.86em; background: color-mix(in srgb, var(--line) 35%, transparent); border-radius: 8px;
+  padding: 8px 10px; overflow: auto; max-height: 340px; white-space: pre; margin: 0; }
+.local-pre { white-space: pre-wrap; }
+.local-tool summary, .local-think summary { cursor: pointer; }
+.local-tool code { overflow-wrap: anywhere; }
+.local-diff .add { color: var(--ok); background: color-mix(in srgb, var(--ok) 10%, transparent); }
+.local-diff .del { color: var(--danger); background: color-mix(in srgb, var(--danger) 10%, transparent); }
+.local-diff { padding: 8px 0; }
+.local-diff > div { padding: 0 10px; min-width: 100%; width: max-content; box-sizing: border-box; }
+.local-diff .hunk { color: var(--ink); font-weight: 600; }
+.local-ask { padding: 12px 14px; border: 1px solid var(--warn); max-width: 92ch; }
+.local-input { padding: 10px 18px 14px; border-top: 1px solid var(--line); }
+.local-input textarea { resize: vertical; min-height: 64px; }

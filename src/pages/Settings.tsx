@@ -10,6 +10,7 @@ import { open as openDialog } from "@tauri-apps/plugin-dialog";
 import { useEffect, useState, type ReactNode } from "react";
 import { api, errorCode, errorMessage } from "../api";
 import { AgentsSettings, ClaudeDirSettings, FlowLogsSettings } from "../components/AgentsSettings";
+import { LocalAgentSettings } from "../components/LocalAgentSettings";
 import { DataFolder } from "../components/DataFolder";
 import { SnippetsSettings } from "../components/SnippetsSettings";
 import { PricesSettings } from "../components/PricesSettings";
@@ -55,13 +56,14 @@ type Tab =
   | "notes"
   | "flow"
   | "agents"
+  | "local"
   | "sounds"
   | "system"
   | "about";
 /** Settings sections for this device: Android has no Flow, agents, data folder or autostart;
  * profile and sync only with an unlocked profile. */
 export function tabsFor(android: boolean, signedIn: boolean) {
-  const phoneless = new Set<Tab>(["storage", "flow", "agents", "system"]);
+  const phoneless = new Set<Tab>(["storage", "flow", "agents", "local", "system"]);
   return TABS.filter((x) => !(android && phoneless.has(x.id)) && ((x.id !== "profile" && x.id !== "sync") || signedIn));
 }
 
@@ -74,6 +76,7 @@ const TABS: { id: Tab; icon: IconName; label: Key }[] = [
   { id: "notes", icon: "notes", label: "set.notes" },
   { id: "flow", icon: "terminal", label: "set.flow" },
   { id: "agents", icon: "users", label: "set.agents" },
+  { id: "local", icon: "code", label: "set.local" },
   { id: "sounds", icon: "bell", label: "set.notifications" },
   { id: "system", icon: "settings", label: "set.system" },
   { id: "about", icon: "info", label: "set.about" },
@@ -989,6 +992,11 @@ export default function Settings() {
               </Section>
             </>
           )}
+          {tab === "local" && (
+            <Section title={t("set.local")}>
+              <LocalAgentSettings />
+            </Section>
+          )}
           {tab === "agents" && (
             <>
               <Section title={t("set.agents")}>
@@ -1167,7 +1175,7 @@ function FlowSettings() {
             .filter((a) => a.id !== "custom")
             .map((a) => (
               <option key={a.id} value={a.id}>
-                {a.name}
+                {a.id === "local" ? t("flow.agentLocal") : a.name}
               </option>
             ))}
         </select>

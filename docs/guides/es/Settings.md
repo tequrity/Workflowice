@@ -4,9 +4,9 @@
 
 Apariencia, idioma, tu perfil, ubicación de los datos, sonidos e inicio con el equipo.
 
-Las secciones están en el menú de la izquierda: Apariencia, Idioma, Perfil, Almacenamiento, Sincronización, Notas, Flow, Agentes, Notificaciones, Sistema, Acerca de.
+Las secciones están en el menú de la izquierda: Apariencia, Idioma, Perfil, Almacenamiento, Sincronización, Notas, Flow, Agentes, Agente propio, Notificaciones, Sistema, Acerca de.
 
-En el teléfono primero aparece la lista de secciones; la elegida se abre en su lugar y <kbd>Atrás</kbd> vuelve. Almacenamiento, Flow, Agentes y Sistema no están en el teléfono. Para bloquear el perfil en el teléfono: <kbd>Perfil</kbd> → <kbd>Bloquear</kbd>. Ahí está también el **desbloqueo con huella** (si Android tiene huellas registradas): <kbd>Activar el desbloqueo con huella</kbd> pide la contraseña del perfil y tu dedo. En el teléfono, <kbd>Acerca de</kbd> tiene **Actualizaciones** desde tu servidor de sincronización o desde el PC que comparte la sincronización: <kbd>Descargar y actualizar</kbd>.
+En el teléfono primero aparece la lista de secciones; la elegida se abre en su lugar y <kbd>Atrás</kbd> vuelve. Almacenamiento, Flow, Agentes, Agente propio y Sistema no están en el teléfono. Para bloquear el perfil en el teléfono: <kbd>Perfil</kbd> → <kbd>Bloquear</kbd>. Ahí está también el **desbloqueo con huella** (si Android tiene huellas registradas): <kbd>Activar el desbloqueo con huella</kbd> pide la contraseña del perfil y tu dedo. En el teléfono, <kbd>Acerca de</kbd> tiene **Actualizaciones** desde tu servidor de sincronización o desde el PC que comparte la sincronización: <kbd>Descargar y actualizar</kbd>.
 
 ## Qué puedes hacer aquí
 
@@ -22,6 +22,7 @@ En el teléfono primero aparece la lista de secciones; la elegida se abre en su 
 - activar o desactivar la medición del tiempo de trabajo de los agentes y la ejecución de agentes en tmux, cambiar los comandos rápidos y los precios de modelos para los gastos;
 - elegir el shell de los terminales normales de Flow (**Shell de los terminales**): en Windows es PowerShell de forma predeterminada;
 - ver qué agentes de IA están instalados y con sesión iniciada, instalar un agente, añadir una clave de API;
+- iniciar y detener tu agente propio con tu propio modelo, o conectar un servidor de modelos;
 - elegir los sonidos de notificaciones y recordatorios («Sonido del tema» va con el estilo elegido);
 - iniciar con el sistema y minimizar a la bandeja;
 - activar o desactivar <kbd>Copiar al seleccionar</kbd> (pestaña Sistema): el texto que seleccionas con el ratón en cualquier parte de la app va directo al portapapeles;
@@ -215,6 +216,33 @@ En una carpeta normal las notas no están cifradas: cualquiera con acceso al equ
 5. Para iniciar sesión, inicia el agente en cualquier canal de Flow: te dirá qué hacer.
 
 Una clave de API (<kbd>Añadir clave de API</kbd>) es solo para quien paga la API en lugar de una suscripción: con clave, el agente la usa.
+
+## Cómo ejecutar tu agente propio con tu propio modelo
+
+El agente propio es el agente de Workflowice que trabaja con un modelo en tu ordenador o servidor. Nada va a la nube, y el modelo puede ser cualquiera, incluso uno sin restricciones de temas (por ejemplo, para revisiones de seguridad). Hace falta una tarjeta gráfica con mucha memoria: un modelo de 26 000 millones de parámetros en formato Q4 ocupa unos 17 GB.
+
+![Agente propio](../../img/settings-local.png)
+
+1. Descarga un modelo en formato `.gguf` (por ejemplo, de Hugging Face) en cualquier carpeta.
+2. Abre <kbd>Agente propio</kbd>, pulsa <kbd>Elegir carpeta</kbd> y elige esa carpeta. Si tiene varios modelos, elige uno.
+3. Pulsa <kbd>Iniciar</kbd>. La primera vez, Workflowice descarga llama.cpp para tu tarjeta gráfica y comprueba su suma de verificación; luego el modelo se carga en memoria (hasta un minuto).
+4. Cuando ponga «En marcha», elige <kbd>Agente propio</kbd> como agente de un canal de Flow.
+5. Para liberar la tarjeta gráfica y la memoria, pulsa <kbd>Detener</kbd>.
+
+La **memoria de la conversación** es cuánto texto tiene presente el modelo. Cuanta más, más memoria hace falta; 0 significa toda la que quepa. Las capas del modelo que no caben en la tarjeta gráfica se quedan en la memoria principal; eso lo decide llama.cpp por sí mismo.
+
+<kbd>Avanzado</kbd>: otra compilación de llama.cpp (CUDA para NVIDIA, Vulkan para otras tarjetas gráficas, solo procesador), una ruta a tu propio `llama-server` (con ROCm, por ejemplo) y opciones adicionales de llama.cpp.
+
+## Cómo conectar un servidor de modelos
+
+Si el modelo funciona en otro ordenador (llama.cpp, vLLM, LM Studio, Ollama u otro servidor compatible con la OpenAI API):
+
+1. Abre <kbd>Agente propio</kbd> y elige <kbd>Servidor de modelos</kbd>.
+2. Escribe la dirección del servidor, por ejemplo `http://192.168.1.50:8080`.
+3. Si el servidor necesita una clave, escríbela y pulsa <kbd>Guardar</kbd>. La clave se guarda en el perfil cifrado.
+4. Pulsa <kbd>Obtener lista</kbd> y elige el modelo. Escribe el tamaño de contexto tal como está configurado en el servidor.
+
+Un servidor así lo inicia y lo detiene su dueño; aquí no hay botones <kbd>Iniciar</kbd> ni <kbd>Detener</kbd>. Una dirección `https://` solo funciona con un certificado en el que confíen los navegadores; para un servidor de tu red doméstica usa `http://`.
 
 ## Cómo tener Claude Code en un disco aparte
 
