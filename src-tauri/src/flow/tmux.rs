@@ -82,7 +82,9 @@ bind -n WheelUpPane if -F "#{{||:#{{pane_in_mode}},#{{mouse_any_flag}}}}" {{ sen
 bind -n WheelDownPane if -F "#{{||:#{{pane_in_mode}},#{{mouse_any_flag}}}}" {{ send-keys -M }} {{ if -F "#{{alternate_on}}" {{ send-keys -N 3 Down }} }}
 set -g set-clipboard on
 set -g focus-events on
-set -g allow-passthrough on
+# `-q`: tmux before 3.3 (Ubuntu 22.04 has 3.2a) doesn't know this option; an error in the config made tmux show it
+# over the pane, so the keys and the mouse no longer reached the program.
+set -gq allow-passthrough on
 set -g bell-action any
 set -g visual-bell off
 set -g monitor-bell on
@@ -542,6 +544,37 @@ mod tests {
             ],
         )
         .ok()
+    }
+
+    /// Every tmux the packages run on (3.2a on Ubuntu 22.04 and newer) reads the config without an error: tmux shows a
+    /// config error over the pane, and then the keys and the mouse don't reach the program.
+    #[test]
+    fn the_config_loads_without_errors_on_this_tmux() {
+        let d = tempfile::tempdir().unwrap();
+        let Some(tm) = tmux(d.path(), "conf") else {
+            return;
+        };
+        let started = tm
+            .cmd()
+            .args(["new-session", "-d", "-s", "wf-t-conf", "sleep 30"])
+            .status()
+            .unwrap();
+        assert!(started.success(), "the session starts");
+        let out = tm
+            .cmd()
+            .arg("source-file")
+            .arg(&tm.conf)
+            .stdout(Stdio::piped())
+            .stderr(Stdio::piped())
+            .output()
+            .unwrap();
+        let _ = tm.cmd().arg("kill-server").status();
+        let errors = String::from_utf8_lossy(&out.stderr).into_owned()
+            + &String::from_utf8_lossy(&out.stdout);
+        assert!(
+            out.status.success() && errors.trim().is_empty(),
+            "config errors: {errors}"
+        );
     }
 
     fn sh(script: &str, d: &Path) -> Spec {

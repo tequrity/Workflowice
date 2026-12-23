@@ -6,7 +6,7 @@
 A private, encrypted work log that feels like a chat — with timers, reports, a planner, notes and AI coding agents.</p>
 
 <p align="center">
-<img src="https://img.shields.io/badge/version-0.62.0-5b5ff0" alt="Version">
+<img src="https://img.shields.io/badge/version-0.62.1-5b5ff0" alt="Version">
 <img src="https://img.shields.io/badge/platforms-Linux%20·%20Windows%20·%20Android-4a5568" alt="Platforms: Linux, Windows, Android">
 <img src="https://img.shields.io/badge/data-encrypted-2e9e6b" alt="Encrypted data">
 <img src="https://img.shields.io/badge/languages-12-4a5568" alt="12 languages">

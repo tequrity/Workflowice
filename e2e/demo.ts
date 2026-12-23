@@ -2516,11 +2516,17 @@ if (q.get("layout")) {
               if (s.bottom > inner + 1 || s.right > innerRight + 1) bad.push(screen);
             }
           }
-          // Settings: the section menu shows names even when the app's section bar is collapsed to icons.
+          // Settings: the section menu shows names even when the app's section bar is collapsed to icons. A name is
+          // shown when it is drawn and not cut off; its width is no measure, a short name in a narrow font (Bengali in
+          // FreeSans) is under 20 px.
           if (settingsPage)
             bad.push(
               ...[...feed.querySelectorAll<HTMLElement>(".settings-nav .nav-item")].filter(
-                (b) => b.offsetWidth && ![...b.querySelectorAll("span")].some((x) => x.offsetWidth > 20),
+                (b) =>
+                  b.offsetWidth &&
+                  ![...b.querySelectorAll("span")].some(
+                    (x) => x.offsetWidth > 0 && x.textContent?.trim() && x.scrollWidth <= x.offsetWidth + 1,
+                  ),
               ),
             );
           // Contents of the top card, section bar and right column do not overflow their card.
@@ -3029,6 +3035,12 @@ if (q.get("avatarCrop")) {
   const toBlob = OffscreenCanvas.prototype.convertToBlob;
   OffscreenCanvas.prototype.convertToBlob = function (this: OffscreenCanvas, o?: ImageEncodeOptions) {
     return trackReal(() => toBlob.call(this, o))();
+  };
+  // Reading the compressed photo (cropAvatar) is real work too: untracked, virtual time ran past the save on a busy
+  // machine and the check stopped waiting before the notification (no-toast:save about once in six runs).
+  const readBytes = Blob.prototype.arrayBuffer;
+  Blob.prototype.arrayBuffer = function (this: Blob) {
+    return trackReal(() => readBytes.call(this))();
   };
   const click = HTMLInputElement.prototype.click;
   HTMLInputElement.prototype.click = function (this: HTMLInputElement) {

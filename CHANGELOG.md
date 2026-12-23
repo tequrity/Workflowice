@@ -4,6 +4,15 @@ All notable changes to Workflowice are documented in this file. The format is ba
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project follows
 [Semantic Versioning](https://semver.org/).
 
+## [0.62.1] — 2026-12-23
+
+### Fixed
+
+- **The Flow terminal works on Ubuntu 22.04** — its tmux (3.2a) does not know one setting Workflowice gives the
+  terminal, and tmux then showed a config error over the agent's screen: keys, Ctrl+C and the mouse no longer reached
+  the agent. The setting is now skipped where tmux does not know it. Restart running agents after updating (the
+  conversation continues). Debian 12, Ubuntu 24.04 and newer were not affected.
+
 ## [0.62.0] — 2026-12-23
 
 ### Added
