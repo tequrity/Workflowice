@@ -1104,7 +1104,46 @@ export const id: Record<Key, string> = {
   "local.usage": "{used} dari {total} token · {speed} tok/dtk",
   "local.enterHint": "Enter mengirim, Shift+Enter baris baru",
   "local.newChat": "Percakapan baru",
-  "local.newChatConfirm": "Mulai percakapan baru? Percakapan ini akan dihapus.",
+  "local.conversation": "Percakapan",
+  "local.untitled": "Tanpa judul",
+  "local.branch": "cabang dari komputer lain",
+  "local.deleteChat": "Hapus percakapan",
+  "local.deleteChatConfirm":
+    "Hapus percakapan ini? Percakapan ini juga akan dihapus di komputer Anda yang lain yang berbagi percakapan.",
+  "local.busyElsewhere":
+    "Agen sedang bekerja di percakapan ini di komputer Anda yang lain. Anda bisa melanjutkannya di sini setelah selesai.",
+  "local.project": "Proyek untuk percakapan",
+  "local.projectHint":
+    "Percakapan agen sendiri dipakai bersama oleh semua kanal proyek ini, juga di komputer Anda yang lain. Proyek ditentukan dari repositori git atau nama folder; ubah hanya jika di komputer lain namanya berbeda.",
+  "local.sync.title": "Sinkronisasi percakapan",
+  "local.sync.on": "Sinkronkan percakapan dengan komputer saya yang lain",
+  "local.sync.hint":
+    "Langsung antarkomputer Anda: tanpa server sinkronisasi dan tanpa perantara. Komputer saling menemukan di satu jaringan atau lewat alamat di VPN Anda; tidak lewat internet tanpa VPN.",
+  "local.sync.none":
+    "Belum ada komputer lain. Komputer dalam satu sinkronisasi saling menemukan sendiri saat berada di satu jaringan; hubungkan komputer lain dengan kode.",
+  "local.sync.online": "di jaringan",
+  "local.sync.away": "tidak di jaringan",
+  "local.sync.synced": "disinkronkan {time}",
+  "local.sync.address": "Alamat di VPN",
+  "local.sync.addressHint": "IP atau IP:port, jika komputer tidak ada di jaringan ini",
+  "local.sync.saveAddress": "Simpan alamat",
+  "local.sync.forget": "Lupakan",
+  "local.sync.forgetConfirm":
+    "Lupakan komputer “{name}”? Komputer itu tidak akan lagi menerima percakapan dari sini; percakapan yang sudah ada tetap di keduanya.",
+  "local.sync.connect": "Hubungkan komputer",
+  "local.sync.codeLabel": "Kode untuk komputer lain:",
+  "local.sync.codeHint":
+    "Masukkan di komputer lain: Pengaturan → Agen sendiri → Masukkan kode. Kode berlaku 10 menit dan hanya sekali.",
+  "local.sync.enter": "Masukkan kode",
+  "local.sync.codeField": "Kode dari komputer lain",
+  "local.sync.peerAddress": "Alamat komputer lain di VPN",
+  "local.sync.peerAddressHint": "Opsional: hanya diperlukan jika komputer tidak berada di satu jaringan.",
+  "local.sync.join": "Hubungkan",
+  "local.sync.searching": "Mencari komputer…",
+  "local.sync.joined": "Terhubung: {name}",
+  "local.sync.thisAddress": "Alamat komputer ini untuk VPN: {list}",
+  "local.sync.noDiscovery":
+    "Port penemuan 47621 dipakai program lain: komputer di jaringan tidak akan menemukan komputer ini sendiri, hanya alamat yang diketik yang berfungsi.",
   "local.stopTurn": "Hentikan",
   "local.send": "Kirim",
   "agents.intro":

@@ -48,6 +48,7 @@ for a menu, or with `help` for the full list; `server help`, `android help` and 
 |---|---|
 | `server <command>` | Deploys and manages the [sync server](#sync-server). |
 | `server-test` | Deploys the server from scratch in a disposable Docker-in-Docker container and checks it. |
+| `peers-test` | Runs two app instances in two containers on an isolated Docker network: they must find each other by their broadcast beacons alone and exchange own-agent conversations. |
 | `android <command>` | [Builds, signs and publishes](#android-builds-and-signing) the Android app. |
 | `desktop <command>` | [Signs and publishes](#app-updates-through-the-sync-server) desktop updates. |
 

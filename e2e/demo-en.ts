@@ -3,6 +3,8 @@
 // the way in, Flow paths are mapped back.
 const PAIRS: [string, string][] = [
   ["Перевір, чи бот не пише токен у журнал.", "Check whether the bot writes its token to the log."],
+  ["Знайди, де бот не перевіряє розмір файлу", "Find where the bot does not check the file size"],
+  ["dir:бот замовлень", "dir:order bot"],
   [
     "Так, `bot.py:12` пише токен у журнал під час запуску. Будь-хто з доступом до журналу отримає повний доступ до бота. Пропоную прибрати токен із повідомлення.",
     "Yes, `bot.py:12` writes the token to the log at startup. Anyone who can read the log gets full control of the bot. I suggest taking the token out of the message.",

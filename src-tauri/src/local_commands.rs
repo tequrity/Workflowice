@@ -2,7 +2,7 @@
 //! Flow channel whose agent is [`LOCAL_AGENT`]. The model server is one per app, whatever profile is open; a turn runs
 //! in the background and reports to the window through the `local-agent` event, the server through `local-status`.
 
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 use std::path::{Path, PathBuf};
 use std::sync::Mutex;
 use std::sync::atomic::{AtomicU64, Ordering};
@@ -16,7 +16,7 @@ use crate::flow::agents;
 use crate::local::agent::{self, Ask, Decision, Event, Host, Setup};
 use crate::local::client::{self, Endpoint};
 use crate::local::server::{self, Running, Status};
-use crate::local::{runtime, tools::Workspace};
+use crate::local::{project, runtime, tools::Workspace};
 use crate::state::AppState;
 use crate::store::{agent_keys, channels, local_messages, settings};
 
@@ -100,7 +100,8 @@ pub struct LocalState {
     /// Each Start or Stop gets a new number; a start that is no longer the latest gives up.
     generation: AtomicU64,
     context: AtomicU64,
-    turns: Mutex<HashMap<i64, tokio::sync::watch::Sender<bool>>>,
+    /// Per channel: the stop signal and the conversation of the turn running there.
+    turns: Mutex<HashMap<i64, (tokio::sync::watch::Sender<bool>, String)>>,
     asks: Mutex<HashMap<u64, Pending>>,
     next_ask: AtomicU64,
 }
@@ -127,11 +128,19 @@ impl LocalState {
         let _ = app.emit(STATUS_EVENT, s);
     }
 
+    /// Conversations with a turn running here: not merged from another computer meanwhile, and announced as busy.
+    pub fn busy_conversations(&self) -> HashSet<String> {
+        self.turns
+            .lock()
+            .map(|t| t.values().map(|(_, c)| c.clone()).collect())
+            .unwrap_or_default()
+    }
+
     /// Stops the model and frees its memory (on Stop and when the app quits).
     pub fn shutdown(&self) {
         self.generation.fetch_add(1, Ordering::SeqCst);
         if let Ok(turns) = self.turns.lock() {
-            for t in turns.values() {
+            for (t, _) in turns.values() {
                 let _ = t.send(true);
             }
         }
@@ -411,22 +420,83 @@ pub async fn local_remote_models(state: S<'_>, url: String) -> AppResult<Vec<Str
         .map_err(other)
 }
 
-#[tauri::command]
-pub async fn local_history(state: S<'_>, channel: i64) -> AppResult<Vec<Value>> {
-    state.with(|s| local_messages::list(&s.conn, channel))
+/// The project of a channel: set by hand, or found from its folder.
+fn project_of(state: &AppState, channel: i64) -> AppResult<(String, String, bool)> {
+    let (ch, manual) = state.with(|s| {
+        Ok((
+            channels::get(&s.conn, channel)?,
+            local_messages::channel_project(&s.conn, channel)?,
+        ))
+    })?;
+    let auto = project::auto(Path::new(&ch.dir));
+    Ok(match manual {
+        Some(m) => (m, auto, true),
+        None => (auto.clone(), auto, false),
+    })
+}
+
+/// The conversations of a channel's project.
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Conversations {
+    project: String,
+    /// The project found from the folder (shown when the project was set by hand).
+    auto: String,
+    manual: bool,
+    list: Vec<ConvItem>,
+}
+
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ConvItem {
+    #[serde(flatten)]
+    info: local_messages::ConvInfo,
+    /// A turn is running in it on another of the person's computers.
+    busy_elsewhere: bool,
 }
 
 #[tauri::command]
-pub async fn local_clear(state: S<'_>, local: L<'_>, channel: i64) -> AppResult<()> {
-    if local
-        .turns
-        .lock()
-        .map(|t| t.contains_key(&channel))
-        .unwrap_or(false)
-    {
+pub async fn local_conversations(state: S<'_>, channel: i64) -> AppResult<Conversations> {
+    let (project, auto, manual) = project_of(&state, channel)?;
+    let list = state.with(|s| {
+        local_messages::adopt(&s.conn, channel, &project)?;
+        local_messages::conversations(&s.conn, &project)
+    })?;
+    let elsewhere = crate::local_peers::busy_elsewhere();
+    Ok(Conversations {
+        project,
+        auto,
+        manual,
+        list: list
+            .into_iter()
+            .map(|info| ConvItem {
+                busy_elsewhere: elsewhere.contains(&info.id),
+                info,
+            })
+            .collect(),
+    })
+}
+
+/// Set the project of a channel by hand (empty: found from the folder again).
+#[tauri::command]
+pub async fn local_project_set(state: S<'_>, channel: i64, project: String) -> AppResult<()> {
+    state.with(|s| local_messages::set_channel_project(&s.conn, channel, &project))
+}
+
+#[tauri::command]
+pub async fn local_history(state: S<'_>, conversation: String) -> AppResult<Vec<Value>> {
+    state.with(|s| local_messages::list(&s.conn, &conversation))
+}
+
+/// Delete a conversation here and on the person's other computers.
+#[tauri::command]
+pub async fn local_delete(state: S<'_>, local: L<'_>, conversation: String) -> AppResult<()> {
+    if local.busy_conversations().contains(&conversation) {
         return Err(AppError::Conflict(crate::tr!(LocalStillWorking)));
     }
-    state.with(|s| local_messages::clear(&s.conn, channel))
+    state.with(|s| local_messages::delete(&s.conn, &conversation))?;
+    crate::local_peers::nudge();
+    Ok(())
 }
 
 /// Channels with a turn in progress, and the questions waiting for an answer (after the window was reloaded).
@@ -434,6 +504,8 @@ pub async fn local_clear(state: S<'_>, local: L<'_>, channel: i64) -> AppResult<
 #[serde(rename_all = "camelCase")]
 pub struct Busy {
     channels: Vec<i64>,
+    /// Per channel with a turn running: its conversation.
+    conversations: HashMap<i64, String>,
     asks: Vec<AskView>,
 }
 
@@ -447,10 +519,15 @@ pub struct AskView {
 
 #[tauri::command]
 pub async fn local_busy(local: L<'_>) -> AppResult<Busy> {
-    let channels = local
+    let (channels, conversations) = local
         .turns
         .lock()
-        .map(|t| t.keys().copied().collect())
+        .map(|t| {
+            (
+                t.keys().copied().collect(),
+                t.iter().map(|(k, (_, c))| (*k, c.clone())).collect(),
+            )
+        })
         .unwrap_or_default();
     let asks = local
         .asks
@@ -465,7 +542,11 @@ pub async fn local_busy(local: L<'_>) -> AppResult<Busy> {
                 .collect()
         })
         .unwrap_or_default();
-    Ok(Busy { channels, asks })
+    Ok(Busy {
+        channels,
+        conversations,
+        asks,
+    })
 }
 
 /// The user's message: starts a turn in the background.
@@ -475,17 +556,31 @@ pub async fn local_send(
     state: S<'_>,
     local: L<'_>,
     channel: i64,
+    conversation: Option<String>,
     text: String,
-) -> AppResult<()> {
+) -> AppResult<String> {
     let text = text.trim().to_string();
-    if text.is_empty() {
-        return Ok(());
+    if let Some(conv) = conversation.as_ref()
+        && crate::local_peers::busy_elsewhere().contains(conv)
+    {
+        return Err(AppError::Conflict(crate::tr!(LocalBusyElsewhere)));
     }
     let c = config(&state)?;
+    let (project, ..) = project_of(&state, channel)?;
+    // A new conversation, or the given one if it is still there (it may have been deleted on another computer).
+    let conv = state.with(|s| {
+        Ok(match conversation {
+            Some(id) if local_messages::project_of(&s.conn, &id)?.is_some() => id,
+            _ => local_messages::create(&s.conn, &project)?,
+        })
+    })?;
+    if text.is_empty() {
+        return Ok(conv);
+    }
     let (ch, history, remote_key) = state.with(|s| {
         Ok((
             channels::get(&s.conn, channel)?,
-            local_messages::list(&s.conn, channel)?,
+            local_messages::list(&s.conn, &conv)?,
             agent_keys::get(&s.conn, REMOTE_KEY)?,
         ))
     })?;
@@ -527,7 +622,7 @@ pub async fn local_send(
         if turns.contains_key(&channel) {
             return Err(AppError::Conflict(crate::tr!(LocalAlreadyWorking)));
         }
-        turns.insert(channel, tx);
+        turns.insert(channel, (tx, conv.clone()));
     }
     let mut setup = Setup {
         ws,
@@ -537,10 +632,12 @@ pub async fn local_send(
         allow_writes: c.allow_writes,
         allow_commands: c.allow_commands,
     };
+    let conv_turn = conv.clone();
     tauri::async_runtime::spawn(async move {
         let host = TauriHost {
             app: app.clone(),
             channel,
+            conversation: conv_turn.clone(),
             stop: rx.clone(),
         };
         agent::turn(&mut setup, &host, history, &text, rx).await;
@@ -551,13 +648,14 @@ pub async fn local_send(
         if let Ok(mut a) = local.asks.lock() {
             a.retain(|_, p| p.channel != channel);
         }
+        crate::local_peers::nudge();
     });
-    Ok(())
+    Ok(conv)
 }
 
 #[tauri::command]
 pub async fn local_turn_stop(local: L<'_>, channel: i64) -> AppResult<()> {
-    if let Some(t) = local.turns.lock().map_err(other)?.get(&channel) {
+    if let Some((t, _)) = local.turns.lock().map_err(other)?.get(&channel) {
         let _ = t.send(true);
     }
     Ok(())
@@ -575,12 +673,14 @@ pub async fn local_answer(local: L<'_>, id: u64, decision: Decision) -> AppResul
 struct TauriHost {
     app: AppHandle,
     channel: i64,
+    conversation: String,
     stop: tokio::sync::watch::Receiver<bool>,
 }
 
 #[derive(Serialize, Clone)]
 struct Out<'a> {
     channel: i64,
+    conversation: &'a str,
     #[serde(flatten)]
     event: &'a Event,
 }
@@ -589,7 +689,7 @@ impl Host for TauriHost {
     fn save(&self, message: &Value) -> Result<(), String> {
         self.app
             .state::<AppState>()
-            .with(|s| local_messages::add(&s.conn, self.channel, message))
+            .with(|s| local_messages::add(&s.conn, &self.conversation, message))
             .map_err(|e| e.to_string())
     }
 
@@ -598,6 +698,7 @@ impl Host for TauriHost {
             AGENT_EVENT,
             Out {
                 channel: self.channel,
+                conversation: &self.conversation,
                 event: &event,
             },
         );

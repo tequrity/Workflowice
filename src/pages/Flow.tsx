@@ -86,6 +86,23 @@ function ChannelDialog({
   const [d, setD] = useState(draft);
   // Which agents aren't installed: a mark in the list and an explanation below it, rather than "[exited]" after launch.
   const [missing, setMissing] = useState<Set<string>>(new Set());
+  // Own agent: the project its conversations belong to (found from the folder, or set by hand), so that the same
+  // project's channel on another computer shares them.
+  const [project, setProject] = useState<{ value: string; auto: string; saved: string } | null>(null);
+  useEffect(() => {
+    if (draft.id === null || draft.agent !== "local") return;
+    let live = true;
+    api
+      .localConversations(draft.id)
+      .then((r) => {
+        const value = r.manual ? r.project : "";
+        if (live) setProject({ value, auto: r.auto, saved: value });
+      })
+      .catch(() => {});
+    return () => {
+      live = false;
+    };
+  }, [draft.id, draft.agent]);
   useEffect(() => {
     let live = true;
     api
@@ -110,7 +127,11 @@ function ChannelDialog({
     e?.preventDefault();
     api
       .flowSaveChannel(d.id, d.name, d.dir, d.agent, d.agent === "custom" ? d.command : "")
-      .then((c) => onSaved({ ...c, running: false, unread: false, exit: null }))
+      .then(async (c) => {
+        if (project && d.agent === "local" && project.value.trim() !== project.saved)
+          await api.localProjectSet(c.id, project.value);
+        onSaved({ ...c, running: false, unread: false, exit: null });
+      })
       .catch(fail);
   };
   return (
@@ -185,6 +206,16 @@ function ChannelDialog({
             </p>
           )}
         </Field>
+        {d.agent === "local" && project && (
+          <Field label={t("local.project")} hint={t("local.projectHint")}>
+            <input
+              className="input mono"
+              value={project.value}
+              placeholder={project.auto}
+              onChange={(e) => setProject({ ...project, value: e.target.value })}
+            />
+          </Field>
+        )}
         {d.agent === "custom" && (
           <Field label={t("flow.command")} hint={t("flow.commandHint")}>
             <input

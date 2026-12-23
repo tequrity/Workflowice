@@ -107,9 +107,11 @@ Agen sendiri bekerja dengan model di komputer atau server Anda (cara memulainya:
 2. Tulis tugasnya dan tekan <kbd>Enter</kbd> (<kbd>Shift+Enter</kbd> membuat baris baru).
 3. Agen sendiri melihat daftar, membaca, dan mencari file di folder kanal; setiap tindakan tampil di bawah jawaban, klik untuk melihat hasilnya.
 4. Sebelum mengubah file, agen menunjukkan perubahannya (merah: yang dihapus, hijau: yang ditambahkan), dan sebelum menjalankan perintah, ia menunjukkan perintahnya. Tekan <kbd>Izinkan</kbd> atau <kbd>Tolak</kbd>, atau izinkan tindakan seperti itu untuk sisa percakapan.
-5. <kbd>Hentikan</kbd> menyela jawaban saat ini, <kbd>Percakapan baru</kbd> memulai dari awal.
+5. <kbd>Hentikan</kbd> menyela jawaban saat ini. <kbd>Percakapan baru</kbd> memulai dari awal, dan percakapan sebelumnya tetap ada di daftar di atas percakapan: pilih salah satu untuk kembali ke sana. Ikon tempat sampah di sebelahnya menghapus percakapan yang terbuka.
 
-Agen tetap berada di dalam folder kanal. Di bagian bawah terlihat berapa banyak memori percakapan yang terpakai dan seberapa cepat model menulis. Saat memori habis, bagian percakapan yang paling lama dipersingkat dengan sendirinya. Percakapan disimpan terenkripsi di profil dan tidak disinkronkan ke perangkat lain.
+Agen tetap berada di dalam folder kanal. Di bagian bawah terlihat berapa banyak memori percakapan yang terpakai dan seberapa cepat model menulis. Saat memori habis, bagian percakapan yang paling lama dipersingkat dengan sendirinya. Percakapan disimpan terenkripsi di profil.
+
+Percakapan milik proyek, bukan kanal: percakapan tampil di setiap kanal dengan folder yang sama, dan jika sinkronisasi percakapan aktif, juga di kanal proyek ini di komputer Anda yang lain ([cara mengaktifkannya](Settings.md#cara-menyinkronkan-percakapan-agen-sendiri-antarkomputer-anda)). Proyek dikenali dari repositori git (alamat `origin`-nya), atau tanpa git dari nama folder. Jika nama folder di komputer lain berbeda, isi <kbd>Proyek untuk percakapan</kbd> yang sama di ⚙ kanal pada keduanya. Percakapan yang dilanjutkan di dua komputer saat keduanya tidak saling melihat menjadi dua: yang kedua ditandai "cabang dari komputer lain".
 
 ## Cara menempelkan perintah siap pakai
 

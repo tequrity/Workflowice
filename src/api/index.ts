@@ -197,7 +197,27 @@ export type LocalMessage = {
 export type LocalAsk =
   { type: "write"; path: string; diff: string; created: boolean } | { type: "command"; command: string };
 export type LocalUsage = { prompt: number; completion: number; speed: number | null; context: number };
-export type LocalEvent = { channel: number } & (
+/** An own-agent conversation in a channel's list (see `store/local_messages.rs`). */
+export type LocalConversation = {
+  id: string;
+  title: string;
+  branchOf: string | null;
+  updatedAt: number;
+  count: number;
+  /** A turn is running in it on another of the person's computers. */
+  busyElsewhere: boolean;
+};
+export type LocalConversations = { project: string; auto: string; manual: boolean; list: LocalConversation[] };
+/** Conversation sync between the person's own computers (`local/peers.rs`). */
+export type LocalPeer = { id: string; name: string; addr: string; online: boolean; lastSync: number | null };
+export type LocalPeers = {
+  on: boolean;
+  discovery: boolean;
+  addresses: string[];
+  peers: LocalPeer[];
+  code: string | null;
+};
+export type LocalEvent = { channel: number; conversation: string } & (
   | { kind: "text"; text: string }
   | { kind: "reasoning"; text: string }
   | { kind: "tool"; name: string }
@@ -419,10 +439,26 @@ export const api = {
   localStart: () => call<void>("local_start"),
   localStop: () => call<void>("local_stop"),
   localRemoteModels: (url: string) => call<string[]>("local_remote_models", { url }),
-  localHistory: (channel: number) => call<LocalMessage[]>("local_history", { channel }),
-  localClear: (channel: number) => call<void>("local_clear", { channel }),
-  localBusy: () => call<{ channels: number[]; asks: { id: number; channel: number; ask: LocalAsk }[] }>("local_busy"),
-  localSend: (channel: number, text: string) => call<void>("local_send", { channel, text }),
+  localConversations: (channel: number) => call<LocalConversations>("local_conversations", { channel }),
+  localProjectSet: (channel: number, project: string) => call<void>("local_project_set", { channel, project }),
+  localHistory: (conversation: string) => call<LocalMessage[]>("local_history", { conversation }),
+  localDelete: (conversation: string) => call<void>("local_delete", { conversation }),
+  localBusy: () =>
+    call<{
+      channels: number[];
+      conversations: Record<number, string>;
+      asks: { id: number; channel: number; ask: LocalAsk }[];
+    }>("local_busy"),
+  /** Starts a turn; returns the conversation (a new one when `conversation` is null). */
+  localSend: (channel: number, conversation: string | null, text: string) =>
+    call<string>("local_send", { channel, conversation, text }),
+  localPeers: () => call<LocalPeers>("local_peers"),
+  localPeersOn: (on: boolean) => call<LocalPeers>("local_peers_on", { on }),
+  localPairStart: () => call<string>("local_pair_start"),
+  localPairCancel: () => call<void>("local_pair_cancel"),
+  localPairJoin: (code: string, address: string | null) => call<string>("local_pair_join", { code, address }),
+  localPeerForget: (id: string) => call<void>("local_peer_forget", { id }),
+  localPeerAddress: (id: string, address: string) => call<void>("local_peer_address", { id, address }),
   localTurnStop: (channel: number) => call<void>("local_turn_stop", { channel }),
   localAnswer: (id: number, decision: LocalDecision) => call<void>("local_answer", { id, decision }),
   flowAgents: () => call<FlowAgent[]>("flow_agents"),

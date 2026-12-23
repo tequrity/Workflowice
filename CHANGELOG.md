@@ -4,6 +4,29 @@ All notable changes to Workflowice are documented in this file. The format is ba
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project follows
 [Semantic Versioning](https://semver.org/).
 
+## [0.62.0] — 2026-12-23
+
+### Added
+
+- **Own-agent conversations sync between your computers, directly** — turn on **Settings → Own agent → Conversation
+  sync** on both computers. Conversations go straight from one computer to the other, on one network or through your
+  own VPN. No sync server, relay or outside service is involved, and it does not work over the internet without a VPN.
+  Computers of one sync find each other by themselves; any other computer joins once with a code that works for 10
+  minutes and only once. While the agent works in a conversation on one computer, the other shows it but waits to
+  continue it. A deleted conversation is deleted on the other computers too. If a firewall stops the computers from
+  seeing each other, allow Workflowice (or UDP port 47621 and the port shown in the section).
+- **A list of conversations per project** — **New conversation** no longer deletes the previous one. Earlier
+  conversations stay in a list above the conversation, and the bin deletes the open one. Conversations belong to the
+  project (its git repository, or the folder name without git), so all channels of a project share them, also on your
+  other computer. Set **Project for conversations** in the channel's ⚙ if the folder is named differently there. A
+  conversation continued on two computers while they could not see each other becomes two; the second is marked
+  "branch from another computer". Conversations from 0.61 stay, as the first conversation of their channel's project.
+
+### Changed
+
+- Removing a Flow channel keeps its own-agent conversations with the project: they show again in any channel of the same
+  project.
+
 ## [0.61.1] — 2026-12-22
 
 ### Fixed

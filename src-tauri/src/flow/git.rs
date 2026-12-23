@@ -61,7 +61,7 @@ pub struct Remote {
 }
 
 /// Run git in the folder with a timeout. No password prompts: if the server needs a password, it's "unavailable".
-fn git(dir: &Path, args: &[&str], timeout: Duration) -> Result<String, String> {
+pub(crate) fn git(dir: &Path, args: &[&str], timeout: Duration) -> Result<String, String> {
     let child = super::run::background("git")
         .arg("-C")
         .arg(dir)

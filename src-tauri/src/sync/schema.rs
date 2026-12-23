@@ -315,6 +315,9 @@ mod tests {
             "agent_keys",
             "notes_fts",
             "local_messages",
+            "local_conversations",
+            "local_channel_project",
+            "local_peers",
         ] {
             assert!(spec(t).is_none(), "{t}");
         }

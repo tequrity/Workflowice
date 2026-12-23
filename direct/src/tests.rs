@@ -228,3 +228,48 @@ async fn each_device_reaches_a_local_port_from_its_own_address() {
     assert!(from_a.ip().is_loopback() && from_b.ip().is_loopback());
     assert_ne!(from_a.ip(), from_b.ip());
 }
+
+/// A peer that answers every request with "re:" and the request.
+async fn talk_peer(allow: Allow) -> ([u8; 32], Endpoint) {
+    let secret = new_secret();
+    let ep = bind_talk(&secret, allow.clone(), 0).await.unwrap();
+    tokio::spawn(serve_talk(
+        ep.clone(),
+        allow,
+        |_, req: Vec<u8>| async move { [b"re:".as_slice(), &req].concat() },
+    ));
+    (secret, ep)
+}
+
+fn loopback(ep: &Endpoint) -> Vec<SocketAddr> {
+    vec![SocketAddr::from(([127, 0, 0, 1], talk_port(ep)))]
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn two_own_computers_talk_directly_and_a_stranger_is_turned_away() {
+    let (a_secret, a) = talk_peer(Allow::default()).await;
+    let a_id = key_id(&public_id(&a_secret)).unwrap();
+    let b_secret = new_secret();
+    let b_id = key_id(&public_id(&b_secret)).unwrap();
+    let b = bind_talk(&b_secret, Allow::new([a_id]), 0).await.unwrap();
+    let talker = Talker::new(b);
+
+    // A does not know B yet: refused right after the handshake.
+    assert!(talker.ask(a_id, &loopback(&a), b"hello").await.is_err());
+
+    // Once A allows B, a request gets its answer, also a large one.
+    let a_allow = Allow::new([b_id]);
+    let (_, a2) = talk_peer(a_allow).await;
+    let a2_id = a2.id();
+    let talker = Talker::new(bind_talk(&b_secret, Allow::new([a2_id]), 0).await.unwrap());
+    assert_eq!(
+        talker.ask(a2_id, &loopback(&a2), b"hello").await.unwrap(),
+        b"re:hello"
+    );
+    let big = vec![7u8; 3 << 20];
+    assert_eq!(
+        talker.ask(a2_id, &loopback(&a2), &big).await.unwrap().len(),
+        big.len() + 3
+    );
+    drop(a);
+}

@@ -86,6 +86,16 @@ The server stores encrypted batches, snapshots and attachment chunks, plus devic
 shares sync itself, it runs the same server library inside the app and keeps its database encrypted. Flow data, agent
 keys and settings are not synced.
 
+Own-agent conversations have a separate path that never touches the sync server (`local/peers.rs`,
+`store/local_messages/`). PCs of one person talk directly over QUIC (`direct/src/talk.rs`), with no relay and no
+address lookup. They find each other through a beacon on UDP 47621, sealed with a group key, or through an address
+typed for a VPN. Only keys of known PCs pass the handshake. PCs of one sync vault derive the group key from the vault
+key. Any other PC joins once with a 10-character code: it is stretched with Argon2id, valid for 10 minutes and used
+once. A conversation belongs to a project (git `origin` or folder name), not to a channel. Messages are append-only
+with stable ids, so copies merge by comparing ids. If two copies diverge, both PCs choose the same winner and turn the
+other copy into a branch with a derived id, so they converge. A conversation with a turn running is announced as busy
+and is not merged until the turn ends.
+
 App updates come from the sync server, or from GitHub releases if the user allows it (`github_update.rs`). Both go through
 the Tauri updater with the same signature key.
 

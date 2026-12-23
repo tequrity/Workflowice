@@ -500,5 +500,9 @@ pub fn node_addr(id: &str, relay: &Relay, direct: &[SocketAddr]) -> Result<Endpo
     Ok(a)
 }
 
+pub mod talk;
+pub use iroh::Endpoint as TalkEndpoint;
+pub use talk::{MAX_MESSAGE, TALK_ALPN, Talker, bind_talk, local_addrs, serve_talk, talk_port};
+
 #[cfg(test)]
 mod tests;

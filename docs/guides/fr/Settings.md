@@ -22,7 +22,7 @@ Sur un téléphone, la liste des sections vient d'abord ; celle que vous choisi
 - activer ou désactiver le suivi du temps de travail des agents et l'exécution des agents dans tmux, modifier les commandes rapides et les prix des modèles pour les coûts ;
 - choisir le shell des terminaux simples de Flow (**Shell des terminaux**) : sous Windows, c'est PowerShell par défaut ;
 - voir quels agents IA sont installés et connectés, installer un agent, ajouter une clé API ;
-- démarrer et arrêter votre agent personnel sur votre propre modèle, ou connecter un serveur de modèles ;
+- démarrer et arrêter votre agent personnel sur votre propre modèle, ou connecter un serveur de modèles, et synchroniser ses conversations entre vos ordinateurs ;
 - choisir les sons des notifications et des rappels (« Son du thème » s'accorde au style choisi) ;
 - lancer l'application avec le système et la réduire dans la zone de notification ;
 - activer ou désactiver <kbd>Copier à la sélection</kbd> (onglet Système) : le texte sélectionné à la souris n'importe où dans l'application va directement dans le presse-papiers ;
@@ -244,6 +244,19 @@ Si le modèle tourne sur un autre ordinateur (llama.cpp, vLLM, LM Studio, Ollama
 
 Un tel serveur est démarré et arrêté par son propriétaire ; il n'y a donc pas ici de boutons <kbd>Démarrer</kbd> et <kbd>Arrêter</kbd>. Une adresse `https://` ne fonctionne qu'avec un certificat auquel les navigateurs font confiance ; pour un serveur sur votre réseau domestique, utilisez `http://`.
 
+## Comment synchroniser les conversations de l'agent personnel entre vos ordinateurs
+
+Les conversations de l'agent personnel passent directement entre vos ordinateurs : pas de serveur de synchronisation, pas de relais ni de service extérieur. Les ordinateurs se trouvent sur un même réseau ou à une adresse de votre VPN ; pas par Internet sans VPN.
+
+![Synchronisation des conversations](../../img/settings-local-sync.png)
+
+1. Sur les deux ordinateurs, ouvrez <kbd>Agent personnel</kbd> et activez **Synchroniser les conversations avec mes autres ordinateurs**.
+2. Les ordinateurs d'une même [synchronisation](#comment-connecter-la-synchronisation) se trouvent d'eux-mêmes lorsqu'ils sont sur un même réseau : l'autre ordinateur apparaît dans la liste comme « sur le réseau ».
+3. Connectez tout autre ordinateur avec un code : sur l'un, appuyez sur <kbd>Connecter un ordinateur</kbd>, sur l'autre sur <kbd>Saisir le code</kbd>, tapez le code et appuyez sur <kbd>Connecter</kbd>. Le code est valable 10 minutes et une seule fois.
+4. Si les ordinateurs ne sont pas sur un même réseau mais dans votre VPN, sur le second saisissez l'adresse du premier dans **Adresse de l'autre ordinateur dans le VPN**. Le premier l'affiche en bas de la section : « Adresse de cet ordinateur pour un VPN ».
+
+Ensuite, les conversations se fusionnent d'elles-mêmes dès que les deux ordinateurs sont allumés et se voient ; tant que ce n'est pas possible, chacun travaille de son côté et rien n'est perdu. Pendant que l'agent travaille dans une conversation sur un ordinateur, l'autre l'indique, et vous pouvez la poursuivre quand l'agent a fini. Une conversation supprimée l'est aussi sur les autres ordinateurs. <kbd>Oublier</kbd> retire un ordinateur de la liste : il ne reçoit plus de conversations d'ici.
+
 ## Comment conserver Claude Code sur un disque séparé
 
 Les paramètres, la connexion et les conversations de Claude Code peuvent se trouver dans un dossier sur un disque privé (par ex. amovible) que vous transportez d'un ordinateur et d'un système à l'autre.
@@ -279,6 +292,9 @@ Seul le temps de travail compte (pas les pauses). Le temps des agents dans Flow 
 ![Fenêtre de tâche de longue durée](../../img/reminder-long.png)
 
 ## En cas de problème
+
+- **Synchronisation des conversations : l'autre ordinateur est « hors du réseau ».** Les deux doivent être allumés, avec la synchronisation des conversations activée, sur un même réseau (ou avec l'adresse VPN saisie). S'ils sont sur un même réseau mais ne se voient pas, un pare-feu bloque peut-être UDP : autorisez Workflowice dans le pare-feu (Windows le demande au premier lancement) ou le port 47621 et le port indiqué dans « Adresse de cet ordinateur pour un VPN ».
+- **Synchronisation des conversations : « L'autre ordinateur n'a pas répondu » après le code.** Vérifiez le code (valable 10 minutes et une seule fois ; appuyez de nouveau sur <kbd>Connecter un ordinateur</kbd> si besoin) et que les ordinateurs sont sur un même réseau ou que l'adresse VPN est saisie.
 
 - **Des carrés au lieu des lettres (chinois, japonais, hindi, bengali, arabe).** L'application prend les polices de ces écritures dans le système. Windows et Android les ont ; sous Linux, installez les polices Noto (sous Debian et Ubuntu — `fonts-noto-core` et `fonts-noto-cjk`) et redémarrez l'application.
 - **À la place de la page — « Cette page n'a pas pu être affichée à cause d'une erreur. Vos entrées sont en sécurité. »** La page a planté, l'application fonctionne toujours : les sections à gauche sont disponibles. Appuyez sur <kbd>Réessayer</kbd> ou allez sur une autre page. Si cela ne suffit pas — <kbd>Recharger l'application</kbd>. Si cela se reproduit, développez <kbd>Détails</kbd> et envoyez au développeur ce qui y est écrit — uniquement le nom de l'erreur et l'endroit dans l'application, aucune de vos entrées (l'application l'écrit aussi dans le journal : <kbd>À propos</kbd> → <kbd>Ouvrir le dossier des journaux</kbd>). « L'application n'a pas pu être affichée à cause d'une erreur » sur tout l'écran signifie la même chose, mais c'est toute la fenêtre qui a planté.

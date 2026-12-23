@@ -3,6 +3,8 @@
 
 pub mod agent;
 pub mod client;
+pub mod peers;
+pub mod project;
 pub mod runtime;
 pub mod server;
 pub mod tools;

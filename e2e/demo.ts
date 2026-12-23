@@ -234,6 +234,39 @@ const localHistory: Record<string, unknown>[] = [
     ],
   },
 ];
+const demoConv = (id: string, title: string, updatedAt: number, branchOf: string | null = null) => ({
+  id,
+  title,
+  branchOf,
+  updatedAt,
+  count: 4,
+  busyElsewhere: false,
+});
+const localConvs = [
+  demoConv("dc1", "Перевір, чи бот не пише токен у журнал.", Date.now() - 60_000),
+  demoConv("dc2", "Знайди, де бот не перевіряє розмір файлу", Date.now() - 86_400_000),
+  demoConv("dc3", "Знайди, де бот не перевіряє розмір файлу", Date.now() - 90_000_000, "dc2"),
+];
+// ?peers=1: conversation sync with two own computers, one of them in a VPN; ?peerCode=1 also shows a join code.
+const localPeers = {
+  on: q.get("peers") === "1",
+  discovery: true,
+  addresses: ["192.168.1.24:51734", "10.8.0.3:51734"],
+  peers:
+    q.get("peers") === "1"
+      ? [
+          { id: "k-laptop", name: "laptop", addr: "", online: true, lastSync: Date.now() - 20_000 },
+          {
+            id: "k-office",
+            name: "office-pc",
+            addr: "10.8.0.7:51734",
+            online: false,
+            lastSync: Date.now() - 7_200_000,
+          },
+        ]
+      : [],
+  code: q.get("peerCode") === "1" ? "K7Q2M-X9DPA" : null,
+};
 const localAsk = {
   id: 1,
   channel: 6,
@@ -1930,10 +1963,27 @@ const handlers: Record<string, (a: Record<string, unknown>) => unknown> = {
     localStatus = { state: "stopped" };
   },
   local_remote_models: () => ["gemma-4-26b"],
-  local_history: (a) => (a.channel === 6 ? localHistory : []),
-  local_clear: () => undefined,
-  local_busy: () => (LOCAL ? { channels: [6], asks: [localAsk] } : { channels: [], asks: [] }),
-  local_send: () => undefined,
+  local_history: (a) => (a.conversation === "dc1" ? localHistory : []),
+  local_conversations: (a) => ({
+    project: "dir:бот замовлень",
+    auto: "dir:бот замовлень",
+    manual: false,
+    list: a.channel === 6 ? localConvs : [],
+  }),
+  local_project_set: () => undefined,
+  local_delete: () => undefined,
+  local_busy: () =>
+    LOCAL
+      ? { channels: [6], conversations: { 6: "dc1" }, asks: [localAsk] }
+      : { channels: [], conversations: {}, asks: [] },
+  local_send: () => "dc1",
+  local_peers: () => localPeers,
+  local_peers_on: (a) => ({ ...localPeers, on: a.on }),
+  local_pair_start: () => "K7Q2M-X9DPA",
+  local_pair_cancel: () => undefined,
+  local_pair_join: () => "laptop",
+  local_peer_forget: () => undefined,
+  local_peer_address: () => undefined,
   local_turn_stop: () => undefined,
   local_answer: () => undefined,
   flow_agents: () => [

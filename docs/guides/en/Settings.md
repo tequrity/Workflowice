@@ -22,7 +22,7 @@ On a phone the list of sections comes first; the chosen one opens in its place, 
 - turn tracking agents' working time and running agents in tmux on or off, change quick commands and model prices for costs;
 - choose the shell for plain Flow terminals (**Shell for terminals**): on Windows it is PowerShell by default;
 - see which AI agents are installed and signed in, install an agent, add an API key;
-- start and stop your own agent on your own model, or connect a model server;
+- start and stop your own agent on your own model, or connect a model server, and sync its conversations between your computers;
 - choose notification and reminder sounds (“Theme sound” matches the chosen style);
 - start with the system and minimise to the tray;
 - turn <kbd>Copy on select</kbd> on or off (System tab): text you select with the mouse anywhere in the app goes straight to the clipboard;
@@ -244,6 +244,19 @@ If the model runs on another computer (llama.cpp, vLLM, LM Studio, Ollama or ano
 
 Such a server is started and stopped by its owner; there are no <kbd>Start</kbd> and <kbd>Stop</kbd> buttons here. An `https://` address works only with a certificate that browsers trust; for a server on your home network use `http://`.
 
+## How to sync own-agent conversations between your computers
+
+Own-agent conversations go directly between your computers: no sync server, no relay and no outside service. The computers find each other on one network or at an address in your VPN; not over the internet without a VPN.
+
+![Conversation sync](../../img/settings-local-sync.png)
+
+1. On both computers open <kbd>Own agent</kbd> and turn on **Sync conversations with my other computers**.
+2. Computers of one [sync](#how-to-connect-sync) find each other by themselves when they are on one network: the other computer shows in the list as "on the network".
+3. Connect any other computer with a code: on one press <kbd>Connect a computer</kbd>, on the other <kbd>Enter code</kbd>, type the code and press <kbd>Connect</kbd>. The code works for 10 minutes and only once.
+4. If the computers are not on one network but in your VPN, on the second one enter the first one's address in **Address of the other computer in the VPN**. The first one shows it at the bottom of the section: "This computer's address for a VPN".
+
+From then on conversations merge on their own as soon as both computers are on and see each other; while they cannot, each works on its own and nothing is lost. While the agent works in a conversation on one computer, the other shows it, and you can continue it when the agent is done. A deleted conversation is deleted on the other computers too. <kbd>Forget</kbd> removes a computer from the list: it no longer gets conversations from here.
+
 ## How to keep Claude Code on a separate disk
 
 Claude Code's settings, sign-in and conversations can live in a folder on a private (e.g. removable) disk that you move between computers and systems.
@@ -279,6 +292,9 @@ Only working time counts (pauses don't). Agents' time in Flow doesn't count: the
 ![Long-running task popup](../../img/reminder-long.png)
 
 ## If something went wrong
+
+- **Conversation sync: the other computer is "not on the network".** Both must be on, with conversation sync turned on, on one network (or with the VPN address entered). If they are on one network but do not see each other, a firewall may be blocking UDP: allow Workflowice in the firewall (Windows asks about it on the first start) or port 47621 and the port shown in "This computer's address for a VPN".
+- **Conversation sync: "The other computer did not answer" after the code.** Check the code (it works for 10 minutes and only once; press <kbd>Connect a computer</kbd> again if needed) and that the computers are on one network or the VPN address is entered.
 
 - **Boxes instead of letters (Chinese, Japanese, Hindi, Bengali, Arabic).** The app takes fonts for these scripts from the system. Windows and Android have them; on Linux install the Noto fonts (on Debian and Ubuntu — `fonts-noto-core` and `fonts-noto-cjk`) and restart the app.
 - **Instead of the page — “This page could not be shown because of an error. Your entries are safe.”** The page crashed, the app still works: the sections on the left are available. Press <kbd>Try again</kbd> or go to another page. If that does not help — <kbd>Reload the app</kbd>. If it keeps happening, expand <kbd>Details</kbd> and send the developer what it says — only the error name and the place in the app, none of your entries (the app also writes it to the log: <kbd>About</kbd> → <kbd>Open the logs folder</kbd>). “The app could not be shown because of an error” on the whole screen means the same, but the whole window crashed.

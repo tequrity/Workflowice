@@ -107,9 +107,11 @@ Your own agent works with a model on your computer or server (how to start it: [
 2. Write the task and press <kbd>Enter</kbd> (<kbd>Shift+Enter</kbd> starts a new line).
 3. The agent lists, reads and searches the channel folder's files on its own; each action shows under the answer, click it to see the result.
 4. Before changing a file the agent shows the changes (red: what it removes, green: what it adds), and before running a command, the command. Press <kbd>Allow</kbd> or <kbd>Decline</kbd>, or allow such actions for the rest of the conversation.
-5. <kbd>Stop</kbd> interrupts the current answer, <kbd>New conversation</kbd> starts from a clean slate.
+5. <kbd>Stop</kbd> interrupts the current answer. <kbd>New conversation</kbd> starts from a clean slate, and earlier ones stay in the list above the conversation: choose one to go back to it. The bin next to it deletes the open conversation.
 
-The agent stays inside the channel folder. At the bottom you see how much of the conversation memory is used and how fast the model writes. When the memory runs out, the oldest parts of the conversation are shortened on their own. Conversations are kept encrypted in the profile and are not synced to other devices.
+The agent stays inside the channel folder. At the bottom you see how much of the conversation memory is used and how fast the model writes. When the memory runs out, the oldest parts of the conversation are shortened on their own. Conversations are kept encrypted in the profile.
+
+Conversations belong to the project, not to the channel: they show in every channel of the same folder, and with conversation sync on, also in this project's channel on your other computer ([how to turn it on](Settings.md#how-to-sync-own-agent-conversations-between-your-computers)). The project is found from the git repository (its `origin` address), or without git from the folder name. If the folder is named differently on the other computer, enter the same <kbd>Project for conversations</kbd> in the channel's ⚙ on both. A conversation continued on two computers while they could not see each other becomes two: the second is marked "branch from another computer".
 
 ## How to paste a ready command
 

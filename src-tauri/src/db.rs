@@ -244,6 +244,38 @@ const MIGRATIONS: &[&str] = &[
     );
     CREATE INDEX local_messages_channel ON local_messages(channel_id, id);
     "#,
+    // 20 (0.62.0): own-agent conversations as a list per project, synced directly between the person's own computers
+    // (not through the sync server). A conversation belongs to a project (git origin or folder name), not to a channel,
+    // so the same project's channel on another computer finds it. Messages get a stable id and an order; rows from 0.61
+    // are given a conversation when their channel is first opened (`store::local_messages::adopt`). A deleted
+    // conversation stays as a mark, so the deletion reaches the other computers.
+    r#"
+    CREATE TABLE local_conversations (
+        id TEXT PRIMARY KEY,
+        project TEXT NOT NULL,
+        branch_of TEXT,                          -- a copy that went its own way on another computer
+        created_at INTEGER NOT NULL,
+        updated_at INTEGER NOT NULL,
+        deleted INTEGER NOT NULL DEFAULT 0
+    );
+    CREATE INDEX local_conversations_project ON local_conversations(project, updated_at);
+    ALTER TABLE local_messages ADD COLUMN conversation_id TEXT;
+    ALTER TABLE local_messages ADD COLUMN uid TEXT;
+    ALTER TABLE local_messages ADD COLUMN seq INTEGER;
+    CREATE UNIQUE INDEX local_messages_uid ON local_messages(conversation_id, uid);
+    CREATE INDEX local_messages_conversation ON local_messages(conversation_id, seq);
+    CREATE TABLE local_channel_project (
+        channel_id INTEGER PRIMARY KEY,          -- a project set by hand for a channel
+        project TEXT NOT NULL
+    );
+    CREATE TABLE local_peers (
+        id TEXT PRIMARY KEY,                     -- the other computer's key
+        name TEXT NOT NULL DEFAULT '',
+        addr TEXT NOT NULL DEFAULT '',           -- host:port typed by the person (own VPN); empty: found on the network
+        last_sync INTEGER,
+        blocked INTEGER NOT NULL DEFAULT 0       -- forgotten: not let in again by its beacon, only by a new code
+    );
+    "#,
 ];
 
 /// Extra steps for profiles that existed before the given schema version; a newly created profile skips them. 17:

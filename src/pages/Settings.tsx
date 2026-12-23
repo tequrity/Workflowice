@@ -11,6 +11,7 @@ import { useEffect, useState, type ReactNode } from "react";
 import { api, errorCode, errorMessage } from "../api";
 import { AgentsSettings, ClaudeDirSettings, FlowLogsSettings } from "../components/AgentsSettings";
 import { LocalAgentSettings } from "../components/LocalAgentSettings";
+import { LocalSyncSettings } from "../components/LocalSyncSettings";
 import { DataFolder } from "../components/DataFolder";
 import { SnippetsSettings } from "../components/SnippetsSettings";
 import { PricesSettings } from "../components/PricesSettings";
@@ -993,9 +994,14 @@ export default function Settings() {
             </>
           )}
           {tab === "local" && (
-            <Section title={t("set.local")}>
-              <LocalAgentSettings />
-            </Section>
+            <>
+              <Section title={t("set.local")}>
+                <LocalAgentSettings />
+              </Section>
+              <Section title={t("local.sync.title")}>
+                <LocalSyncSettings />
+              </Section>
+            </>
           )}
           {tab === "agents" && (
             <>

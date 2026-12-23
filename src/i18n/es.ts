@@ -1113,7 +1113,46 @@ export const es: Record<Key, string> = {
   "local.usage": "{used} de {total} tokens · {speed} tok/s",
   "local.enterHint": "Enter envía, Mayús+Enter empieza una línea nueva",
   "local.newChat": "Nueva conversación",
-  "local.newChatConfirm": "¿Empezar una nueva conversación? Esta se eliminará.",
+  "local.conversation": "Conversación",
+  "local.untitled": "Sin título",
+  "local.branch": "rama de otro ordenador",
+  "local.deleteChat": "Eliminar conversación",
+  "local.deleteChatConfirm":
+    "¿Eliminar esta conversación? También se eliminará en tus otros ordenadores que comparten conversaciones.",
+  "local.busyElsewhere":
+    "El agente está trabajando ahora en esta conversación en tu otro ordenador. Podrás continuarla aquí cuando termine.",
+  "local.project": "Proyecto de las conversaciones",
+  "local.projectHint":
+    "Las conversaciones del agente propio se comparten entre todos los canales de este proyecto, también en tus otros ordenadores. El proyecto se detecta por el repositorio git o el nombre de la carpeta; cámbialo solo si en el otro ordenador se llama de otra forma.",
+  "local.sync.title": "Sincronización de conversaciones",
+  "local.sync.on": "Sincronizar conversaciones con mis otros ordenadores",
+  "local.sync.hint":
+    "Directamente entre tus ordenadores: sin servidor de sincronización y sin intermediarios. Los ordenadores se encuentran en una misma red o mediante una dirección en tu VPN; no por internet sin VPN.",
+  "local.sync.none":
+    "Aún no hay otros ordenadores. Los ordenadores de una misma sincronización se encuentran solos cuando están en una misma red; conecta cualquier otro con un código.",
+  "local.sync.online": "en la red",
+  "local.sync.away": "fuera de la red",
+  "local.sync.synced": "sincronizado {time}",
+  "local.sync.address": "Dirección en la VPN",
+  "local.sync.addressHint": "IP o IP:puerto, si el ordenador no está en esta red",
+  "local.sync.saveAddress": "Guardar dirección",
+  "local.sync.forget": "Olvidar",
+  "local.sync.forgetConfirm":
+    "¿Olvidar el ordenador «{name}»? Ya no recibirá conversaciones desde aquí; las que ya tiene se quedan en ambos.",
+  "local.sync.connect": "Conectar un ordenador",
+  "local.sync.codeLabel": "Código para el otro ordenador:",
+  "local.sync.codeHint":
+    "Introdúcelo en el otro ordenador: Ajustes → Agente propio → Introducir código. El código vale 10 minutos y solo una vez.",
+  "local.sync.enter": "Introducir código",
+  "local.sync.codeField": "Código del otro ordenador",
+  "local.sync.peerAddress": "Dirección del otro ordenador en la VPN",
+  "local.sync.peerAddressHint": "Opcional: solo hace falta si los ordenadores no están en una misma red.",
+  "local.sync.join": "Conectar",
+  "local.sync.searching": "Buscando el ordenador…",
+  "local.sync.joined": "Conectado: {name}",
+  "local.sync.thisAddress": "Dirección de este ordenador para una VPN: {list}",
+  "local.sync.noDiscovery":
+    "El puerto de búsqueda 47621 lo usa otro programa: los ordenadores de la red no encontrarán este por sí solos, solo funcionan las direcciones escritas.",
   "local.stopTurn": "Detener",
   "local.send": "Enviar",
   "agents.intro":

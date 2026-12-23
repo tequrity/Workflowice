@@ -22,7 +22,7 @@ Di ponsel, daftar bagian tampil lebih dulu; bagian yang dipilih terbuka di tempa
 - mengaktifkan atau menonaktifkan pencatatan waktu kerja agen dan menjalankan agen di tmux, mengubah perintah cepat dan harga model untuk biaya;
 - memilih shell untuk terminal biasa di Flow (**Shell untuk terminal**): di Windows bawaannya PowerShell;
 - melihat agen AI mana yang terinstal dan sudah masuk, menginstal agen, menambahkan kunci API;
-- memulai dan menghentikan agen sendiri dengan model sendiri, atau menghubungkan server model;
+- memulai dan menghentikan agen sendiri dengan model sendiri, atau menghubungkan server model, dan menyinkronkan percakapannya antarkomputer Anda;
 - memilih suara notifikasi dan pengingat (“Suara tema” menyesuaikan gaya yang dipilih);
 - menjalankan aplikasi bersama sistem dan memperkecilnya ke baki;
 - mengaktifkan atau menonaktifkan <kbd>Salin saat dipilih</kbd> (tab Sistem): teks yang Anda pilih dengan mouse di mana pun di aplikasi langsung masuk ke papan klip;
@@ -244,6 +244,19 @@ Jika model berjalan di komputer lain (llama.cpp, vLLM, LM Studio, Ollama, atau s
 
 Server seperti itu dijalankan dan dihentikan oleh pemiliknya; di sini tidak ada tombol <kbd>Mulai</kbd> dan <kbd>Hentikan</kbd>. Alamat `https://` hanya berfungsi dengan sertifikat yang dipercaya browser; untuk server di jaringan rumah gunakan `http://`.
 
+## Cara menyinkronkan percakapan agen sendiri antarkomputer Anda
+
+Percakapan agen sendiri berpindah langsung antarkomputer Anda: tanpa server sinkronisasi, tanpa relai, dan tanpa layanan luar. Komputer saling menemukan di satu jaringan atau lewat alamat di VPN Anda; tidak lewat internet tanpa VPN.
+
+![Sinkronisasi percakapan](../../img/settings-local-sync.png)
+
+1. Di kedua komputer buka <kbd>Agen sendiri</kbd> dan aktifkan **Sinkronkan percakapan dengan komputer saya yang lain**.
+2. Komputer dalam satu [sinkronisasi](#cara-menghubungkan-sinkronisasi) saling menemukan dengan sendirinya jika berada di satu jaringan: komputer lain tampil di daftar sebagai "di jaringan".
+3. Hubungkan komputer lain mana pun dengan kode: di satu komputer tekan <kbd>Hubungkan komputer</kbd>, di komputer lain <kbd>Masukkan kode</kbd>, ketik kodenya, lalu tekan <kbd>Hubungkan</kbd>. Kode berlaku 10 menit dan hanya sekali.
+4. Jika komputer tidak berada di satu jaringan tetapi di VPN Anda, di komputer kedua isi alamat komputer pertama di **Alamat komputer lain di VPN**. Komputer pertama menampilkannya di bagian bawah bagian ini: "Alamat komputer ini untuk VPN".
+
+Sejak itu percakapan menyatu dengan sendirinya begitu kedua komputer menyala dan saling melihat; selama belum bisa, masing-masing bekerja sendiri dan tidak ada yang hilang. Saat agen bekerja dalam percakapan di satu komputer, komputer lain menunjukkannya, dan Anda bisa melanjutkannya setelah agen selesai. Percakapan yang dihapus juga terhapus di komputer lain. <kbd>Lupakan</kbd> menghapus komputer dari daftar: komputer itu tidak lagi menerima percakapan dari sini.
+
 ## Cara menyimpan Claude Code di disk terpisah
 
 Pengaturan, status masuk, dan percakapan Claude Code dapat disimpan di folder pada disk pribadi (misalnya lepas pasang) yang Anda pindahkan antarkomputer dan antarsistem.
@@ -279,6 +292,9 @@ Hanya waktu kerja yang dihitung (jeda tidak). Waktu agen di Flow tidak dihitung:
 ![Jendela tugas berjalan lama](../../img/reminder-long.png)
 
 ## Jika terjadi masalah
+
+- **Sinkronisasi percakapan: komputer lain "tidak di jaringan".** Keduanya harus menyala, dengan sinkronisasi percakapan aktif, di satu jaringan (atau dengan alamat VPN diisi). Jika keduanya di satu jaringan tetapi tidak saling melihat, firewall mungkin memblokir UDP: izinkan Workflowice di firewall (Windows menanyakannya saat pertama kali dijalankan) atau port 47621 dan port yang tampil di "Alamat komputer ini untuk VPN".
+- **Sinkronisasi percakapan: "Komputer lain tidak menjawab" setelah kode.** Periksa kodenya (berlaku 10 menit dan hanya sekali; tekan <kbd>Hubungkan komputer</kbd> lagi bila perlu) dan bahwa komputer berada di satu jaringan atau alamat VPN sudah diisi.
 
 - **Kotak-kotak, bukan huruf (Tionghoa, Jepang, Hindi, Bengali, Arab).** Aplikasi mengambil font untuk aksara ini dari sistem. Windows dan Android sudah memilikinya; di Linux instal font Noto (di Debian dan Ubuntu — `fonts-noto-core` dan `fonts-noto-cjk`) lalu mulai ulang aplikasi.
 - **Alih-alih halaman — “Halaman ini tidak dapat ditampilkan karena terjadi kesalahan. Entri Anda aman.”** Halaman macet, aplikasi tetap berfungsi: bagian di sebelah kiri tetap tersedia. Tekan <kbd>Coba lagi</kbd> atau buka halaman lain. Jika tidak membantu — <kbd>Muat ulang aplikasi</kbd>. Jika terus terjadi, bentangkan <kbd>Detail</kbd> dan kirim isinya ke pengembang — hanya nama kesalahan dan tempatnya di aplikasi, tanpa entri Anda (aplikasi juga menulisnya ke log: <kbd>Tentang</kbd> → <kbd>Buka folder log</kbd>). “Aplikasi tidak dapat ditampilkan karena terjadi kesalahan” di seluruh layar berarti hal yang sama, tetapi seluruh jendela yang macet.

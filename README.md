@@ -6,7 +6,7 @@
 A private, encrypted work log that feels like a chat — with timers, reports, a planner, notes and AI coding agents.</p>
 
 <p align="center">
-<img src="https://img.shields.io/badge/version-0.61.1-5b5ff0" alt="Version">
+<img src="https://img.shields.io/badge/version-0.62.0-5b5ff0" alt="Version">
 <img src="https://img.shields.io/badge/platforms-Linux%20·%20Windows%20·%20Android-4a5568" alt="Platforms: Linux, Windows, Android">
 <img src="https://img.shields.io/badge/data-encrypted-2e9e6b" alt="Encrypted data">
 <img src="https://img.shields.io/badge/languages-12-4a5568" alt="12 languages">
@@ -66,7 +66,9 @@ before the switch existed keep it on, because earlier versions always started Cl
 
 The own agent (**Settings → Own agent**) reads and searches only inside the channel folder. It changes files and runs
 commands only after you press **Allow** on each request, unless you turn on the two switches there that let it do so
-without asking. Commands run with your account's permissions, like any other agent.
+without asking. Commands run with your account's permissions, like any other agent. Its conversations can sync
+between your own computers directly, on one network or through your VPN, with no server and no relay in between
+(**Settings → Own agent → Conversation sync**).
 
 ## Screenshots
 
@@ -187,7 +189,8 @@ the profile. There are two ways to use it, and in both the records are end-to-en
   switch on each device.
 
 To add a phone or another PC, press <kbd>Add device</kbd> and scan the QR code or copy the string. Settings, Flow and notes
-in a plain folder are not synced, and Flow is not available on Android. Revoking a device does not change the encryption
+in a plain folder are not synced (own-agent conversations have their own direct sync between PCs), and Flow is not
+available on Android. Revoking a device does not change the encryption
 key; see [SECURITY.md](SECURITY.md#known-limits-by-design). See [Sync server](docs/operations.md#sync-server) for updates, backups and troubleshooting.
 
 ## Development

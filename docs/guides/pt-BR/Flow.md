@@ -107,9 +107,11 @@ O agente próprio trabalha com um modelo no seu computador ou servidor (como ini
 2. Escreva a tarefa e pressione <kbd>Enter</kbd> (<kbd>Shift+Enter</kbd> começa uma nova linha).
 3. O agente lista, lê e pesquisa sozinho os arquivos da pasta do canal; cada ação aparece abaixo da resposta, clique nela para ver o resultado.
 4. Antes de alterar um arquivo, o agente mostra as alterações (vermelho: o que ele remove, verde: o que ele adiciona), e antes de executar um comando, o comando. Pressione <kbd>Permitir</kbd> ou <kbd>Recusar</kbd>, ou permita essas ações pelo resto da conversa.
-5. <kbd>Parar</kbd> interrompe a resposta atual, <kbd>Nova conversa</kbd> começa do zero.
+5. <kbd>Parar</kbd> interrompe a resposta atual. <kbd>Nova conversa</kbd> começa do zero, e as anteriores ficam na lista acima da conversa: escolha uma para voltar a ela. A lixeira ao lado exclui a conversa aberta.
 
-O agente fica dentro da pasta do canal. Embaixo você vê quanto da memória da conversa está em uso e com que velocidade o modelo escreve. Quando a memória acaba, as partes mais antigas da conversa são encurtadas sozinhas. As conversas ficam guardadas criptografadas no perfil e não são sincronizadas com outros dispositivos.
+O agente fica dentro da pasta do canal. Embaixo você vê quanto da memória da conversa está em uso e com que velocidade o modelo escreve. Quando a memória acaba, as partes mais antigas da conversa são encurtadas sozinhas. As conversas ficam guardadas criptografadas no perfil.
+
+As conversas pertencem ao projeto, não ao canal: elas aparecem em todos os canais da mesma pasta e, com a sincronização de conversas ativada, também no canal deste projeto no seu outro computador ([como ativar](Settings.md#como-sincronizar-as-conversas-do-agente-próprio-entre-seus-computadores)). O projeto é identificado pelo repositório git (o endereço `origin` dele) ou, sem git, pelo nome da pasta. Se a pasta tiver outro nome no outro computador, informe o mesmo <kbd>Projeto das conversas</kbd> no ⚙ do canal nos dois. Uma conversa continuada em dois computadores enquanto eles não se viam vira duas: a segunda é marcada como "ramo de outro computador".
 
 ## Como colar um comando pronto
 

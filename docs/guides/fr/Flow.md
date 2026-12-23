@@ -107,9 +107,11 @@ L'agent personnel travaille avec un modèle sur votre ordinateur ou votre serveu
 2. Écrivez la tâche et appuyez sur <kbd>Enter</kbd> (<kbd>Shift+Enter</kbd> commence une nouvelle ligne).
 3. L'agent liste, lit et parcourt lui-même les fichiers du dossier du canal ; chaque action s'affiche sous la réponse, cliquez dessus pour voir le résultat.
 4. Avant de modifier un fichier, l'agent montre les modifications (en rouge : ce qu'il retire, en vert : ce qu'il ajoute), et avant d'exécuter une commande, la commande. Appuyez sur <kbd>Autoriser</kbd> ou <kbd>Refuser</kbd>, ou autorisez ces actions pour le reste de la conversation.
-5. <kbd>Arrêter</kbd> interrompt la réponse en cours, <kbd>Nouvelle conversation</kbd> repart de zéro.
+5. <kbd>Arrêter</kbd> interrompt la réponse en cours. <kbd>Nouvelle conversation</kbd> repart de zéro, et les précédentes restent dans la liste au-dessus de la conversation : choisissez-en une pour y revenir. La corbeille à côté supprime la conversation ouverte.
 
-L'agent reste dans le dossier du canal. En bas, vous voyez quelle part de la mémoire de la conversation est utilisée et à quelle vitesse le modèle écrit. Quand la mémoire est pleine, les parties les plus anciennes de la conversation sont raccourcies d'elles-mêmes. Les conversations sont conservées chiffrées dans le profil et ne sont pas synchronisées avec les autres appareils.
+L'agent reste dans le dossier du canal. En bas, vous voyez quelle part de la mémoire de la conversation est utilisée et à quelle vitesse le modèle écrit. Quand la mémoire est pleine, les parties les plus anciennes de la conversation sont raccourcies d'elles-mêmes. Les conversations sont conservées chiffrées dans le profil.
+
+Les conversations appartiennent au projet, pas au canal : elles s'affichent dans chaque canal du même dossier et, si la synchronisation des conversations est activée, aussi dans le canal de ce projet sur votre autre ordinateur ([comment l'activer](Settings.md#comment-synchroniser-les-conversations-de-lagent-personnel-entre-vos-ordinateurs)). Le projet est reconnu d'après le dépôt git (son adresse `origin`) ou, sans git, d'après le nom du dossier. Si le dossier porte un autre nom sur l'autre ordinateur, saisissez le même <kbd>Projet des conversations</kbd> dans le ⚙ du canal sur les deux. Une conversation poursuivie sur deux ordinateurs alors qu'ils ne pouvaient pas se voir devient deux : la seconde est marquée « branche d'un autre ordinateur ».
 
 ## Comment coller une commande toute prête
 

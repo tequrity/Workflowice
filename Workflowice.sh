@@ -65,6 +65,7 @@ Usage: ./Workflowice.sh [command]
   server <command>      sync server (Docker): deploy, update, status, check, invite, backup…;
                         full list — ./Workflowice.sh server help
   server-test           test server deployment from scratch in a clean Docker (docker:dind)
+  peers-test            own-agent conversation sync between two containers on one network (Docker)
   android <command>     Android: setup, build, key, key-backup, key-restore, test; full list — ./Workflowice.sh android help
   desktop <command>     desktop app updates via the sync server: key, publish; full list — ./Workflowice.sh desktop help
   release [patch|minor|major]
@@ -572,7 +573,7 @@ cmd_check_docs() {
     [[ -e "$(dirname "$doc")/$target" ]] || { printf '%s✗ %s references missing %s%s\n' "$C_ERR" "$doc" "$target" "$C_0" >&2; err=1; }
   done < <(doc_links)
   # Every script command is documented in docs/operations.md.
-  for c in setup dev test build tidy-builds demo-video package-test server server-test android desktop release sync-version app-icons screenshots check-version check-docs scan-secrets check-structure check-licenses; do
+  for c in setup dev test build tidy-builds demo-video package-test server server-test peers-test android desktop release sync-version app-icons screenshots check-version check-docs scan-secrets check-structure check-licenses; do
     grep -q "\`$c" docs/operations.md || { printf '%s✗ command %s is not documented in docs/operations.md%s\n' "$C_ERR" "$c" "$C_0" >&2; err=1; }
   done
   ((err == 0)) || die "Documentation is out of sync with the code"
@@ -642,6 +643,7 @@ main() {
     android) cmd_android "$@";;
     desktop) cmd_desktop "$@";;
     server-test) bash "$ROOT/tests/sync-server-deploy.sh";;
+    peers-test) use_tools; bash "$ROOT/tests/peers/lan.sh";;
     release) cmd_release "$@";;
     sync-version) cmd_sync_version;;
     screenshots) use_tools; bash e2e/screenshots.sh;;

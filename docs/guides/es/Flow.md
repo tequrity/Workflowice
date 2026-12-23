@@ -107,9 +107,11 @@ El agente propio trabaja con un modelo en tu ordenador o servidor (cómo iniciar
 2. Escribe la tarea y pulsa <kbd>Enter</kbd> (<kbd>Shift+Enter</kbd> empieza una línea nueva).
 3. El agente lista, lee y busca por su cuenta los archivos de la carpeta del canal; cada acción aparece debajo de la respuesta: haz clic en ella para ver el resultado.
 4. Antes de cambiar un archivo, el agente muestra los cambios (en rojo, lo que quita; en verde, lo que añade), y antes de ejecutar un comando, el comando. Pulsa <kbd>Permitir</kbd> o <kbd>Rechazar</kbd>, o permite esas acciones durante el resto de la conversación.
-5. <kbd>Detener</kbd> interrumpe la respuesta actual; <kbd>Nueva conversación</kbd> empieza desde cero.
+5. <kbd>Detener</kbd> interrumpe la respuesta actual. <kbd>Nueva conversación</kbd> empieza desde cero, y las anteriores quedan en la lista encima de la conversación: elige una para volver a ella. La papelera de al lado elimina la conversación abierta.
 
-El agente no sale de la carpeta del canal. Abajo ves cuánta memoria de la conversación se usa y a qué velocidad escribe el modelo. Cuando la memoria se agota, las partes más antiguas de la conversación se acortan solas. Las conversaciones se guardan cifradas en el perfil y no se sincronizan con otros dispositivos.
+El agente no sale de la carpeta del canal. Abajo ves cuánta memoria de la conversación se usa y a qué velocidad escribe el modelo. Cuando la memoria se agota, las partes más antiguas de la conversación se acortan solas. Las conversaciones se guardan cifradas en el perfil.
+
+Las conversaciones pertenecen al proyecto, no al canal: aparecen en todos los canales de la misma carpeta y, con la sincronización de conversaciones activada, también en el canal de este proyecto en tu otro ordenador ([cómo activarla](Settings.md#cómo-sincronizar-las-conversaciones-del-agente-propio-entre-tus-ordenadores)). El proyecto se reconoce por el repositorio git (su dirección `origin`) o, sin git, por el nombre de la carpeta. Si en el otro ordenador la carpeta se llama distinto, escribe el mismo <kbd>Proyecto de las conversaciones</kbd> en el ⚙ del canal en ambos. Una conversación que se continúa en dos ordenadores mientras no podían verse se convierte en dos: la segunda se marca como «rama de otro ordenador».
 
 ## Cómo pegar un comando listo
 

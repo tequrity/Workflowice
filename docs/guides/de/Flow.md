@@ -107,9 +107,11 @@ Der eigene Agent arbeitet mit einem Modell auf Ihrem Computer oder Server (wie S
 2. Schreiben Sie die Aufgabe und drücken Sie <kbd>Enter</kbd> (<kbd>Shift+Enter</kbd> beginnt eine neue Zeile).
 3. Der Agent listet, liest und durchsucht die Dateien des Kanalordners selbstständig; jede Aktion erscheint unter der Antwort – klicken Sie darauf, um das Ergebnis zu sehen.
 4. Bevor der Agent eine Datei ändert, zeigt er die Änderungen (rot: was er entfernt, grün: was er hinzufügt), und bevor er einen Befehl ausführt, den Befehl. Drücken Sie <kbd>Erlauben</kbd> oder <kbd>Ablehnen</kbd>, oder erlauben Sie solche Aktionen für den Rest der Unterhaltung.
-5. <kbd>Stoppen</kbd> unterbricht die aktuelle Antwort, <kbd>Neues Gespräch</kbd> beginnt von vorn.
+5. <kbd>Stoppen</kbd> unterbricht die aktuelle Antwort. <kbd>Neues Gespräch</kbd> beginnt von vorn, frühere Gespräche bleiben in der Liste über dem Gespräch: Wählen Sie eines, um dorthin zurückzukehren. Der Papierkorb daneben löscht das geöffnete Gespräch.
 
-Der Agent bleibt im Kanalordner. Unten sehen Sie, wie viel vom Gesprächsgedächtnis belegt ist und wie schnell das Modell schreibt. Wenn das Gedächtnis voll ist, werden die ältesten Teile der Unterhaltung von selbst gekürzt. Unterhaltungen werden verschlüsselt im Profil gespeichert und nicht mit anderen Geräten synchronisiert.
+Der Agent bleibt im Kanalordner. Unten sehen Sie, wie viel vom Gesprächsgedächtnis belegt ist und wie schnell das Modell schreibt. Wenn das Gedächtnis voll ist, werden die ältesten Teile der Unterhaltung von selbst gekürzt. Unterhaltungen werden verschlüsselt im Profil gespeichert.
+
+Gespräche gehören zum Projekt, nicht zum Kanal: Sie erscheinen in jedem Kanal mit demselben Ordner und bei eingeschalteter Gesprächssynchronisierung auch im Kanal dieses Projekts auf Ihrem anderen Computer ([so schalten Sie sie ein](Settings.md#so-synchronisieren-sie-gespräche-des-eigenen-agenten-zwischen-ihren-computern)). Das Projekt wird am git-Repository (seiner `origin`-Adresse) erkannt, ohne git am Ordnernamen. Heißt der Ordner auf dem anderen Computer anders, tragen Sie auf beiden im ⚙ des Kanals dasselbe <kbd>Projekt für Gespräche</kbd> ein. Ein Gespräch, das auf zwei Computern weitergeführt wurde, während sie einander nicht sehen konnten, wird zu zwei: Das zweite ist als „Zweig von einem anderen Computer“ markiert.
 
 ## So fügen Sie einen fertigen Befehl ein
 

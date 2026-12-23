@@ -31,6 +31,8 @@ pub mod legacy;
 pub mod local;
 #[cfg(desktop)]
 pub mod local_commands;
+#[cfg(desktop)]
+pub mod local_peers;
 pub mod notes;
 mod paths;
 pub mod percent;
@@ -385,6 +387,8 @@ pub fn run() {
             app.manage(state);
             #[cfg(desktop)]
             app.manage(local_commands::LocalState::default());
+            #[cfg(desktop)]
+            local_peers::start(app.handle());
             // Restart after an update: the same profile opens without a password.
             #[cfg(desktop)]
             if let Some(h) = relaunch::pending() {
@@ -574,7 +578,25 @@ pub fn run() {
             #[cfg(desktop)]
             local_commands::local_history,
             #[cfg(desktop)]
-            local_commands::local_clear,
+            local_commands::local_conversations,
+            #[cfg(desktop)]
+            local_commands::local_project_set,
+            #[cfg(desktop)]
+            local_commands::local_delete,
+            #[cfg(desktop)]
+            local_peers::local_peers,
+            #[cfg(desktop)]
+            local_peers::local_peers_on,
+            #[cfg(desktop)]
+            local_peers::local_pair_start,
+            #[cfg(desktop)]
+            local_peers::local_pair_cancel,
+            #[cfg(desktop)]
+            local_peers::local_pair_join,
+            #[cfg(desktop)]
+            local_peers::local_peer_forget,
+            #[cfg(desktop)]
+            local_peers::local_peer_address,
             #[cfg(desktop)]
             local_commands::local_busy,
             #[cfg(desktop)]

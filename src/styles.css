@@ -971,3 +971,13 @@ span.ink-wrap, span.ink-in { display: inline-block; }
 .local-ask { padding: 12px 14px; border: 1px solid var(--warn); max-width: 92ch; }
 .local-input { padding: 10px 18px 14px; border-top: 1px solid var(--line); }
 .local-input textarea { resize: vertical; min-height: 64px; }
+/* Conversation switcher above the feed, and conversation sync in the settings. */
+.local-convs { padding: 10px 18px; border-bottom: 1px solid var(--line); align-items: center; }
+.local-convs select { min-width: 0; }
+.local-agent > .flow-note { margin: 8px 18px 0; }
+.local-peers { gap: 14px; }
+.local-peer { padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px; }
+.local-dot { width: 9px; height: 9px; border-radius: 50%; flex: none; background: var(--muted); }
+.local-dot.ok { background: var(--ok); }
+.local-code { padding: 12px 14px; border: 1px solid var(--accent); border-radius: 10px; }
+.local-code-value { font-size: 1.5em; letter-spacing: 0.12em; font-weight: 600; }

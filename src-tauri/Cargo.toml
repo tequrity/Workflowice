@@ -1,6 +1,6 @@
 [package]
 name = "workflowice"
-version = "0.61.1"
+version = "0.62.0"
 description = "Chat-style work log with timers, daily reports, planner, notes and AI coding agents"
 license = "AGPL-3.0-only"
 edition = "2024"
@@ -84,7 +84,8 @@ axum-server = { version = "=0.9.2", default-features = false, features = ["tls-r
 rcgen = { version = "=0.14.11", default-features = false, features = ["ring"] }
 # HKDF — the hub.db key from the profile data key with a separate label; ring is already among rustls's dependencies.
 ring = "=0.17.14"
-# PC interface addresses (LAN, wg*/tun*) for the QR — Linux and Windows without external commands.
+# PC interface addresses (LAN, wg*/tun*) for the QR and the own-agent discovery beacon — Linux and Windows without
+# external commands.
 if-addrs = "=0.15.0"
 # Node certificate validity (the same version as in rcgen and on Android).
 time = "=0.3.55"

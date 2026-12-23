@@ -22,7 +22,7 @@ No celular, a lista de seções vem primeiro; a escolhida abre no lugar dela, e 
 - ativar ou desativar o registro do tempo de trabalho dos agentes e a execução dos agentes no tmux, alterar os comandos rápidos e os preços dos modelos para os custos;
 - escolher o shell dos terminais comuns do Flow (**Shell dos terminais**): no Windows, o padrão é o PowerShell;
 - ver quais agentes de IA estão instalados e conectados, instalar um agente, adicionar uma chave de API;
-- iniciar e parar seu agente próprio com seu próprio modelo, ou conectar um servidor de modelos;
+- iniciar e parar seu agente próprio com seu próprio modelo, ou conectar um servidor de modelos, e sincronizar as conversas dele entre seus computadores;
 - escolher os sons de notificação e de lembrete (“Som do tema” combina com o estilo escolhido);
 - iniciar com o sistema e minimizar para a bandeja;
 - ativar ou desativar <kbd>Copiar ao selecionar</kbd> (aba Sistema): o texto que você seleciona com o mouse em qualquer lugar do app vai direto para a área de transferência;
@@ -244,6 +244,19 @@ Se o modelo roda em outro computador (llama.cpp, vLLM, LM Studio, Ollama ou outr
 
 Um servidor assim é iniciado e parado pelo dono; aqui não há botões <kbd>Iniciar</kbd> e <kbd>Parar</kbd>. Um endereço `https://` só funciona com um certificado em que os navegadores confiam; para um servidor na sua rede doméstica, use `http://`.
 
+## Como sincronizar as conversas do agente próprio entre seus computadores
+
+As conversas do agente próprio vão direto entre seus computadores: sem servidor de sincronização, sem retransmissor e sem serviço externo. Os computadores se encontram na mesma rede ou por um endereço na sua VPN; não pela internet sem VPN.
+
+![Sincronização de conversas](../../img/settings-local-sync.png)
+
+1. Nos dois computadores, abra <kbd>Agente próprio</kbd> e ative **Sincronizar conversas com meus outros computadores**.
+2. Computadores de uma mesma [sincronização](#como-conectar-a-sincronização) se encontram sozinhos quando estão na mesma rede: o outro computador aparece na lista como "na rede".
+3. Conecte qualquer outro computador com um código: em um, pressione <kbd>Conectar um computador</kbd>, no outro, <kbd>Digitar código</kbd>, digite o código e pressione <kbd>Conectar</kbd>. O código vale por 10 minutos e só uma vez.
+4. Se os computadores não estiverem na mesma rede, mas na sua VPN, no segundo informe o endereço do primeiro em **Endereço do outro computador na VPN**. O primeiro o mostra no fim da seção: "Endereço deste computador para uma VPN".
+
+Daí em diante as conversas se juntam sozinhas assim que os dois computadores estão ligados e se veem; enquanto não conseguem, cada um trabalha por conta própria e nada se perde. Enquanto o agente trabalha numa conversa em um computador, o outro mostra isso, e você pode continuá-la quando o agente terminar. Uma conversa excluída é excluída também nos outros computadores. <kbd>Esquecer</kbd> remove um computador da lista: ele deixa de receber conversas daqui.
+
 ## Como manter o Claude Code em um disco separado
 
 As configurações, o login e as conversas do Claude Code podem ficar em uma pasta em um disco particular (por exemplo, removível) que você leva entre computadores e sistemas.
@@ -279,6 +292,9 @@ Só o tempo de trabalho conta (pausas não). O tempo dos agentes no Flow não co
 ![Janela de tarefa longa](../../img/reminder-long.png)
 
 ## Se algo deu errado
+
+- **Sincronização de conversas: o outro computador está "fora da rede".** Os dois precisam estar ligados, com a sincronização de conversas ativada, na mesma rede (ou com o endereço da VPN informado). Se estão na mesma rede mas não se veem, um firewall pode estar bloqueando UDP: permita o Workflowice no firewall (o Windows pergunta isso na primeira execução) ou a porta 47621 e a porta mostrada em "Endereço deste computador para uma VPN".
+- **Sincronização de conversas: "O outro computador não respondeu" depois do código.** Verifique o código (vale por 10 minutos e só uma vez; pressione <kbd>Conectar um computador</kbd> de novo se precisar) e se os computadores estão na mesma rede ou o endereço da VPN foi informado.
 
 - **Quadradinhos em vez de letras (chinês, japonês, hindi, bengali, árabe).** O app pega as fontes dessas escritas do sistema. O Windows e o Android as têm; no Linux, instale as fontes Noto (no Debian e no Ubuntu — `fonts-noto-core` e `fonts-noto-cjk`) e reinicie o app.
 - **No lugar da página — “Esta página não pôde ser exibida por causa de um erro. Suas entradas estão seguras.”** A página travou, mas o app continua funcionando: as seções à esquerda estão disponíveis. Pressione <kbd>Tentar de novo</kbd> ou vá para outra página. Se não resolver — <kbd>Recarregar o app</kbd>. Se continuar acontecendo, expanda <kbd>Detalhes</kbd> e envie ao desenvolvedor o que está escrito ali — só o nome do erro e o lugar no app, nenhuma das suas entradas (o app também grava isso no log: <kbd>Sobre</kbd> → <kbd>Abrir a pasta de logs</kbd>). “O app não pôde ser exibido por causa de um erro” na tela inteira significa o mesmo, mas a janela inteira travou.

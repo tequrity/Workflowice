@@ -22,7 +22,7 @@ Auf einem Telefon kommt zuerst die Liste der Bereiche; der gewählte öffnet sic
 - das Erfassen der Arbeitszeit von Agenten und das Ausführen von Agenten in tmux ein- oder ausschalten, Schnellbefehle und Modellpreise für die Kosten ändern;
 - die Shell für einfache Flow-Terminals wählen (**Shell für Terminals**): unter Windows ist es standardmäßig PowerShell;
 - sehen, welche KI-Agenten installiert und angemeldet sind, einen Agenten installieren, einen API-Schlüssel hinzufügen;
-- Ihren eigenen Agenten mit Ihrem eigenen Modell starten und stoppen oder einen Modellserver verbinden;
+- Ihren eigenen Agenten mit Ihrem eigenen Modell starten und stoppen oder einen Modellserver verbinden und seine Gespräche zwischen Ihren Computern synchronisieren;
 - Töne für Benachrichtigungen und Erinnerungen wählen („Ton des Stils“ passt zum gewählten Stil);
 - mit dem System starten und in den Infobereich minimieren;
 - <kbd>Beim Markieren kopieren</kbd> ein- oder ausschalten (Tab System): Text, den Sie irgendwo in der App mit der Maus markieren, kommt direkt in die Zwischenablage;
@@ -244,6 +244,19 @@ Wenn das Modell auf einem anderen Computer läuft (llama.cpp, vLLM, LM Studio, O
 
 Ein solcher Server wird von seinem Besitzer gestartet und gestoppt; hier gibt es keine Schaltflächen <kbd>Starten</kbd> und <kbd>Stoppen</kbd>. Eine `https://`-Adresse funktioniert nur mit einem Zertifikat, dem Browser vertrauen; für einen Server im Heimnetz verwenden Sie `http://`.
 
+## So synchronisieren Sie Gespräche des eigenen Agenten zwischen Ihren Computern
+
+Gespräche des eigenen Agenten gehen direkt zwischen Ihren Computern: kein Synchronisierungsserver, kein Relay und kein fremder Dienst. Die Computer finden einander im selben Netzwerk oder über eine Adresse in Ihrem VPN; über das Internet ohne VPN nicht.
+
+![Gesprächssynchronisierung](../../img/settings-local-sync.png)
+
+1. Öffnen Sie auf beiden Computern <kbd>Eigener Agent</kbd> und schalten Sie **Gespräche mit meinen anderen Computern synchronisieren** ein.
+2. Computer derselben [Synchronisierung](#so-verbinden-sie-die-synchronisierung) finden einander von selbst, wenn sie im selben Netzwerk sind: Der andere Computer erscheint in der Liste als „im Netzwerk“.
+3. Jeden anderen Computer verbinden Sie mit einem Code: Drücken Sie auf dem einen <kbd>Computer verbinden</kbd>, auf dem anderen <kbd>Code eingeben</kbd>, tippen Sie den Code ein und drücken Sie <kbd>Verbinden</kbd>. Der Code gilt 10 Minuten und nur einmal.
+4. Sind die Computer nicht im selben Netzwerk, aber in Ihrem VPN, tragen Sie auf dem zweiten die Adresse des ersten unter **Adresse des anderen Computers im VPN** ein. Der erste zeigt sie unten im Abschnitt: „Adresse dieses Computers für ein VPN“.
+
+Danach führen sich die Gespräche von selbst zusammen, sobald beide Computer eingeschaltet sind und einander sehen; solange das nicht geht, arbeitet jeder für sich, und nichts geht verloren. Während der Agent auf einem Computer in einem Gespräch arbeitet, zeigt der andere das an, und Sie können es fortsetzen, wenn der Agent fertig ist. Ein gelöschtes Gespräch wird auch auf den anderen Computern gelöscht. <kbd>Vergessen</kbd> entfernt einen Computer aus der Liste: Er bekommt von hier keine Gespräche mehr.
+
 ## So halten Sie Claude Code auf einem separaten Datenträger
 
 Einstellungen, Anmeldung und Unterhaltungen von Claude Code können in einem Ordner auf einem privaten (z. B. Wechsel-)Datenträger liegen, den Sie zwischen Computern und Systemen mitnehmen.
@@ -279,6 +292,9 @@ Gezählt wird nur die Arbeitszeit (Pausen nicht). Die Zeit von Agenten in Flow z
 ![Fenster „Lang laufende Aufgabe“](../../img/reminder-long.png)
 
 ## Wenn etwas schiefgelaufen ist
+
+- **Gesprächssynchronisierung: Der andere Computer ist „nicht im Netzwerk“.** Beide müssen eingeschaltet sein, mit eingeschalteter Gesprächssynchronisierung, im selben Netzwerk (oder mit eingetragener VPN-Adresse). Sind sie im selben Netzwerk, sehen einander aber nicht, blockiert vielleicht eine Firewall UDP: Erlauben Sie Workflowice in der Firewall (Windows fragt beim ersten Start danach) oder den Port 47621 und den Port, der unter „Adresse dieses Computers für ein VPN“ steht.
+- **Gesprächssynchronisierung: „Der andere Computer hat nicht geantwortet“ nach dem Code.** Prüfen Sie den Code (er gilt 10 Minuten und nur einmal; drücken Sie bei Bedarf erneut <kbd>Computer verbinden</kbd>) und ob die Computer im selben Netzwerk sind oder die VPN-Adresse eingetragen ist.
 
 - **Kästchen statt Buchstaben (Chinesisch, Japanisch, Hindi, Bengalisch, Arabisch).** Die App nimmt Schriften für diese Schriftsysteme aus dem System. Windows und Android haben sie; unter Linux installieren Sie die Noto-Schriften (unter Debian und Ubuntu — `fonts-noto-core` und `fonts-noto-cjk`) und starten die App neu.
 - **Statt der Seite — „Diese Seite konnte wegen eines Fehlers nicht angezeigt werden. Ihre Einträge sind sicher.“** Die Seite ist abgestürzt, die App funktioniert noch: Die Bereiche links sind verfügbar. Drücken Sie <kbd>Erneut versuchen</kbd> oder wechseln Sie zu einer anderen Seite. Hilft das nicht — <kbd>App neu laden</kbd>. Passiert es wiederholt, klappen Sie <kbd>Details</kbd> aus und senden Sie dem Entwickler, was dort steht — nur den Namen des Fehlers und die Stelle in der App, keine Ihrer Einträge (die App schreibt es auch ins Protokoll: <kbd>Info</kbd> → <kbd>Protokollordner öffnen</kbd>). „Die App konnte wegen eines Fehlers nicht angezeigt werden“ auf dem ganzen Bildschirm bedeutet dasselbe, nur ist das ganze Fenster abgestürzt.

@@ -26,6 +26,7 @@ const GUIDES = [
   ["flow-conversation", "page=flow&theme=dark&conv=1", 1440, 900],
   ["flow-local", "page=flow&local=1&chan=6", 1440, 900],
   ["settings-local", "page=settings&tab=8&local=1", 1440, 900],
+  ["settings-local-sync", "page=settings&tab=8&local=1&peers=1&peerCode=1", 1440, 1340],
   ["notes-history", "page=notes&note=n2&history=1", 1440, 900],
   ["notes-templates", "page=notes&note=n2&theme=dark&tpl=1", 1440, 900],
   ["notes-import", "page=notes&note=n2&more=1", 1440, 900],

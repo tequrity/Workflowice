@@ -1115,7 +1115,46 @@ export const de: Record<Key, string> = {
   "local.usage": "{used} von {total} Token · {speed} Tok/s",
   "local.enterHint": "Enter sendet, Umschalt+Enter beginnt eine neue Zeile",
   "local.newChat": "Neues Gespräch",
-  "local.newChatConfirm": "Ein neues Gespräch beginnen? Dieses wird gelöscht.",
+  "local.conversation": "Gespräch",
+  "local.untitled": "Ohne Titel",
+  "local.branch": "Zweig von einem anderen Computer",
+  "local.deleteChat": "Gespräch löschen",
+  "local.deleteChatConfirm":
+    "Dieses Gespräch löschen? Es wird auch auf Ihren anderen Computern gelöscht, die Gespräche teilen.",
+  "local.busyElsewhere":
+    "Der Agent arbeitet gerade auf Ihrem anderen Computer in diesem Gespräch. Sie können es hier fortsetzen, sobald er fertig ist.",
+  "local.project": "Projekt für Gespräche",
+  "local.projectHint":
+    "Gespräche des eigenen Agenten gelten für alle Kanäle dieses Projekts, auch auf Ihren anderen Computern. Das Projekt wird aus dem git-Repository oder dem Ordnernamen ermittelt; ändern Sie es nur, wenn es auf dem anderen Computer anders heißt.",
+  "local.sync.title": "Gesprächssynchronisierung",
+  "local.sync.on": "Gespräche mit meinen anderen Computern synchronisieren",
+  "local.sync.hint":
+    "Direkt zwischen Ihren Computern: ohne Synchronisierungsserver und ohne Vermittler. Die Computer finden sich in einem Netzwerk oder über eine Adresse in Ihrem VPN; nicht über das Internet ohne VPN.",
+  "local.sync.none":
+    "Noch keine anderen Computer. Computer einer Synchronisierung finden sich von selbst, wenn sie in einem Netzwerk sind; verbinden Sie jeden anderen mit einem Code.",
+  "local.sync.online": "im Netzwerk",
+  "local.sync.away": "nicht im Netzwerk",
+  "local.sync.synced": "synchronisiert {time}",
+  "local.sync.address": "Adresse im VPN",
+  "local.sync.addressHint": "IP oder IP:Port, wenn der Computer nicht in diesem Netzwerk ist",
+  "local.sync.saveAddress": "Adresse speichern",
+  "local.sync.forget": "Vergessen",
+  "local.sync.forgetConfirm":
+    "Den Computer „{name}“ vergessen? Er erhält von hier keine Gespräche mehr; Gespräche, die er schon hat, bleiben auf beiden.",
+  "local.sync.connect": "Computer verbinden",
+  "local.sync.codeLabel": "Code für den anderen Computer:",
+  "local.sync.codeHint":
+    "Geben Sie ihn auf dem anderen Computer ein: Einstellungen → Eigener Agent → Code eingeben. Der Code gilt 10 Minuten und nur einmal.",
+  "local.sync.enter": "Code eingeben",
+  "local.sync.codeField": "Code vom anderen Computer",
+  "local.sync.peerAddress": "Adresse des anderen Computers im VPN",
+  "local.sync.peerAddressHint": "Optional: nur nötig, wenn die Computer nicht in einem Netzwerk sind.",
+  "local.sync.join": "Verbinden",
+  "local.sync.searching": "Computer wird gesucht…",
+  "local.sync.joined": "Verbunden: {name}",
+  "local.sync.thisAddress": "Adresse dieses Computers für ein VPN: {list}",
+  "local.sync.noDiscovery":
+    "Der Suchport 47621 ist von einem anderen Programm belegt: Computer im Netzwerk finden diesen nicht von selbst, nur eingegebene Adressen funktionieren.",
   "local.stopTurn": "Stoppen",
   "local.send": "Senden",
   "agents.intro":

@@ -1096,7 +1096,46 @@ export const en: Record<Key, string> = {
   "local.usage": "{used} of {total} tokens · {speed} tok/s",
   "local.enterHint": "Enter sends, Shift+Enter starts a new line",
   "local.newChat": "New conversation",
-  "local.newChatConfirm": "Start a new conversation? This one will be deleted.",
+  "local.conversation": "Conversation",
+  "local.untitled": "Untitled",
+  "local.branch": "branch from another computer",
+  "local.deleteChat": "Delete conversation",
+  "local.deleteChatConfirm":
+    "Delete this conversation? It will also be deleted on your other computers that share conversations.",
+  "local.busyElsewhere":
+    "The agent is working in this conversation on your other computer right now. You can continue it here when it is done.",
+  "local.project": "Project for conversations",
+  "local.projectHint":
+    "Own-agent conversations are shared by all channels of this project, also on your other computers. The project is found from the git repository or the folder name; change it only if it is named differently on the other computer.",
+  "local.sync.title": "Conversation sync",
+  "local.sync.on": "Sync conversations with my other computers",
+  "local.sync.hint":
+    "Directly between your computers: no sync server and no relay. Computers find each other on one network or at an address in your VPN; not over the internet without a VPN.",
+  "local.sync.none":
+    "No other computers yet. Computers of one sync find each other by themselves when they are on one network; connect any other with a code.",
+  "local.sync.online": "on the network",
+  "local.sync.away": "not on the network",
+  "local.sync.synced": "synced {time}",
+  "local.sync.address": "Address in the VPN",
+  "local.sync.addressHint": "IP or IP:port, if the computer is not on this network",
+  "local.sync.saveAddress": "Save address",
+  "local.sync.forget": "Forget",
+  "local.sync.forgetConfirm":
+    "Forget the computer “{name}”? It will no longer get conversations from here; conversations it already has stay on both.",
+  "local.sync.connect": "Connect a computer",
+  "local.sync.codeLabel": "Code for the other computer:",
+  "local.sync.codeHint":
+    "Enter it on the other computer: Settings → Own agent → Enter code. The code works for 10 minutes and only once.",
+  "local.sync.enter": "Enter code",
+  "local.sync.codeField": "Code from the other computer",
+  "local.sync.peerAddress": "Address of the other computer in the VPN",
+  "local.sync.peerAddressHint": "Optional: needed only if the computers are not on one network.",
+  "local.sync.join": "Connect",
+  "local.sync.searching": "Looking for the computer…",
+  "local.sync.joined": "Connected: {name}",
+  "local.sync.thisAddress": "This computer's address for a VPN: {list}",
+  "local.sync.noDiscovery":
+    "The discovery port 47621 is taken by another program: computers on the network will not find this one by themselves, only typed addresses work.",
   "local.stopTurn": "Stop",
   "local.send": "Send",
   "agents.intro":
