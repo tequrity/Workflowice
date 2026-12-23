@@ -24,7 +24,9 @@ jobs:
         run: |
           sudo apt-get update
           sudo apt-get install -y build-essential libssl-dev libwebkit2gtk-4.1-dev librsvg2-dev libayatana-appindicator3-dev \
-            python3-pil python3-yaml
+            python3-pil python3-yaml fonts-noto-cjk
+          # fonts-noto-cjk: the browser layout check measures Chinese and Japanese labels; without these fonts the
+          # runner draws them as narrow placeholder boxes and the short settings menu names look hidden.
       - uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
         with:
           path: |
