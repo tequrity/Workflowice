@@ -2,6 +2,10 @@
 // Ukrainian: on the way out of the fake core, strings are translated by fragment replacement (longer ones first); on
 // the way in, Flow paths are mapped back.
 const PAIRS: [string, string][] = [
+  ["Додай на сайт пекарні сторінку з цінами", "Add a price page to the bakery website"],
+  ["Кнопка «Замовити» не працює на телефоні", "The “Order” button doesn’t work on phones"],
+  ["Зроби анімацію як на відео", "Make the animation like in the video"],
+  ["Розбери таблицю замовлень за грудень", "Sort out the December orders table"],
   ["Перевір, чи бот не пише токен у журнал.", "Check whether the bot writes its token to the log."],
   ["Знайди, де бот не перевіряє розмір файлу", "Find where the bot does not check the file size"],
   ["dir:бот замовлень", "dir:order bot"],
@@ -27,9 +31,12 @@ const PAIRS: [string, string][] = [
   ["Святковий торт №118 у формі рукавички", "Birthday cake #118 shaped like a mitten"],
   [
     "Вивіска до свята — чекаю ~~розміри~~ ескіз від дизайнерки",
-    "Holiday sign — waiting for ~~sizes~~ the designer's sketch",
+    "Holiday sign — waiting for ~~the sizes~~ the designer's sketch",
   ],
-  ["Вивіска до свята — чекаю розміри ескіз від дизайнерки", "Holiday sign — waiting for sizes the designer's sketch"],
+  [
+    "Вивіска до свята — чекаю розміри ескіз від дизайнерки",
+    "Holiday sign — waiting for the sizes the designer's sketch",
+  ],
   ["Вивіска до свята", "Holiday sign"],
   ["Рецепт: [хліб на заквасці](https://example.org/bread)", "Recipe: [sourdough bread](https://example.org/bread)"],
   ["Рецепт: хліб на заквасці", "Recipe: sourdough bread"],

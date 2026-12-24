@@ -470,11 +470,18 @@ mod tests {
     ];
 
     /// Deliberate exceptions: (file, start of the text, why).
-    const ALLOWED: &[(&str, &str, &str)] = &[(
-        "notes/transfer.rs",
-        "Вхідні",
-        "folder name on disk, shared by all devices and languages",
-    )];
+    const ALLOWED: &[(&str, &str, &str)] = &[
+        (
+            "notes/transfer.rs",
+            "Вхідні",
+            "folder name on disk, shared by all devices and languages",
+        ),
+        (
+            "flow/sessions/gemini.rs",
+            "Отправлен запрос ",
+            "a title prefix Google Takeout writes in Russian, read from the export, never shown",
+        ),
+    ];
 
     /// Code without test modules: a `#[cfg(test)] mod … { … }` block and a `#[cfg(test)] mod …;` line are replaced with
     /// empty lines, which preserves line numbers. Cutting the file at the first test module instead would leave

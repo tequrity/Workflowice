@@ -14,6 +14,9 @@ This is where AI agents work: Claude Code, OpenCode, Gemini CLI, Codex or any co
 - see where an agent wrote something while you were elsewhere (blue dot) and where it is **waiting for you** (yellow dot + notification);
 - see each project's git state: uncommitted files and, separately for every server (GitHub, Forgejo…), whether everything is pushed;
 - create folders and `.md` notes in the projects folder, rename them or move them to the trash;
+- start a new session with the agent, resume any earlier one or compact a long conversation — in the channel menu ⋯;
+- paste a screenshot, a video or any file into the conversation — <kbd>Ctrl+V</kbd> or drag it onto the agent's window;
+- move a conversation from one agent to another, including from ChatGPT, Claude.ai or Gemini;
 - open `.md` files (a plan, `README.md`, `PLAN.md`) in the editor right here.
 
 ## How to start working on a project
@@ -119,6 +122,47 @@ Conversations belong to the project, not to the channel: they show in every chan
 2. Pick a command — the text goes into the agent's terminal (and is sent right away if set so).
 3. Your own commands — <kbd>Edit commands…</kbd> in the same menu (opens "Settings → Flow").
 
+## How to start a new session or resume an earlier one
+
+Long conversations wear agents out: they get confused and make things up more often. Then it is better to start a new session — the old one doesn't go anywhere.
+
+1. Click ⋯ next to the channel name (or right-click the channel).
+2. Choose <kbd>New session</kbd> — the agent restarts with a clean conversation. If it is working right now, the app asks first.
+3. To go back to an earlier one — <kbd>Resume a session…</kbd>: the list shows each one's title (the first words of the conversation), when it was and how big it is. Click the one you need.
+4. Don't want to lose the conversation, but the agent is already drifting — <kbd>Compact the conversation</kbd>: the agent briefly retells itself what happened.
+
+When a conversation gets long, a quiet bar with the same buttons appears above the terminal; hide it with ✕.
+
+![Choosing a session](../../img/flow-session-menu.png)
+
+The same menu has <kbd>Copy the session ID</kbd> (to open this conversation in a regular terminal), <kbd>Open the project folder</kbd> and <kbd>Duplicate the channel</kbd> — a second agent in the same folder.
+
+## How to paste a screenshot, a video or any file
+
+1. Copy a screenshot (or a file in the file manager).
+2. Click into the agent's terminal and press <kbd>Ctrl+V</kbd> — or just drag the file onto the agent's window.
+3. The file's path appears in the agent's prompt — add what to do with it and send.
+
+Any file works: HTML, CSS, a spreadsheet, a PDF, an archive. The agent reads it itself. From a video the app also takes 8 frames — agents can look at pictures, not at video. Pasted files are kept in the app's own folder and removed by themselves after 7 days.
+
+## How to move a conversation to another agent
+
+1. In the channel menu ⋯ choose <kbd>Export the conversation…</kbd>, click the conversation and pick a folder. A folder with the conversation appears there: `conversation.md` (the whole conversation as text), `media/` (pictures, sound, video) and `original/` (the agent's own file).
+2. In another agent's channel — <kbd>Import a conversation…</kbd> and pick `conversation.md` from that folder. The agent gets the conversation and continues from there.
+3. Imported into the same agent (for example, on another computer), the conversation is restored exactly as it was.
+
+**From ChatGPT, Claude.ai or Gemini.** First download your data in the service itself:
+
+- ChatGPT — "Settings → Data controls → Export data", the archive comes by email;
+- Claude.ai — "Settings → Privacy → Export data";
+- Gemini — [Google Takeout](https://takeout.google.com), only "My Activity" → "Gemini Apps" (JSON is more reliable than HTML).
+
+Then in a channel — <kbd>Import a conversation…</kbd>, pick the downloaded `.zip` and click the conversation in the list.
+
+What comes over: ChatGPT — text, pictures and sound; Claude.ai — text and the contents of attached documents (its archive has no pictures, only their names); Gemini — prompts, answers and attached files. Gemini keeps single prompts rather than conversations: the app puts them together by the conversation link, and where there is none, by time (a pause of more than 30 minutes starts a new conversation).
+
+> An export is plain files without encryption. Before passing them on, check that there are no passwords or keys in them.
+
 ## How to open a terminal next to the agent
 
 1. The agent must run in tmux. In the channel header click the split button.
@@ -213,4 +257,9 @@ Long lines in this text are not broken by screen wrapping, and an agent's tables
 - **The own agent answers very slowly.** The model doesn't fit on the graphics card and partly runs on the processor. Lower the conversation memory, close other programs that use the graphics card, or choose a smaller model.
 - **Search finds nothing.** Only conversations with Claude Code are searched for now. Check the word is spelled as in the conversation.
 - **The agent's timer runs although I'm not working.** The agent is printing something (e.g. a long build) — that is its work. Stop the agent ■ or turn tracking off in settings.
+- **"Resume a session…" shows an empty list.** There were no conversations with this agent in this folder yet, or the agent changed how it keeps sessions. "New session" and "Continue the last one" work either way.
+- **A screenshot doesn't paste.** Click into the agent's terminal first. If the clipboard has a picture but nothing is pasted, save the screenshot as a file and drag it onto the window.
+- **A video came without frames.** The system lacks a codec for this format. The agent still got the video's path; convert it to MP4 or WebM if you need the frames.
+- **"This isn't an export archive…".** Pick the `.zip` the service sent, without unpacking it. For Gemini, the Takeout must include "My Activity".
+- **"The conversations in the archive couldn't be read".** The service changed its export format. Report it in Issues on GitHub; meanwhile you can import the conversation as text: save it as a `.md` file and pick it in <kbd>Import a conversation…</kbd>.
 - **"no price" in costs.** The model is not in the price table — add it in "Settings → Flow → Model prices".

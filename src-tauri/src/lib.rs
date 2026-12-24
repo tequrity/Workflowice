@@ -18,6 +18,8 @@ pub mod flow_commands;
 #[cfg(desktop)]
 pub mod flow_logs;
 #[cfg(desktop)]
+mod flow_sessions;
+#[cfg(desktop)]
 pub mod flow_worklog;
 pub mod fsutil;
 pub mod github_update;
@@ -647,6 +649,20 @@ pub fn run() {
             flow_commands::flow_save,
             #[cfg(desktop)]
             flow_commands::flow_logs_open,
+            #[cfg(desktop)]
+            flow_sessions::flow_sessions,
+            #[cfg(desktop)]
+            flow_sessions::flow_session_export,
+            #[cfg(desktop)]
+            flow_sessions::flow_session_import,
+            #[cfg(desktop)]
+            flow_sessions::flow_chat_take,
+            #[cfg(desktop)]
+            flow_sessions::flow_file_save,
+            #[cfg(desktop)]
+            flow_sessions::flow_open_dir,
+            #[cfg(desktop)]
+            flow_sessions::flow_clipboard_paste,
             #[cfg(desktop)]
             flow_commands::flow_git,
             #[cfg(desktop)]

@@ -3907,7 +3907,7 @@ dependencies = [
 
 [[package]]
 name = "workflowice-sync"
-version = "0.62.1"
+version = "0.63.0"
 dependencies = [
  "axum",
  "axum-server",

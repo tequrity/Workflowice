@@ -35,6 +35,8 @@ const PATHS = {
   history: "M3 12a9 9 0 1 0 3-6.7L3 8M3 3v5h5M12 7v5l3 2",
   plus: "M12 5v14M5 12h14",
   minus: "M5 12h14",
+  compress: "M4 8h16M4 16h16M12 2v4M9 4l3 2 3-2M12 22v-4M9 20l3-2 3 2",
+  duplicate: "M9 9h11v11H9zM5 15H4V4h11v1M14.5 12v5M12 14.5h5",
   notes: "M6 3h10l4 4v14H6zM6 3H4v18h2M10 9h6M10 13h6M10 17h4",
   star: "M12 3l2.8 5.7 6.2.9-4.5 4.4 1 6.2L12 17.3 6.5 20.2l1-6.2L3 9.6l6.2-.9z",
   ban: "M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM5.6 5.6l12.8 12.8",

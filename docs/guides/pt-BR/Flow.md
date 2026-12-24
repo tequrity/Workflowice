@@ -14,6 +14,9 @@
 - ver onde um agente escreveu algo enquanto você estava em outro lugar (ponto azul) e onde ele está **esperando você** (ponto amarelo + notificação);
 - ver o estado do git de cada projeto: arquivos sem commit e, separadamente para cada servidor (GitHub, Forgejo…), se tudo foi enviado;
 - criar pastas e notas `.md` na pasta de projetos, renomeá-las ou movê-las para a lixeira;
+- começar uma nova sessão com o agente, retomar qualquer sessão anterior ou compactar uma conversa longa — no menu do canal ⋯;
+- colar na conversa uma captura de tela, um vídeo ou qualquer arquivo — <kbd>Ctrl+V</kbd> ou arrastando para a janela do agente;
+- levar uma conversa de um agente para outro, inclusive do ChatGPT, Claude.ai ou Gemini;
 - abrir arquivos `.md` (um plano, `README.md`, `PLAN.md`) no editor aqui mesmo.
 
 ## Como começar a trabalhar em um projeto
@@ -119,6 +122,47 @@ As conversas pertencem ao projeto, não ao canal: elas aparecem em todos os cana
 2. Escolha um comando — o texto vai para o terminal do agente (e é enviado na hora, se estiver configurado assim).
 3. Seus próprios comandos — <kbd>Editar comandos…</kbd> no mesmo menu (abre “Configurações → Flow”).
 
+## Como começar uma nova sessão ou retomar uma anterior
+
+Conversas longas cansam os agentes: eles se confundem e inventam coisas com mais frequência. Aí é melhor começar uma nova sessão — a antiga não se perde.
+
+1. Clique em ⋯ ao lado do nome do canal (ou clique com o botão direito no canal).
+2. Escolha <kbd>Nova sessão</kbd> — o agente reinicia com uma conversa limpa. Se ele estiver trabalhando nesse momento, o app pergunta antes.
+3. Para voltar a uma anterior — <kbd>Retomar uma sessão…</kbd>: a lista mostra o título de cada uma (as primeiras palavras da conversa), quando foi e o tamanho. Clique na que você precisa.
+4. Não quer perder a conversa, mas o agente já está se perdendo — <kbd>Compactar a conversa</kbd>: o agente resume para si mesmo o que aconteceu.
+
+Quando uma conversa fica longa, aparece acima do terminal uma barra discreta com os mesmos botões; esconda-a com ✕.
+
+![Escolher uma sessão](../../img/flow-session-menu.png)
+
+No mesmo menu há <kbd>Copiar o ID da sessão</kbd> (para abrir esta conversa em um terminal comum), <kbd>Abrir a pasta do projeto</kbd> e <kbd>Duplicar o canal</kbd> — um segundo agente na mesma pasta.
+
+## Como colar uma captura de tela, um vídeo ou qualquer arquivo
+
+1. Copie uma captura de tela (ou um arquivo no gerenciador de arquivos).
+2. Clique no terminal do agente e pressione <kbd>Ctrl+V</kbd> — ou simplesmente arraste o arquivo para a janela do agente.
+3. O caminho do arquivo aparece na linha de entrada do agente — escreva o que fazer com ele e envie.
+
+Qualquer arquivo serve: HTML, CSS, uma planilha, um PDF, um arquivo compactado. O agente lê sozinho. De um vídeo o app também tira 8 quadros — os agentes conseguem ver imagens, mas não vídeo. Os arquivos colados ficam na pasta própria do app e são apagados sozinhos depois de 7 dias.
+
+## Como levar uma conversa para outro agente
+
+1. No menu do canal ⋯ escolha <kbd>Exportar a conversa…</kbd>, clique na conversa e escolha uma pasta. Lá aparece uma pasta com a conversa: `conversation.md` (a conversa inteira em texto), `media/` (imagens, som, vídeo) e `original/` (o arquivo do próprio agente).
+2. No canal de outro agente — <kbd>Importar uma conversa…</kbd> e escolha `conversation.md` dessa pasta. O agente recebe a conversa e continua dali.
+3. Importada no mesmo agente (por exemplo, em outro computador), a conversa é restaurada exatamente como estava.
+
+**Do ChatGPT, Claude.ai ou Gemini.** Primeiro baixe seus dados no próprio serviço:
+
+- ChatGPT — “Configurações → Controles de dados → Exportar dados”, o arquivo chega por e-mail;
+- Claude.ai — “Configurações → Privacidade → Exportar dados”;
+- Gemini — [Google Takeout](https://takeout.google.com), só “Minha atividade” → “Apps do Gemini” (JSON é mais confiável que HTML).
+
+Depois, em um canal — <kbd>Importar uma conversa…</kbd>, escolha o `.zip` baixado e clique na conversa na lista.
+
+O que vem junto: ChatGPT — texto, imagens e som; Claude.ai — texto e o conteúdo dos documentos anexados (o arquivo dele não tem imagens, só os nomes delas); Gemini — pedidos, respostas e arquivos anexados. O Gemini guarda pedidos soltos em vez de conversas: o app junta-os pelo link da conversa e, onde não houver link, pelo horário (uma pausa de mais de 30 minutos começa uma nova conversa).
+
+> Uma exportação são arquivos comuns, sem criptografia. Antes de repassá-los, confira se não há senhas ou chaves neles.
+
 ## Como abrir um terminal ao lado do agente
 
 1. O agente precisa estar rodando no tmux. No cabeçalho do canal, clique no botão de dividir.
@@ -213,4 +257,9 @@ Linhas longas nesse texto não ficam quebradas pela largura da tela, e as tabela
 - **O agente próprio responde muito devagar.** O modelo não cabe na placa de vídeo e roda em parte no processador. Diminua a memória da conversa, feche outros programas que usam a placa de vídeo ou escolha um modelo menor.
 - **A pesquisa não encontra nada.** Por enquanto, só as conversas com o Claude Code são pesquisadas. Confira se a palavra está escrita como na conversa.
 - **O cronômetro do agente corre, embora eu não esteja trabalhando.** O agente está imprimindo algo (por exemplo, uma compilação longa) — esse é o trabalho dele. Pare o agente com ■ ou desative o registro nas configurações.
+- **“Retomar uma sessão…” mostra uma lista vazia.** Ainda não houve conversas com este agente nesta pasta, ou o agente mudou a forma de guardar as sessões. “Nova sessão” e “Continuar a última” funcionam de qualquer forma.
+- **Uma captura de tela não é colada.** Clique primeiro no terminal do agente. Se há uma imagem na área de transferência, mas nada é colado, salve a captura como arquivo e arraste-a para a janela.
+- **Um vídeo chegou sem quadros.** Falta ao sistema um codec para esse formato. O agente recebeu mesmo assim o caminho do vídeo; converta-o para MP4 ou WebM se precisar dos quadros.
+- **“Isto não é um arquivo de exportação…”.** Escolha o `.zip` que o serviço enviou, sem descompactá-lo. Para o Gemini, o Takeout precisa incluir “Minha atividade”.
+- **“Não foi possível ler as conversas do arquivo…”.** O serviço mudou o formato de exportação. Avise em Issues no GitHub; enquanto isso, você pode importar a conversa como texto: salve-a como arquivo `.md` e escolha-o em <kbd>Importar uma conversa…</kbd>.
 - **“sem preço” nos custos.** O modelo não está na tabela de preços — adicione-o em “Configurações → Flow → Preços dos modelos”.

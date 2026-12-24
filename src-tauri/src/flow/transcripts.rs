@@ -26,6 +26,28 @@ pub struct Turn {
     pub at: Option<DateTime<Local>>,
     pub text: String,
     pub actions: Vec<String>,
+    /// Pictures, sound, video and documents of the message, only when asked for (an export); empty otherwise.
+    pub media: Vec<Media>,
+}
+
+/// A file inside a conversation (a pasted screenshot, a picture a tool read, a PDF).
+#[derive(Debug, Clone, PartialEq)]
+pub struct Media {
+    /// MIME type, e.g. `image/png`.
+    pub mime: String,
+    pub bytes: Vec<u8>,
+}
+
+/// A base64 `source` block of Claude Code (`{"type":"base64","media_type":…,"data":…}`) as a file.
+fn media_of(block: &Value) -> Option<Media> {
+    let src = block.get("source")?;
+    if src.get("type").and_then(Value::as_str) != Some("base64") {
+        return None;
+    }
+    let mime = src.get("media_type").and_then(Value::as_str)?.to_string();
+    let data = src.get("data").and_then(Value::as_str)?;
+    let bytes = data_encoding::BASE64.decode(data.as_bytes()).ok()?;
+    Some(Media { mime, bytes })
 }
 
 /// A conversation from one agent session file.
@@ -45,7 +67,7 @@ fn ts(v: &Value) -> Option<DateTime<Local>> {
 
 /// Claude Code's service insertions in the user's messages (system reminders, local command output) aren't part of
 /// the conversation.
-fn clean_person_text(s: &str) -> String {
+pub(crate) fn clean_person_text(s: &str) -> String {
     let mut out = s.to_string();
     for tag in [
         "system-reminder",
@@ -111,6 +133,12 @@ fn action(block: &Value) -> String {
 /// A Claude Code conversation from its `.jsonl`. Side branches (subagents) and service records are skipped, and
 /// consecutive agent records are merged into one message.
 pub fn parse_claude(jsonl: &str) -> Conversation {
+    parse_claude_with(jsonl, false)
+}
+
+/// [`parse_claude`], and with `media` also the pictures and documents of each message: those the person pasted, and
+/// those a tool showed the agent (attached to the agent's message).
+pub fn parse_claude_with(jsonl: &str, media: bool) -> Conversation {
     let mut c = Conversation {
         session: String::new(),
         started: None,
@@ -153,6 +181,9 @@ pub fn parse_claude(jsonl: &str) -> Conversation {
         let content = v.pointer("/message/content");
         let mut text = Vec::new();
         let mut actions = Vec::new();
+        let mut files = Vec::new();
+        // What a tool showed the agent arrives in a "user" record: it belongs to the agent's message.
+        let mut shown = Vec::new();
         match content {
             Some(Value::String(s)) => text.push(s.clone()),
             Some(Value::Array(blocks)) => {
@@ -162,11 +193,22 @@ pub fn parse_claude(jsonl: &str) -> Conversation {
                             text.extend(b.get("text").and_then(Value::as_str).map(str::to_string))
                         }
                         Some("tool_use") => actions.push(action(b)),
+                        Some("image" | "document") if media => files.extend(media_of(b)),
+                        Some("tool_result") if media => {
+                            if let Some(Value::Array(inner)) = b.get("content") {
+                                shown.extend(inner.iter().filter_map(media_of));
+                            }
+                        }
                         _ => {} // thinking, tool_result, images: not logged
                     }
                 }
             }
             _ => {}
+        }
+        if !shown.is_empty()
+            && let Some(last) = c.turns.last_mut().filter(|t| t.who == Who::Agent)
+        {
+            last.media.extend(shown);
         }
         let who = if kind == "user" {
             Who::Person
@@ -178,7 +220,7 @@ pub fn parse_claude(jsonl: &str) -> Conversation {
             text = clean_person_text(&text);
         }
         let text = text.trim().to_string();
-        if text.is_empty() && actions.is_empty() {
+        if text.is_empty() && actions.is_empty() && files.is_empty() {
             continue;
         }
         match c.turns.last_mut() {
@@ -190,12 +232,14 @@ pub fn parse_claude(jsonl: &str) -> Conversation {
                     last.text.push_str(&text);
                 }
                 last.actions.extend(actions);
+                last.media.extend(files);
             }
             _ => c.turns.push(Turn {
                 who,
                 at,
                 text,
                 actions,
+                media: files,
             }),
         }
     }
@@ -247,7 +291,7 @@ pub fn to_markdown(c: &Conversation, m: &Meta, lang: Lang) -> String {
         m.agent,
         c.session
     );
-    for t in &c.turns {
+    for (i, t) in c.turns.iter().enumerate() {
         let who = if t.who == Who::Person {
             person
         } else {
@@ -269,8 +313,39 @@ pub fn to_markdown(c: &Conversation, m: &Meta, lang: Lang) -> String {
                 out.push_str(&format!("- 🔧 {a}\n"));
             }
         }
+        // Files of the message lie next to the text (see `media_name`): pictures are shown, the rest are links.
+        for (n, f) in t.media.iter().enumerate() {
+            let name = media_name(i, n, &f.mime);
+            if f.mime.starts_with("image/") {
+                out.push_str(&format!("\n![{name}](media/{name})\n"));
+            } else {
+                out.push_str(&format!("\n[{name}](media/{name})\n"));
+            }
+        }
     }
     out
+}
+
+/// File name of the `n`-th file of message `turn` in the `media/` folder of an export.
+pub fn media_name(turn: usize, n: usize, mime: &str) -> String {
+    let ext = match mime {
+        "image/png" => "png",
+        "image/jpeg" => "jpg",
+        "image/gif" => "gif",
+        "image/webp" => "webp",
+        "application/pdf" => "pdf",
+        "audio/mpeg" => "mp3",
+        "audio/wav" | "audio/x-wav" => "wav",
+        "audio/ogg" => "ogg",
+        "video/mp4" => "mp4",
+        "video/webm" => "webm",
+        _ => mime
+            .rsplit('/')
+            .next()
+            .filter(|e| e.chars().all(|c| c.is_ascii_alphanumeric()))
+            .unwrap_or("bin"),
+    };
+    format!("{:03}-{}.{ext}", turn + 1, n + 1)
 }
 
 /// Log file name: session start date and time plus the channel name (without characters forbidden in file names).

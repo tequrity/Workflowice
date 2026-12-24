@@ -57,8 +57,9 @@ Usage: ./Workflowice.sh [command]
   build [linux|windows|android]  build the package and portable version into builds/<platform>/ (android — phone APK)
                         (windows — on Windows itself, in Git Bash)
   tidy-builds           sort builds/ into per-platform directories and keep the 3 newest versions in each
-  demo-video [promo|reel]  record a demo video on made-up data into builds/docs/ (no argument — ~2 min walkthrough;
-                        promo — Ukrainian promo ~7 min 1920×1080, reel — English Reel 1080×1920 ~1 min)
+  demo-video [promo|reel|story]  record a demo video on made-up data into builds/docs/ (no argument — ~2 min
+                        walkthrough; promo — Ukrainian promo ~7 min 1920×1080, reel — English Reel 1080×1920 ~1 min,
+                        story — Instagram story for vibe coders 1080×1920 ~30 s, Ukrainian and English)
   package-test [package.deb] [previous.deb]
                         test the package on a clean Debian 13 (podman): install, launch, upgrade
                         from the previous version keeping data, refusal to install an older version$(winvm_help)
@@ -280,8 +281,9 @@ ensure_ffmpeg() {
 cmd_demo_video() {
   case "${1:-}" in
     promo|reel) cmd_promo_video "$1"; return;;
+    story) cmd_promo_video story uk && cmd_promo_video story en; return;;
     "") ;;
-    *) die "Unknown video kind: $1 (promo or reel)";;
+    *) die "Unknown video kind: $1 (promo, reel or story)";;
   esac
   use_tools
   ensure_ffmpeg
@@ -300,21 +302,23 @@ cmd_demo_video() {
 }
 
 # Promo videos: e2e/video/promo.mjs — Ukrainian, 1920×1080, ~7 min; e2e/video/reel.mjs — Instagram Reel
-# in English, 1080×1920, ~1 min. Output only in builds/docs/. Frames go to
+# in English, 1080×1920, ~1 min; e2e/video/story.mjs <lang> — Instagram story for vibe coders, 1080×1920, ~30 s.
+# Output only in builds/docs/. Frames go to
 # builds/.rec-<kind>/ (on the project disk, not /tmp: 8 min of 1080p frames is several GB); removed after encoding.
 cmd_promo_video() {
-  local kind="$1" rec out size
+  local kind="$1" lang="${2:-}" rec out size
   use_tools
   ensure_ffmpeg
   # shellcheck source=e2e/demo-server.sh
   source "$ROOT/e2e/demo-server.sh"
   [[ -n "$chrome" ]] || die "Chrome or Chromium is required"
   demo_start || die "The demo failed to start"
-  rec="$ROOT/builds/.rec-$kind"
+  rec="$ROOT/builds/.rec-$kind${lang:+-$lang}"
   rm -rf "$rec"
   say "Recording video \"$kind\"…"
-  node "e2e/video/$kind.mjs" "http://127.0.0.1:$port/e2e/demo.html" "$chrome" "$rec" || die "A scenario step failed — see $rec/log.txt and $rec/shots/"
+  node "e2e/video/$kind.mjs" "http://127.0.0.1:$port/e2e/demo.html" "$chrome" "$rec" ${lang:+"$lang"} || die "A scenario step failed — see $rec/log.txt and $rec/shots/"
   if [[ "$kind" == promo ]]; then size="1920:1080"; out="$BUILDS_DOCS/Workflowice-promo-uk-$(version).mp4"
+  elif [[ "$kind" == story ]]; then size="1080:1920"; out="$BUILDS_DOCS/Workflowice-story-$lang-$(version).mp4"
   else size="1080:1920"; out="$BUILDS_DOCS/Workflowice-reel-en-$(version).mp4"; fi
   mkdir -p "$BUILDS_DOCS"
   # No audio (no track), H.264 yuv420p, 30 fps, moov at the start — accepted by both Instagram and players.

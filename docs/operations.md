@@ -29,7 +29,7 @@ for a menu, or with `help` for the full list; `server help`, `android help` and 
 | `check-structure [--update]` | Reports new problems in the module structure, such as cycles; `test` runs it too. Accepted findings are listed with their reasons in `tests/structure/`. `--update` rewrites those lists with the current findings and drops the reasons, so add them back. |
 | `check-licenses [--update]` | Checks that every [third-party component](licenses.md#libraries) has a license compatible with AGPL-3.0 and that `THIRD-PARTY-NOTICES.txt` is current. `--update` regenerates the file; run it after changing a dependency. |
 | `screenshots` | Regenerates `docs/img/` from demo data. Needs Chrome or Chromium. |
-| `demo-video [promo\|reel]` | Records a demo video from demo data into `builds/docs/`. Needs Chromium and ffmpeg. |
+| `demo-video [promo\|reel\|story]` | Records a demo video from demo data into `builds/docs/`: `story` is a ~30 s Instagram story for vibe coders, in Ukrainian and English. Needs Chromium and ffmpeg. |
 | `app-icons [logo.png]` | Generates all app icons from a logo with a transparent background, `assets/logo.png` by default. Needs Pillow (`python3-pil`). |
 
 ### Packaging

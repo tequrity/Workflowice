@@ -4,6 +4,39 @@ All notable changes to Workflowice are documented in this file. The format is ba
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project follows
 [Semantic Versioning](https://semver.org/).
 
+## [0.63.0] — 2026-12-24
+
+### Added
+
+- **Sessions in the Flow channel menu** — click ⋯ next to a channel (or right-click it). **New session** restarts the
+  agent with a clean conversation (long conversations make agents confused more often); the old one stays.
+  **Resume a session…** lists the agent's sessions in this folder by their first words, date and size, and opens the
+  one you pick. Also **Continue the last one**, **Compact the conversation** (the agent's own `/compact`, or
+  `/compress` in Gemini CLI), **Copy the session ID**, **Open the project folder** and **Duplicate the channel**. Works
+  with Claude Code, Codex, Gemini CLI and OpenCode. If the agent is working when you start a new session, Workflowice
+  asks first.
+- **A quiet hint when a conversation gets long** — a bar above the terminal offers **New session** or **Compact the
+  conversation**; hide it with ✕.
+- **Paste or drop any file into an agent** — a screenshot from the clipboard (<kbd>Ctrl+V</kbd>), or any file dragged
+  onto the agent's window: HTML, CSS, a spreadsheet, a PDF, a video. The agent gets the file's path in its prompt. A
+  video also gets 8 frames as pictures, because agents can look at pictures but not at video. Pasted files are kept in
+  the app's cache folder, readable only by your account, and removed after 7 days. Files over 512 MB are refused.
+- **Move a conversation between agents** — **Export the conversation…** saves it as a folder: `conversation.md`, its
+  pictures, sound and video in `media/`, and the agent's own file in `original/`. **Import a conversation…** in another
+  agent's channel hands it the conversation to continue; into the same agent (for example on your other computer) the
+  session comes back exactly as it was. The own agent's conversations can be exported too.
+- **Import from ChatGPT, Claude.ai and Gemini** — pick the service's own data export (`.zip`: ChatGPT "Export data",
+  Claude.ai "Export data", Google Takeout "My Activity → Gemini Apps") and choose a conversation from the list.
+  ChatGPT brings text, pictures and sound; Claude.ai text and attached documents' text (its export has no pictures);
+  Gemini prompts, answers and attached files, put together into conversations by their link or, without one, by time.
+
+### Notes
+
+- Workflowice reads the agents' session files but never changes them; an import only adds a file next to them
+  (OpenCode: not at all — it gets the conversation as text). The agents' formats are their own and undocumented: if one
+  changes, that agent's list stays empty while **New session** and **Continue the last one** keep working.
+- An export is plain, unencrypted files. Check it for passwords or keys before passing it on.
+
 ## [0.62.1] — 2026-12-23
 
 ### Fixed

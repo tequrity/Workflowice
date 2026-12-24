@@ -14,10 +14,19 @@ import {
   type FlowChannel,
   type FlowEntry,
   type FlowStatus,
+  type StartFrom,
 } from "../api";
 import { ActionMenu, type MenuItem } from "../components/ActionMenu";
 import { FlowMetrics } from "../components/FlowMetrics";
-import { FlowTerminal, focusTerminal, guessSize, pasteToTerminal, pruneTerminals } from "../components/FlowTerminal";
+import { LongSessionHint, useSessionMenu } from "../components/FlowSessions";
+import {
+  FlowTerminal,
+  focusTerminal,
+  guessSize,
+  onFileError,
+  pasteToTerminal,
+  pruneTerminals,
+} from "../components/FlowTerminal";
 import { GitDot, GitLine } from "../components/GitBadges";
 import { Icon } from "../components/Icon";
 import { MarkdownFile } from "../components/MarkdownFile";
@@ -706,7 +715,7 @@ export default function Flow() {
   );
 
   const start = useCallback(
-    async (id: number) => {
+    async (id: number, from?: StartFrom) => {
       const { cols, rows } = guessSize(center.current);
       setStoppedIds((s) => {
         if (!s.has(id)) return s;
@@ -715,7 +724,7 @@ export default function Flow() {
         return n;
       });
       try {
-        await api.flowStart(id, cols, rows);
+        await api.flowStart(id, cols, rows, from);
         setStartErr((m) => {
           if (!(id in m)) return m;
           const n = { ...m };
@@ -759,7 +768,7 @@ export default function Flow() {
   // (otherwise the new launch would attach to a dead session), then start again, continuing the conversation.
   const [restarting, setRestarting] = useState<number | null>(null);
   const restart = useCallback(
-    async (id: number) => {
+    async (id: number, from?: StartFrom) => {
       setRestarting(id);
       try {
         await api.flowStop(id, true);
@@ -767,7 +776,7 @@ export default function Flow() {
           await new Promise((r) => setTimeout(r, 200));
           if (!(await api.flowChannels()).find((c) => c.id === id)?.running) break;
         }
-        await start(id);
+        await start(id, from);
       } catch (e) {
         fail(e);
       } finally {
@@ -809,6 +818,19 @@ export default function Flow() {
       fail(e);
     }
   }, [fail, reload, select, start, t]);
+
+  // Sessions of a channel: a stopped one starts with the chosen conversation, a running one restarts with it.
+  const launch = useCallback(
+    async (ch: FlowChannel, from: StartFrom) => {
+      select(ch.id);
+      if (ch.running) await restart(ch.id, from);
+      else await start(ch.id, from);
+    },
+    [restart, select, start],
+  );
+  const sessionMenu = useSessionMenu({ channels, select, launch, reload });
+  // A pasted file that couldn't be kept (too big, disk full) is reported like other errors.
+  useEffect(() => onFileError(fail), [fail]);
 
   // Ctrl+1...9: channel by number (page hotkeys don't work while help is open).
   useEffect(() => {
@@ -1027,6 +1049,19 @@ export default function Flow() {
                 </span>
                 {i < 9 && <kbd className="flow-key">{i + 1}</kbd>}
                 <button
+                  className="icon-btn sm flow-more"
+                  title={t("flow.sess.menu")}
+                  aria-label={`${t("flow.sess.menu")}: ${c.name}`}
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    const r = e.currentTarget.getBoundingClientRect();
+                    setChanMenu({ ch: c, x: r.left, y: r.bottom + 4 });
+                  }}
+                  onDoubleClick={(e) => e.stopPropagation()}
+                >
+                  <Icon name="more" size={14} />
+                </button>
+                <button
                   className="icon-btn sm flow-close"
                   title={t("flow.closeHint")}
                   aria-label={`${t("flow.close")}: ${c.name}`}
@@ -1179,6 +1214,17 @@ export default function Flow() {
                 )}
                 <button
                   className="icon-btn sm"
+                  title={t("flow.sess.menu")}
+                  aria-label={t("flow.sess.menu")}
+                  onClick={(e) => {
+                    const r = e.currentTarget.getBoundingClientRect();
+                    setChanMenu({ ch, x: r.right - 220, y: r.bottom + 4 });
+                  }}
+                >
+                  <Icon name="more" size={16} />
+                </button>
+                <button
+                  className="icon-btn sm"
                   title={t("flow.editChannel")}
                   aria-label={t("flow.editChannel")}
                   onClick={() => setEdit({ ...ch })}
@@ -1186,6 +1232,7 @@ export default function Flow() {
                   <Icon name="settings" size={16} />
                 </button>
               </div>
+              <LongSessionHint ch={ch} onNew={sessionMenu.newSession} />
               {agentThemeStale(ch, dark) && (
                 <div className="flow-theme-note row small" role="status">
                   <Icon name={dark ? "moon" : "sun"} size={15} />
@@ -1349,6 +1396,8 @@ export default function Flow() {
           menu={chanMenu}
           onClose={() => setChanMenu(null)}
           items={[
+            ...sessionMenu.items(chanMenu.ch),
+            "sep",
             { label: t("flow.rename"), icon: "edit", run: () => setRenaming(chanMenu.ch) },
             chanMenu.ch.running
               ? { label: t("flow.stop"), icon: "stop", run: () => void stop(chanMenu.ch.id) }
@@ -1366,6 +1415,7 @@ export default function Flow() {
           ]}
         />
       )}
+      {sessionMenu.dialogs}
       {renaming && (
         <NameDialog
           title={t("flow.rename")}

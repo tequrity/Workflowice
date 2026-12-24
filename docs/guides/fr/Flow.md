@@ -14,6 +14,9 @@ C'est ici que travaillent les agents IA : Claude Code, OpenCode, Gemini CLI, Co
 - voir où un agent a écrit quelque chose pendant que vous étiez ailleurs (point bleu) et où il **vous attend** (point jaune + notification) ;
 - voir l'état git de chaque projet : les fichiers non commités et, séparément pour chaque serveur (GitHub, Forgejo…), si tout est poussé ;
 - créer des dossiers et des notes `.md` dans le dossier des projets, les renommer ou les mettre à la corbeille ;
+- démarrer une nouvelle session avec l'agent, reprendre n'importe quelle session précédente ou compacter une longue conversation — dans le menu du canal ⋯ ;
+- coller dans la conversation une capture d'écran, une vidéo ou n'importe quel fichier — <kbd>Ctrl+V</kbd> ou en le glissant sur la fenêtre de l'agent ;
+- transférer une conversation d'un agent à un autre, y compris depuis ChatGPT, Claude.ai ou Gemini ;
 - ouvrir des fichiers `.md` (un plan, `README.md`, `PLAN.md`) dans l'éditeur, ici même.
 
 ## Comment commencer à travailler sur un projet
@@ -119,6 +122,47 @@ Les conversations appartiennent au projet, pas au canal : elles s'affichent dans
 2. Choisissez une commande — le texte va dans le terminal de l'agent (et est envoyé aussitôt si c'est configuré ainsi).
 3. Vos propres commandes — <kbd>Modifier les commandes…</kbd> dans le même menu (ouvre « Paramètres → Flow »).
 
+## Comment démarrer une nouvelle session ou reprendre une session précédente
+
+Les longues conversations fatiguent les agents : ils s'embrouillent et inventent plus souvent. Mieux vaut alors démarrer une nouvelle session — l'ancienne ne disparaît pas.
+
+1. Cliquez sur ⋯ à côté du nom du canal (ou faites un clic droit sur le canal).
+2. Choisissez <kbd>Nouvelle session</kbd> — l'agent redémarre avec une conversation vierge. S'il est en train de travailler, l'application demande d'abord.
+3. Pour revenir à une session précédente — <kbd>Reprendre une session…</kbd> : la liste affiche pour chacune son titre (les premiers mots de la conversation), sa date et sa taille. Cliquez sur celle qu'il vous faut.
+4. Vous ne voulez pas perdre la conversation, mais l'agent commence déjà à divaguer — <kbd>Compacter la conversation</kbd> : l'agent se résume lui-même ce qui s'est passé.
+
+Quand une conversation devient longue, une barre discrète avec les mêmes boutons apparaît au-dessus du terminal ; masquez-la avec ✕.
+
+![Choisir une session](../../img/flow-session-menu.png)
+
+Le même menu propose <kbd>Copier l'ID de session</kbd> (pour ouvrir cette conversation dans un terminal ordinaire), <kbd>Ouvrir le dossier du projet</kbd> et <kbd>Dupliquer le canal</kbd> — un second agent dans le même dossier.
+
+## Comment coller une capture d'écran, une vidéo ou n'importe quel fichier
+
+1. Copiez une capture d'écran (ou un fichier dans le gestionnaire de fichiers).
+2. Cliquez dans le terminal de l'agent et appuyez sur <kbd>Ctrl+V</kbd> — ou glissez simplement le fichier sur la fenêtre de l'agent.
+3. Le chemin du fichier apparaît dans la ligne de saisie de l'agent — ajoutez ce qu'il faut en faire et envoyez.
+
+Tout fichier convient : HTML, CSS, un tableur, un PDF, une archive. L'agent le lit lui-même. D'une vidéo, l'application extrait en plus 8 images — les agents savent regarder des images, pas des vidéos. Les fichiers collés sont rangés dans le dossier propre de l'application et supprimés d'eux-mêmes au bout de 7 jours.
+
+## Comment transférer une conversation à un autre agent
+
+1. Dans le menu du canal ⋯, choisissez <kbd>Exporter la conversation…</kbd>, cliquez sur la conversation et choisissez un dossier. Un dossier avec la conversation y apparaît : `conversation.md` (toute la conversation en texte), `media/` (images, son, vidéo) et `original/` (le fichier propre à l'agent).
+2. Dans le canal d'un autre agent — <kbd>Importer une conversation…</kbd> et choisissez `conversation.md` dans ce dossier. L'agent reçoit la conversation et la poursuit.
+3. Importée dans le même agent (par exemple sur un autre ordinateur), la conversation est restaurée exactement comme elle était.
+
+**Depuis ChatGPT, Claude.ai ou Gemini.** Téléchargez d'abord vos données dans le service lui-même :
+
+- ChatGPT — « Paramètres → Gestion des données → Exporter les données », l'archive arrive par e-mail ;
+- Claude.ai — « Paramètres → Confidentialité → Exporter les données » ;
+- Gemini — [Google Takeout](https://takeout.google.com), uniquement « Mon activité » → « Applications Gemini » (le JSON est plus fiable que le HTML).
+
+Ensuite, dans un canal — <kbd>Importer une conversation…</kbd>, choisissez le `.zip` téléchargé et cliquez sur la conversation dans la liste.
+
+Ce qui est transféré : ChatGPT — texte, images et son ; Claude.ai — texte et contenu des documents joints (son archive ne contient pas les images, seulement leurs noms) ; Gemini — requêtes, réponses et fichiers joints. Gemini conserve des requêtes isolées plutôt que des conversations : l'application les regroupe d'après le lien de la conversation et, à défaut, d'après l'heure (une pause de plus de 30 minutes commence une nouvelle conversation).
+
+> Un export, ce sont de simples fichiers non chiffrés. Avant de les transmettre, vérifiez qu'ils ne contiennent ni mots de passe ni clés.
+
 ## Comment ouvrir un terminal à côté de l'agent
 
 1. L'agent doit tourner dans tmux. Dans l'en-tête du canal, cliquez sur le bouton de division.
@@ -213,4 +257,9 @@ Les longues lignes de ce texte ne sont pas coupées par la largeur de l'écran, 
 - **L'agent personnel répond très lentement.** Le modèle ne tient pas sur la carte graphique et tourne en partie sur le processeur. Réduisez la mémoire de la conversation, fermez les autres programmes qui utilisent la carte graphique ou choisissez un modèle plus petit.
 - **La recherche ne trouve rien.** Pour l'instant, seules les conversations avec Claude Code sont parcourues. Vérifiez que le mot est écrit comme dans la conversation.
 - **Le minuteur de l'agent tourne alors que je ne travaille pas.** L'agent affiche quelque chose (par ex. une longue compilation) — c'est son travail. Arrêtez l'agent ■ ou désactivez le suivi dans les paramètres.
+- **« Reprendre une session… » affiche une liste vide.** Il n'y a pas encore eu de conversation avec cet agent dans ce dossier, ou l'agent a changé sa façon de conserver les sessions. « Nouvelle session » et « Continuer la dernière » fonctionnent dans tous les cas.
+- **Une capture d'écran ne se colle pas.** Cliquez d'abord dans le terminal de l'agent. Si le presse-papiers contient une image mais que rien n'est collé, enregistrez la capture dans un fichier et glissez-le sur la fenêtre.
+- **Une vidéo est arrivée sans images.** Il manque au système un codec pour ce format. L'agent a quand même reçu le chemin de la vidéo ; convertissez-la en MP4 ou WebM si vous avez besoin des images.
+- **« Ce n'est pas une archive d'export… ».** Choisissez le `.zip` envoyé par le service, sans le décompresser. Pour Gemini, le Takeout doit inclure « Mon activité ».
+- **« Impossible de lire les conversations de l'archive… ».** Le service a changé son format d'export. Signalez-le dans les Issues sur GitHub ; en attendant, vous pouvez importer la conversation sous forme de texte : enregistrez-la dans un fichier `.md` et choisissez-le dans <kbd>Importer une conversation…</kbd>.
 - **« sans prix » dans les coûts.** Le modèle n'est pas dans le tableau des prix — ajoutez-le dans « Paramètres → Flow → Prix des modèles ».

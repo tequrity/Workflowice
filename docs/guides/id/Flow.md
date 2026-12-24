@@ -14,6 +14,9 @@ Di sinilah agen AI bekerja: Claude Code, OpenCode, Gemini CLI, Codex, atau perin
 - melihat di mana agen menulis sesuatu saat Anda berada di tempat lain (titik biru) dan di mana agen **menunggu Anda** (titik kuning + notifikasi);
 - melihat status git setiap proyek: file yang belum di-commit dan, terpisah untuk setiap server (GitHub, Forgejo…), apakah semuanya sudah di-push;
 - membuat folder dan catatan `.md` di folder proyek, mengganti namanya, atau memindahkannya ke sampah;
+- memulai sesi baru dengan agen, melanjutkan sesi mana pun sebelumnya, atau meringkas percakapan yang panjang — di menu kanal ⋯;
+- menempelkan tangkapan layar, video, atau file apa pun ke percakapan — <kbd>Ctrl+V</kbd> atau seret ke jendela agen;
+- memindahkan percakapan dari satu agen ke agen lain, termasuk dari ChatGPT, Claude.ai, atau Gemini;
 - membuka file `.md` (rencana, `README.md`, `PLAN.md`) di editor langsung di sini.
 
 ## Cara mulai bekerja pada proyek
@@ -119,6 +122,47 @@ Percakapan milik proyek, bukan kanal: percakapan tampil di setiap kanal dengan f
 2. Pilih perintah — teks masuk ke terminal agen (dan langsung dikirim jika diatur demikian).
 3. Perintah buatan Anda sendiri — <kbd>Edit perintah…</kbd> di menu yang sama (membuka “Pengaturan → Flow”).
 
+## Cara memulai sesi baru atau melanjutkan sesi sebelumnya
+
+Percakapan yang panjang membuat agen kelelahan: mereka lebih sering bingung dan mengarang. Saat itu lebih baik memulai sesi baru — sesi lama tidak hilang.
+
+1. Klik ⋯ di samping nama kanal (atau klik kanan kanal).
+2. Pilih <kbd>Sesi baru</kbd> — agen dimulai ulang dengan percakapan kosong. Jika agen sedang bekerja, aplikasi bertanya dulu.
+3. Untuk kembali ke sesi sebelumnya — <kbd>Lanjutkan sesi…</kbd>: daftar menampilkan judul tiap sesi (kata-kata pertama percakapan), kapan terjadinya, dan seberapa besar. Klik yang Anda perlukan.
+4. Tidak ingin kehilangan percakapan, tetapi agen sudah mulai melantur — <kbd>Ringkas percakapan</kbd>: agen menceritakan ulang secara singkat untuk dirinya sendiri apa yang sudah terjadi.
+
+Saat percakapan menjadi panjang, bilah samar dengan tombol yang sama muncul di atas terminal; sembunyikan dengan ✕.
+
+![Memilih sesi](../../img/flow-session-menu.png)
+
+Di menu yang sama ada <kbd>Salin ID sesi</kbd> (untuk membuka percakapan ini di terminal biasa), <kbd>Buka folder proyek</kbd>, dan <kbd>Duplikat kanal</kbd> — agen kedua di folder yang sama.
+
+## Cara menempelkan tangkapan layar, video, atau file apa pun
+
+1. Salin tangkapan layar (atau file di pengelola file).
+2. Klik di terminal agen dan tekan <kbd>Ctrl+V</kbd> — atau cukup seret file ke jendela agen.
+3. Jalur file muncul di baris input agen — tambahkan apa yang harus dilakukan dengannya, lalu kirim.
+
+File apa pun bisa: HTML, CSS, spreadsheet, PDF, arsip. Agen membacanya sendiri. Dari video, aplikasi juga mengambil 8 bingkai — agen bisa melihat gambar, tetapi tidak bisa melihat video. File yang ditempelkan disimpan di folder milik aplikasi dan terhapus sendiri setelah 7 hari.
+
+## Cara memindahkan percakapan ke agen lain
+
+1. Di menu kanal ⋯ pilih <kbd>Ekspor percakapan…</kbd>, klik percakapannya, lalu pilih folder. Di sana muncul folder berisi percakapan: `conversation.md` (seluruh percakapan sebagai teks), `media/` (gambar, suara, video), dan `original/` (file milik agen itu sendiri).
+2. Di kanal agen lain — <kbd>Impor percakapan…</kbd> dan pilih `conversation.md` dari folder itu. Agen menerima percakapan dan melanjutkan dari sana.
+3. Jika diimpor ke agen yang sama (misalnya di komputer lain), percakapan dipulihkan persis seperti semula.
+
+**Dari ChatGPT, Claude.ai, atau Gemini.** Unduh dulu data Anda di layanan itu sendiri:
+
+- ChatGPT — “Pengaturan → Kontrol data → Ekspor data”, arsipnya dikirim lewat email;
+- Claude.ai — “Pengaturan → Privasi → Ekspor data”;
+- Gemini — [Google Takeout](https://takeout.google.com), hanya “Aktivitas Saya” → “Aplikasi Gemini” (JSON lebih andal daripada HTML).
+
+Lalu di kanal — <kbd>Impor percakapan…</kbd>, pilih `.zip` yang diunduh, dan klik percakapannya di daftar.
+
+Yang ikut pindah: ChatGPT — teks, gambar, dan suara; Claude.ai — teks dan isi dokumen terlampir (arsipnya tidak berisi gambar, hanya namanya); Gemini — permintaan, jawaban, dan file terlampir. Gemini menyimpan permintaan satu per satu, bukan percakapan: aplikasi menyusunnya menjadi percakapan berdasarkan tautan percakapan, dan jika tidak ada, berdasarkan waktu (jeda lebih dari 30 menit memulai percakapan baru).
+
+> Hasil ekspor berupa file biasa tanpa enkripsi. Sebelum memberikannya kepada orang lain, periksa apakah ada kata sandi atau kunci di dalamnya.
+
 ## Cara membuka terminal di samping agen
 
 1. Agen harus berjalan di tmux. Di judul kanal, klik tombol bagi layar.
@@ -213,4 +257,9 @@ Baris panjang di teks ini tidak terpotong oleh lebar layar, dan tabel dari agen 
 - **Agen sendiri menjawab sangat lambat.** Model tidak muat di kartu grafis dan sebagian berjalan di prosesor. Kurangi memori percakapan, tutup program lain yang memakai kartu grafis, atau pilih model yang lebih kecil.
 - **Pencarian tidak menemukan apa pun.** Untuk saat ini hanya percakapan dengan Claude Code yang dicari. Periksa apakah kata dieja seperti di percakapan.
 - **Timer agen berjalan padahal saya tidak bekerja.** Agen sedang mencetak sesuatu (misalnya build yang lama) — itu adalah pekerjaannya. Hentikan agen ■ atau nonaktifkan pencatatan di pengaturan.
+- **“Lanjutkan sesi…” menampilkan daftar kosong.** Belum pernah ada percakapan dengan agen ini di folder ini, atau agen mengubah cara menyimpan sesinya. “Sesi baru” dan “Lanjutkan yang terakhir” tetap berfungsi.
+- **Tangkapan layar tidak tertempel.** Klik dulu di terminal agen. Jika di papan klip ada gambar tetapi tidak ada yang tertempel, simpan tangkapan layar sebagai file dan seret ke jendela.
+- **Video masuk tanpa bingkai.** Sistem tidak punya codec untuk format ini. Agen tetap menerima jalur videonya; ubah ke MP4 atau WebM jika Anda memerlukan bingkainya.
+- **“Ini bukan arsip ekspor…”.** Pilih `.zip` yang dikirim layanan, tanpa mengekstraknya. Untuk Gemini, Takeout harus menyertakan “Aktivitas Saya”.
+- **“Percakapan dalam arsip tidak dapat dibaca…”.** Layanan mengubah format ekspornya. Laporkan di Issues di GitHub; sementara itu Anda bisa mengimpor percakapan sebagai teks: simpan sebagai file `.md` dan pilih di <kbd>Impor percakapan…</kbd>.
 - **“tanpa harga” di biaya.** Model tidak ada di tabel harga — tambahkan di “Pengaturan → Flow → Harga model”.

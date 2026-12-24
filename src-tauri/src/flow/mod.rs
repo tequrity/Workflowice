@@ -13,6 +13,8 @@ pub mod claude_sync;
 pub mod conpty;
 pub mod detail;
 #[cfg(desktop)]
+pub mod drops;
+#[cfg(desktop)]
 pub mod git;
 #[cfg(desktop)]
 pub mod logs;
@@ -26,6 +28,8 @@ pub mod restore;
 pub mod run;
 #[cfg(desktop)]
 pub mod search;
+#[cfg(desktop)]
+pub mod sessions;
 #[cfg(desktop)]
 pub mod shells;
 #[cfg(desktop)]

@@ -19,6 +19,7 @@ const GUIDES = [
   ["flow", "page=flow&open=2", 1440, 900],
   ["flow-agent-theme", "page=flow&chan=1&agentDark=1", 1440, 900],
   ["flow-channel-menu", "page=flow&chanmenu=1", 1440, 900],
+  ["flow-session-menu", "page=flow&sesspick=1", 1440, 900],
   ["flow-terminal", "page=flow&theme=dark&term=1", 1440, 900],
   ["flow-diff", "page=flow&panel=diff", 1440, 900],
   ["flow-costs", "page=flow&theme=dark&panel=costs", 1440, 900],

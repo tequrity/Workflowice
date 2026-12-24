@@ -209,6 +209,9 @@ const localConfig = {
 let localStatus: Record<string, unknown> = LOCAL
   ? { state: "ready", model: "gemma-4-26b-a4b-it.Q4_K_M.gguf", context: 65536 }
   : { state: "stopped" };
+// ?localFresh=1 (videos): the own agent's conversation starts empty and nothing waits for an answer; the recording
+// plays the turn with window.__demo.local.
+const LOCAL_FRESH = q.get("localFresh") === "1";
 const localHistory: Record<string, unknown>[] = [
   { role: "user", content: "Перевір, чи бот не пише токен у журнал." },
   {
@@ -267,6 +270,8 @@ const localPeers = {
       : [],
   code: q.get("peerCode") === "1" ? "K7Q2M-X9DPA" : null,
 };
+/** The conversation the video plays (?localFresh=1): what the agent already said, for the history reload after a turn. */
+const localPlayed: Record<string, unknown>[] = [];
 const localAsk = {
   id: 1,
   channel: 6,
@@ -1200,6 +1205,45 @@ const handlers: Record<string, (a: Record<string, unknown>) => unknown> = {
     patch:
       "diff --git a/src/cart.ts b/src/cart.ts\nindex 1..2 100644\n--- a/src/cart.ts\n+++ b/src/cart.ts\n@@ -10,6 +10,15 @@ export function total(rows: Row[]) {\n   const sum = rows.reduce((s, r) => s + r.amount, 0);\n-  return sum;\n+  // Округлення до копійок — як у чеку.\n+  return Math.round(sum * 100) / 100;\n }\n",
   }),
+  // Sessions of the channel's agent (made up): the channel menu's "Resume a session…" list.
+  flow_sessions: () => {
+    const h = 3600_000;
+    const now = Date.now();
+    return {
+      supported: true,
+      sessions: [
+        {
+          id: "5f0c2a91-demo-0001",
+          title: "Додай на сайт пекарні сторінку з цінами",
+          started: now - 2 * h,
+          updated: now - 20 * 60_000,
+          bytes: 412_000,
+        },
+        {
+          id: "5f0c2a91-demo-0002",
+          title: "Кнопка «Замовити» не працює на телефоні",
+          started: now - 26 * h,
+          updated: now - 24 * h,
+          bytes: 1_840_000,
+        },
+        {
+          id: "5f0c2a91-demo-0003",
+          title: "Зроби анімацію як на відео",
+          started: now - 50 * h,
+          updated: now - 49 * h,
+          bytes: 96_000,
+        },
+        {
+          id: "5f0c2a91-demo-0004",
+          title: "Розбери таблицю замовлень за грудень",
+          started: now - 98 * h,
+          updated: now - 97 * h,
+          bytes: 2_310_000,
+        },
+      ],
+      contextTokens: 18_000,
+    };
+  },
   flow_usage: (a) => {
     // Costs of the website channel: on the days it worked, the more the longer.
     const out: object[] = [];
@@ -1963,17 +2007,18 @@ const handlers: Record<string, (a: Record<string, unknown>) => unknown> = {
     localStatus = { state: "stopped" };
   },
   local_remote_models: () => ["gemma-4-26b"],
-  local_history: (a) => (a.conversation === "dc1" ? localHistory : []),
+  local_history: (a) => (a.conversation === "dc1" ? (LOCAL_FRESH ? [...localPlayed] : localHistory) : []),
   local_conversations: (a) => ({
     project: "dir:бот замовлень",
     auto: "dir:бот замовлень",
     manual: false,
-    list: a.channel === 6 ? localConvs : [],
+    // A video (?localFresh=1) starts on a new conversation: the played one is listed once its first message is sent.
+    list: a.channel === 6 ? (LOCAL_FRESH && !localPlayed.length ? [] : localConvs) : [],
   }),
   local_project_set: () => undefined,
   local_delete: () => undefined,
   local_busy: () =>
-    LOCAL
+    LOCAL && !LOCAL_FRESH
       ? { channels: [6], conversations: { 6: "dc1" }, asks: [localAsk] }
       : { channels: [], conversations: {}, asks: [] },
   local_send: () => "dc1",
@@ -2288,6 +2333,13 @@ if (REC) {
           senders[id]?.([...new TextEncoder().encode(part)]);
           await sleep(part === "\r\n" ? 260 : part.startsWith("\x1b") ? 0 : (1000 / cps) * part.length);
         }
+      },
+      /** An event of the own agent in channel 6 (`local-agent`, like the core sends while a turn runs); a finished
+       *  message is also kept for the history the view reloads at the end of the turn. "ask" asks to write bot.py. */
+      local: (ev: Record<string, unknown>) => {
+        if (ev.kind === "message") localPlayed.push(ev.message as Record<string, unknown>);
+        const e = ev.kind === "ask" ? { kind: "ask", id: localAsk.id, ask: localAsk.ask } : ev;
+        void emit("local-agent", { channel: 6, conversation: "dc1", ...e });
       },
       /** The channel waits for the user's reply (highlighted in the channel list) — like the core flow-status event. */
       waiting: (id: number, on: boolean) => {
@@ -2947,6 +2999,22 @@ if (q.get("chanmenu")) {
       const r = el.getBoundingClientRect();
       el.dispatchEvent(
         new MouseEvent("contextmenu", { bubbles: true, clientX: r.left + 80, clientY: r.top + r.height / 2 }),
+      );
+    },
+  );
+}
+// ?sesspick=1 — the channel menu's "Resume a session…" list (its second item).
+if (q.get("sesspick")) {
+  later(
+    () => document.querySelectorAll<HTMLElement>(".flow-channels .flow-channel")[0] ?? null,
+    (el) => {
+      const r = el.getBoundingClientRect();
+      el.dispatchEvent(
+        new MouseEvent("contextmenu", { bubbles: true, clientX: r.left + 80, clientY: r.top + r.height / 2 }),
+      );
+      later(
+        () => document.querySelectorAll<HTMLElement>(".note-menu [role=menuitem]")[1] ?? null,
+        (item) => item.click(),
       );
     },
   );

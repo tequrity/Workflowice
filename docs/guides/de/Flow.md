@@ -14,6 +14,9 @@ Hier arbeiten KI-Agenten: Claude Code, OpenCode, Gemini CLI, Codex oder ein beli
 - sehen, wo ein Agent etwas geschrieben hat, während Sie woanders waren (blauer Punkt), und wo er **auf Sie wartet** (gelber Punkt + Benachrichtigung);
 - den git-Zustand jedes Projekts sehen: nicht committete Dateien und, für jeden Server getrennt (GitHub, Forgejo…), ob alles gepusht ist;
 - im Projektordner Ordner und `.md`-Notizen anlegen, umbenennen oder in den Papierkorb verschieben;
+- mit dem Agenten eine neue Sitzung beginnen, eine beliebige frühere fortsetzen oder eine lange Unterhaltung verdichten — im Kanalmenü ⋯;
+- einen Screenshot, ein Video oder eine beliebige Datei in die Unterhaltung einfügen — <kbd>Strg+V</kbd> oder ins Fenster des Agenten ziehen;
+- eine Unterhaltung von einem Agenten zu einem anderen mitnehmen, auch aus ChatGPT, Claude.ai oder Gemini;
 - `.md`-Dateien (einen Plan, `README.md`, `PLAN.md`) direkt hier im Editor öffnen.
 
 ## So beginnen Sie die Arbeit an einem Projekt
@@ -119,6 +122,47 @@ Gespräche gehören zum Projekt, nicht zum Kanal: Sie erscheinen in jedem Kanal 
 2. Wählen Sie einen Befehl — der Text geht ins Terminal des Agenten (und wird sofort gesendet, wenn so eingestellt).
 3. Eigene Befehle — <kbd>Befehle bearbeiten…</kbd> im selben Menü (öffnet „Einstellungen → Flow“).
 
+## So beginnen Sie eine neue Sitzung oder setzen eine frühere fort
+
+Lange Unterhaltungen ermüden Agenten: Sie kommen öfter durcheinander und erfinden Dinge. Dann ist es besser, eine neue Sitzung zu beginnen — die alte geht dabei nicht verloren.
+
+1. Klicken Sie auf ⋯ neben dem Kanalnamen (oder Rechtsklick auf den Kanal).
+2. Wählen Sie <kbd>Neue Sitzung</kbd> — der Agent startet mit einer leeren Unterhaltung neu. Arbeitet er gerade, fragt die App zuerst nach.
+3. Um zu einer früheren zurückzukehren — <kbd>Sitzung fortsetzen…</kbd>: Die Liste zeigt bei jeder den Titel (die ersten Worte der Unterhaltung), wann sie war und wie groß sie ist. Klicken Sie auf die gewünschte.
+4. Sie wollen die Unterhaltung nicht verlieren, aber der Agent schweift schon ab — <kbd>Gespräch verdichten</kbd>: Der Agent fasst sich selbst kurz zusammen, was bisher war.
+
+Wird eine Unterhaltung lang, erscheint über dem Terminal eine unauffällige Leiste mit denselben Schaltflächen; mit ✕ blenden Sie sie aus.
+
+![Sitzung auswählen](../../img/flow-session-menu.png)
+
+Im selben Menü gibt es <kbd>Sitzungs-ID kopieren</kbd> (um diese Unterhaltung in einem normalen Terminal zu öffnen), <kbd>Projektordner öffnen</kbd> und <kbd>Kanal duplizieren</kbd> — ein zweiter Agent im selben Ordner.
+
+## So fügen Sie einen Screenshot, ein Video oder eine beliebige Datei ein
+
+1. Kopieren Sie einen Screenshot (oder eine Datei im Dateimanager).
+2. Klicken Sie in das Terminal des Agenten und drücken Sie <kbd>Strg+V</kbd> — oder ziehen Sie die Datei einfach ins Fenster des Agenten.
+3. In der Eingabezeile des Agenten erscheint der Pfad zur Datei — schreiben Sie dazu, was damit geschehen soll, und senden Sie ab.
+
+Jede Datei geht: HTML, CSS, eine Tabelle, ein PDF, ein Archiv. Der Agent liest sie selbst. Aus einem Video nimmt die App zusätzlich 8 Einzelbilder — Agenten können Bilder ansehen, aber keine Videos. Eingefügte Dateien liegen im eigenen Ordner der App und werden nach 7 Tagen von selbst gelöscht.
+
+## So nehmen Sie eine Unterhaltung zu einem anderen Agenten mit
+
+1. Wählen Sie im Kanalmenü ⋯ <kbd>Gespräch exportieren…</kbd>, klicken Sie auf die Unterhaltung und wählen Sie einen Ordner. Dort erscheint ein Ordner mit der Unterhaltung: `conversation.md` (die ganze Unterhaltung als Text), `media/` (Bilder, Ton, Video) und `original/` (die Datei des Agenten selbst).
+2. Im Kanal eines anderen Agenten — <kbd>Gespräch importieren…</kbd> und `conversation.md` aus diesem Ordner wählen. Der Agent bekommt die Unterhaltung und macht dort weiter.
+3. Importieren Sie in denselben Agenten (zum Beispiel auf einem anderen Computer), wird die Unterhaltung genau so wiederhergestellt, wie sie war.
+
+**Aus ChatGPT, Claude.ai oder Gemini.** Laden Sie zuerst Ihre Daten im Dienst selbst herunter:
+
+- ChatGPT — „Einstellungen → Datenkontrollen → Daten exportieren“, das Archiv kommt per E-Mail;
+- Claude.ai — „Einstellungen → Datenschutz → Daten exportieren“;
+- Gemini — [Google Takeout](https://takeout.google.com), nur „Meine Aktivitäten“ → „Gemini-Apps“ (JSON ist zuverlässiger als HTML).
+
+Dann im Kanal — <kbd>Gespräch importieren…</kbd>, die heruntergeladene `.zip` wählen und in der Liste auf die Unterhaltung klicken.
+
+Was mitkommt: ChatGPT — Text, Bilder und Ton; Claude.ai — Text und der Inhalt angehängter Dokumente (sein Archiv enthält keine Bilder, nur deren Namen); Gemini — Anfragen, Antworten und angehängte Dateien. Gemini speichert einzelne Anfragen statt Unterhaltungen: Die App fügt sie über den Link zur Unterhaltung zusammen und, wo keiner da ist, nach der Zeit (eine Pause von mehr als 30 Minuten beginnt eine neue Unterhaltung).
+
+> Ein Export besteht aus normalen Dateien ohne Verschlüsselung. Prüfen Sie vor dem Weitergeben, dass keine Passwörter oder Schlüssel darin stehen.
+
 ## So öffnen Sie ein Terminal neben dem Agenten
 
 1. Der Agent muss in tmux laufen. Klicken Sie im Kanalkopf auf die Schaltfläche zum Teilen.
@@ -213,4 +257,9 @@ Lange Zeilen sind in diesem Text nicht durch den Bildschirmumbruch zerteilt, und
 - **Der eigene Agent antwortet sehr langsam.** Das Modell passt nicht auf die Grafikkarte und läuft teilweise auf dem Prozessor. Verkleinern Sie das Gesprächsgedächtnis, schließen Sie andere Programme, die die Grafikkarte nutzen, oder wählen Sie ein kleineres Modell.
 - **Die Suche findet nichts.** Vorerst werden nur Unterhaltungen mit Claude Code durchsucht. Prüfen Sie, ob das Wort so geschrieben ist wie in der Unterhaltung.
 - **Der Timer des Agenten läuft, obwohl ich nicht arbeite.** Der Agent gibt etwas aus (z. B. einen langen Build) — das ist seine Arbeit. Stoppen Sie den Agenten ■ oder schalten Sie die Erfassung in den Einstellungen aus.
+- **„Sitzung fortsetzen…“ zeigt eine leere Liste.** In diesem Ordner gab es noch keine Unterhaltungen mit diesem Agenten, oder der Agent speichert seine Sitzungen inzwischen anders. „Neue Sitzung“ und „Letzte fortsetzen“ funktionieren trotzdem.
+- **Ein Screenshot lässt sich nicht einfügen.** Klicken Sie zuerst in das Terminal des Agenten. Ist ein Bild in der Zwischenablage, aber es wird nichts eingefügt, speichern Sie den Screenshot als Datei und ziehen Sie ihn ins Fenster.
+- **Ein Video kam ohne Einzelbilder an.** Dem System fehlt ein Codec für dieses Format. Der Agent hat den Pfad zum Video trotzdem bekommen; wandeln Sie es in MP4 oder WebM um, wenn Sie die Einzelbilder brauchen.
+- **„Das ist kein Exportarchiv…“.** Wählen Sie die `.zip`, die der Dienst geschickt hat, ohne sie zu entpacken. Für Gemini muss der Takeout „Meine Aktivitäten“ enthalten.
+- **„Die Gespräche im Archiv konnten nicht gelesen werden…“.** Der Dienst hat sein Exportformat geändert. Melden Sie es unter Issues auf GitHub; bis dahin können Sie die Unterhaltung als Text importieren: Speichern Sie sie als `.md`-Datei und wählen Sie sie unter <kbd>Gespräch importieren…</kbd>.
 - **„kein Preis“ bei den Kosten.** Das Modell fehlt in der Preistabelle — fügen Sie es unter „Einstellungen → Flow → Modellpreise“ hinzu.

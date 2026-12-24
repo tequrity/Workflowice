@@ -297,8 +297,10 @@ pub fn command(
 /// How to start an agent. By default it continues the last conversation and keeps its permission prompts.
 #[derive(Debug, Clone)]
 pub struct Launch {
-    /// `false`: don't continue the conversation (a relaunch when there was nothing to continue).
+    /// `false`: don't continue the conversation (a new session, or a relaunch when there was nothing to continue).
     pub resume: bool,
+    /// Resume this session of the agent (see `sessions`) instead of the last one; ignored without `resume`.
+    pub session: Option<String>,
     /// Start without permission prompts, if the agent has such an option.
     pub skip_permissions: bool,
     /// Program and arguments for a plain terminal (see `shells::interactive`); `None`: the account's own shell.
@@ -309,6 +311,7 @@ impl Default for Launch {
     fn default() -> Self {
         Self {
             resume: true,
+            session: None,
             skip_permissions: false,
             shell: None,
         }
@@ -323,10 +326,17 @@ pub fn command_with(
 ) -> AppResult<(String, Vec<String>)> {
     let a = find(agent).ok_or_else(|| AppError::Invalid(tr!(UnknownAgent, agent = agent)))?;
     let mut args: Vec<String> = Vec::new();
-    match a.resume {
-        Resume::Try(r) if launch.resume => args.extend(r.iter().map(|s| s.to_string())),
-        Resume::Try(_) => {}
-        Resume::ClaudeHistory => {
+    let chosen = launch
+        .session
+        .as_deref()
+        .filter(|id| launch.resume && super::sessions::valid_id(id))
+        .and_then(|id| Some(super::sessions::store(agent)?.resume_args(id)));
+    match (chosen, a.resume) {
+        (Some(c), _) => args.extend(c),
+        (None, Resume::Try(r)) if launch.resume => args.extend(r.iter().map(|s| s.to_string())),
+        (None, Resume::Try(_)) => {}
+        (None, Resume::ClaudeHistory) if !launch.resume => {}
+        (None, Resume::ClaudeHistory) => {
             if claude_config_dir(env).is_some_and(|c| has_claude_history(&c, cwd)) {
                 args.push("--continue".into());
             }
@@ -697,6 +707,7 @@ mod tests {
         let args = |id: &str, skip_permissions| {
             let launch = Launch {
                 resume: false,
+                session: None,
                 skip_permissions,
                 shell: None,
             };
@@ -728,6 +739,47 @@ mod tests {
             Some(PathBuf::from("/d/c"))
         );
         assert_eq!(claude_config_dir(&env(&[])), None);
+    }
+
+    /// "New session" starts Claude Code without `--continue` even where it had conversations; a chosen session is
+    /// resumed by its id, and an id that isn't one never reaches the command line.
+    #[test]
+    fn claude_starts_fresh_or_resumes_the_chosen_session() {
+        let cfg = tempfile::tempdir().unwrap();
+        let cwd = tempfile::tempdir().unwrap();
+        let dir = cfg
+            .path()
+            .join("projects")
+            .join(claude_project_key(cwd.path()));
+        std::fs::create_dir_all(&dir).unwrap();
+        std::fs::write(dir.join("a.jsonl"), "{}\n").unwrap();
+        let e = env(&[("CLAUDE_CONFIG_DIR", cfg.path().to_str().unwrap())]);
+        let run = |resume, session: Option<&str>| {
+            command_with(
+                "claude",
+                cwd.path(),
+                &e,
+                Launch {
+                    resume,
+                    session: session.map(str::to_string),
+                    ..Launch::default()
+                },
+            )
+            .unwrap()
+            .1
+        };
+        assert_eq!(run(true, None), vec!["--continue"]);
+        assert_eq!(run(false, None), Vec::<String>::new());
+        assert_eq!(run(true, Some("5f0c-11")), vec!["--resume", "5f0c-11"]);
+        assert_eq!(
+            run(true, Some("--dangerously-skip-permissions x")),
+            vec!["--continue"]
+        );
+        assert_eq!(
+            run(false, Some("5f0c-11")),
+            Vec::<String>::new(),
+            "a new session ignores the choice"
+        );
     }
 
     #[test]

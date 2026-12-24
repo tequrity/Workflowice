@@ -334,6 +334,7 @@ mod tests {
             at: at(h),
             text: text.into(),
             actions: vec![],
+            media: vec![],
         };
         let conv = transcripts::Conversation {
             session: "s".into(),
@@ -348,6 +349,7 @@ mod tests {
                     at: at(10),
                     text: "Готово".into(),
                     actions: vec![],
+                    media: vec![],
                 },
             ],
         };

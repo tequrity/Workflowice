@@ -28,6 +28,7 @@ import {
   toBytes,
 } from "../lib/flow";
 import { markChannelSeen } from "../lib/flowBadge";
+import { filesOf, keepFiles, promptText } from "../lib/flowFiles";
 import { attachQuill } from "../lib/quillCaret";
 import { inputQueue } from "../lib/inputQueue";
 import { replayGate, type ReplayGate } from "../lib/replayGate";
@@ -74,6 +75,26 @@ export function pasteToTerminal(id: number, text: string, enter: boolean): boole
   if (enter) setTimeout(() => sendInput(id, "\r"), 80);
   t.focus();
   return true;
+}
+
+/** Who shows a pasted file that couldn't be kept (too big, disk full): the page's error line. */
+let fileError: (e: unknown) => void = () => {};
+export function onFileError(f: (e: unknown) => void): () => void {
+  fileError = f;
+  return () => {
+    if (fileError === f) fileError = () => {};
+  };
+}
+
+/** Files pasted or dropped into a channel: kept by the core, their paths typed into the prompt. */
+async function typeFiles(id: number, t: Terminal, files: File[]) {
+  try {
+    const paths = await keepFiles(files, (name, bytes) => api.flowFileSave(id, name, bytes));
+    t.paste(promptText(paths));
+    t.focus();
+  } catch (e) {
+    fileError(e);
+  }
 }
 
 /** The whole in-app terminal history of the channel as plain text (channel without tmux). */
@@ -160,6 +181,31 @@ function create(id: number, appearance: Parameters<typeof cursorOptions>[0]): En
       api.flowPasteBlocked(id, b).catch(() => {});
     },
   );
+  // A paste with files (a screenshot, a copied file) and files dropped on the terminal go to the agent as paths. Runs
+  // after the guard above, so a paste the person didn't make is still blocked. A plain terminal gets paths too.
+  const pasteFiles = (ev: ClipboardEvent) => {
+    const files = filesOf(ev.clipboardData);
+    if (!files.length || !e.live) return;
+    ev.preventDefault();
+    ev.stopImmediatePropagation();
+    void typeFiles(id, t, files);
+  };
+  const dragOver = (ev: DragEvent) => {
+    if (Array.from(ev.dataTransfer?.types ?? []).includes("Files")) {
+      ev.preventDefault();
+      if (ev.dataTransfer) ev.dataTransfer.dropEffect = "copy";
+    }
+  };
+  const drop = (ev: DragEvent) => {
+    const files = filesOf(ev.dataTransfer);
+    if (!files.length) return;
+    ev.preventDefault();
+    ev.stopPropagation();
+    if (e.live) void typeFiles(id, t, files);
+  };
+  host.addEventListener("paste", pasteFiles, true);
+  host.addEventListener("dragover", dragOver);
+  host.addEventListener("drop", drop);
   // tmux copies a mouse selection via an OSC 52 request; put the text into the system clipboard.
   t.parser.registerOscHandler(52, (data) => {
     const text = osc52Text(data);
@@ -196,7 +242,12 @@ function create(id: number, appearance: Parameters<typeof cursorOptions>[0]): En
       return false;
     }
     if (isPaste(ev)) {
-      pasteUnlessNative(host, api.flowClipboard, (x) => t.paste(x));
+      // Where the system sends no paste event of its own, the core reads the clipboard: text, or a picture it keeps.
+      pasteUnlessNative(
+        host,
+        () => api.flowClipboardPaste(id),
+        (x) => t.paste(x),
+      );
       return false;
     }
     return true;
@@ -204,6 +255,9 @@ function create(id: number, appearance: Parameters<typeof cursorOptions>[0]): En
   const unquill = attachQuill(t, host);
   e.dispose = () => {
     unguard();
+    host.removeEventListener("paste", pasteFiles, true);
+    host.removeEventListener("dragover", dragOver);
+    host.removeEventListener("drop", drop);
     unquill();
     clearTimeout(selTimer);
     t.dispose();

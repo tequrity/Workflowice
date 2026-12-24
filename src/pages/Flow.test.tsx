@@ -15,7 +15,15 @@ const app = {
 vi.mock("../state/app", () => ({ useApp: () => app }));
 
 let channels: FlowChannel[] = [];
-const flowStart = vi.fn<(id: number, cols: number, rows: number) => Promise<void>>();
+const flowStart = vi.fn<(id: number, cols: number, rows: number, from?: unknown) => Promise<void>>();
+const flowSessions = vi.fn(async () => ({
+  supported: true,
+  sessions: [
+    { id: "s-new", title: "Темна тема", started: 1, updated: 2, bytes: 2048 },
+    { id: "s-old", title: "Полагодь вхід", started: 1, updated: 1, bytes: 1024 },
+  ],
+  contextTokens: 1000 as number | null,
+}));
 const flowStop = vi.fn(async () => {});
 let status: AgentStatus[] = [];
 const flowText = vi.fn<(id: number) => Promise<string | null>>(async () => null);
@@ -30,7 +38,8 @@ vi.mock("../api", async (orig) => ({
       { id: "custom", name: "" },
     ]),
     flowAgentsStatus: vi.fn(async () => status),
-    flowStart: (id: number, cols: number, rows: number) => flowStart(id, cols, rows),
+    flowStart: (id: number, cols: number, rows: number, from?: unknown) => flowStart(id, cols, rows, from),
+    flowSessions: () => flowSessions(),
     flowStop: () => flowStop(),
     flowDeleteChannel: (id: number) => flowDeleteChannel(id),
     flowText: (id: number) => flowText(id),
@@ -39,6 +48,7 @@ vi.mock("../api", async (orig) => ({
 vi.mock("@tauri-apps/api/core", () => ({ isTauri: () => false }));
 vi.mock("@tauri-apps/api/event", () => ({ listen: vi.fn(async () => () => {}) }));
 vi.mock("@tauri-apps/plugin-dialog", () => ({ open: vi.fn() }));
+vi.mock("@tauri-apps/plugin-opener", () => ({ revealItemInDir: vi.fn() }));
 vi.mock("../layout/Shell", () => ({ TopBar: () => null }));
 vi.mock("../components/FlowTerminal", () => ({
   FlowTerminal: () => <div data-testid="flow-terminal" />,
@@ -46,6 +56,7 @@ vi.mock("../components/FlowTerminal", () => ({
   guessSize: () => ({ cols: 80, rows: 24 }),
   pasteToTerminal: vi.fn(),
   pruneTerminals: vi.fn(),
+  onFileError: () => () => {},
   channelText: () => "екран термінала\nостанній рядок",
 }));
 vi.mock("../components/FlowMetrics", () => ({ FlowMetrics: () => null }));
@@ -196,6 +207,62 @@ describe("Flow page", () => {
     expect(dlg.textContent).toContain("щось працює");
     fireEvent.click(within(dlg).getByRole("button", { name: "Зупинити й закрити" }));
     await waitFor(() => expect(flowDeleteChannel).toHaveBeenCalledWith(1));
+  });
+
+  it("'New session' on a working agent asks first, then restarts it without continuing", async () => {
+    channels = [ch({ running: true, waiting: false })];
+    render(<Flow />);
+    fireEvent.click(await screen.findByRole("button", { name: "Дії з каналом: Workflowice" }));
+    fireEvent.click(await screen.findByRole("menuitem", { name: "Нова сесія" }));
+    const dlg = await screen.findByRole("dialog");
+    expect(dlg.textContent).toContain("Агент зараз працює");
+    expect(flowStop).not.toHaveBeenCalled();
+    channels = [ch({ running: false })];
+    fireEvent.click(within(dlg).getByRole("button", { name: "Нова сесія" }));
+    await waitFor(() => expect(flowStart).toHaveBeenCalledWith(1, 80, 24, { kind: "new" }));
+    expect(flowStop).toHaveBeenCalled();
+  });
+
+  it("'New session' on a stopped channel starts it clean right away", async () => {
+    channels = [ch({ running: false, exit: 0 })];
+    render(<Flow />);
+    fireEvent.click(await screen.findByRole("button", { name: "Дії з каналом: Workflowice" }));
+    fireEvent.click(await screen.findByRole("menuitem", { name: "Нова сесія" }));
+    await waitFor(() => expect(flowStart).toHaveBeenCalledWith(1, 80, 24, { kind: "new" }));
+    expect(screen.queryByRole("dialog")).toBeNull();
+  });
+
+  it("'Resume a session…' lists the folder's sessions and starts the chosen one", async () => {
+    channels = [ch({ running: false, exit: 0 })];
+    render(<Flow />);
+    fireEvent.click(await screen.findByRole("button", { name: "Дії з каналом: Workflowice" }));
+    fireEvent.click(await screen.findByRole("menuitem", { name: "Відновити сесію…" }));
+    const dlg = await screen.findByRole("dialog");
+    fireEvent.click(await within(dlg).findByText("Полагодь вхід"));
+    await waitFor(() => expect(flowStart).toHaveBeenCalledWith(1, 80, 24, { kind: "session", id: "s-old" }));
+  });
+
+  it("a plain terminal's menu has no agent session items", async () => {
+    channels = [ch({ agent: "custom", command: "" })];
+    render(<Flow />);
+    fireEvent.click(await screen.findByRole("button", { name: "Дії з каналом: Workflowice" }));
+    await screen.findByRole("menuitem", { name: "Відкрити теку проєкту" });
+    expect(screen.queryByRole("menuitem", { name: "Нова сесія" })).toBeNull();
+    expect(screen.queryByRole("menuitem", { name: "Експортувати розмову…" })).toBeNull();
+  });
+
+  it("a long conversation gets a quiet hint with 'New session'", async () => {
+    flowSessions.mockResolvedValueOnce({
+      supported: true,
+      sessions: [{ id: "s-big", title: "x", started: 1, updated: 2, bytes: 1 }],
+      contextTokens: 150_000,
+    });
+    channels = [ch({ running: true })];
+    render(<Flow />);
+    const hint = await screen.findByText(/Розмова вже довга/);
+    expect(
+      within(hint.closest("[role=status]") as HTMLElement).getByRole("button", { name: /Нова сесія/ }),
+    ).toBeTruthy();
   });
 
   it("a stopped channel closes immediately", async () => {

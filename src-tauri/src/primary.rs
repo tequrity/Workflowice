@@ -41,6 +41,25 @@ pub fn clipboard_text() -> Result<String, String> {
     Ok(String::new())
 }
 
+/// A picture in the regular clipboard (a screenshot) as PNG; `None` if there is none.
+#[cfg(target_os = "linux")]
+pub fn clipboard_png() -> Option<Vec<u8>> {
+    let img = arboard::Clipboard::new().ok()?.get_image().ok()?;
+    let (w, h) = (
+        u32::try_from(img.width).ok()?,
+        u32::try_from(img.height).ok()?,
+    );
+    let buf = image::RgbaImage::from_raw(w, h, img.bytes.into_owned())?;
+    let mut out = std::io::Cursor::new(Vec::new());
+    buf.write_to(&mut out, image::ImageFormat::Png).ok()?;
+    Some(out.into_inner())
+}
+
+#[cfg(not(target_os = "linux"))]
+pub fn clipboard_png() -> Option<Vec<u8>> {
+    None
+}
+
 #[cfg(all(test, target_os = "linux"))]
 mod tests {
     /// Manual check on a live session (replaces the user's selection): `cargo test primary -- --ignored`.

@@ -431,6 +431,17 @@ export function saveExportOnPhone(path: string): string | null {
   return bridge()?.saveToDownloads?.(path) || null;
 }
 
+export type StartFrom = { kind: "continue" } | { kind: "new" } | { kind: "session"; id: string };
+export type AgentSession = { id: string; title: string; started: number | null; updated: number | null; bytes: number };
+export type SessionsView = { supported: boolean; sessions: AgentSession[]; contextTokens: number | null };
+export type ChatSource = "chatGpt" | "claudeAi" | "gemini";
+export type ChatListing = {
+  source: ChatSource;
+  chats: { id: string; title: string; updated: number | null; messages: number }[];
+};
+export type Imported =
+  { kind: "session"; id: string } | { kind: "prompt"; text: string } | { kind: "archive"; listing: ChatListing };
+
 export const api = {
   localInfo: () => call<LocalInfo>("local_info"),
   localConfigSave: (config: LocalConfig) => call<void>("local_config_save", { config }),
@@ -471,7 +482,21 @@ export const api = {
   flowReorder: (ids: number[]) => call<FlowChannel[]>("flow_channel_reorder", { ids }),
   /** Shells installed on this computer (Settings → Agents). */
   flowShells: () => call<{ path: string; name: string }[]>("flow_shells"),
-  flowStart: (id: number, cols: number, rows: number) => call<void>("flow_start", { id, cols, rows }),
+  /** `from`: which conversation the agent opens with; by default the last one in the folder. */
+  flowStart: (id: number, cols: number, rows: number, from?: StartFrom) =>
+    call<void>("flow_start", { id, cols, rows, from: from ?? null }),
+  /** The agent's sessions in the channel folder, the latest first. */
+  flowSessions: (id: number) => call<SessionsView>("flow_sessions", { id }),
+  /** Export a session as a folder (conversation.md, media/, original/) inside `dest`; returns the folder. */
+  flowSessionExport: (id: number, session: string, dest: string) =>
+    call<string>("flow_session_export", { id, session, dest }),
+  flowSessionImport: (id: number, path: string) => call<Imported>("flow_session_import", { id, path }),
+  /** One conversation of a chat export archive into the channel: returns the text that hands it to the agent. */
+  flowChatTake: (id: number, path: string, chat: string) => call<string>("flow_chat_take", { id, path, chat }),
+  /** Keep a pasted or dropped file for the channel's agent; returns its path, quoted for the prompt. */
+  flowFileSave: (id: number, name: string, bytes: Uint8Array) =>
+    sendBytes<string>("flow_file_save", bytes, { "x-channel": String(id), "x-name": encodeURIComponent(name) }),
+  flowOpenDir: (id: number) => call<void>("flow_open_dir", { id }),
   /** `wait`: return once the agent session is closed (for restarts). */
   flowStop: (id: number, wait = false) => call<void>("flow_stop", { id, wait }),
   /** `seen`: marker from the previous display, so the core sends only newer output. */
@@ -498,6 +523,8 @@ export const api = {
   /** The agent's whole tmux pane history as plain text; `null` if the channel is not in tmux (text comes from the app terminal). */
   flowText: (id: number) => call<string | null>("flow_text", { id }),
   flowClipboard: () => call<string>("flow_clipboard"),
+  /** What a paste key puts into the channel: the clipboard's text, or the path of its picture kept for the agent. */
+  flowClipboardPaste: (id: number) => call<string>("flow_clipboard_paste", { id }),
   flowPrimary: (text: string) => call<void>("flow_primary", { text }),
   flowPasteBlocked: (id: number, b: PasteBlocked) =>
     call<void>("flow_paste_blocked", {

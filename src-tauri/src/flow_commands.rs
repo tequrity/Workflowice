@@ -4,7 +4,7 @@
 use crate::tr;
 use std::path::{Path, PathBuf};
 
-use serde::Serialize;
+use serde::{Deserialize, Serialize};
 use tauri::ipc::{Channel as IpcChannel, InvokeResponseBody};
 use tauri::{AppHandle, Emitter, State};
 
@@ -214,12 +214,26 @@ pub async fn flow_start(
     id: i64,
     cols: u16,
     rows: u16,
+    from: Option<StartFrom>,
 ) -> AppResult<()> {
     // The own agent has no terminal: the window talks to it through `local_send`.
     if state.with(|s| channels::get(&s.conn, id))?.agent == agents::LOCAL {
         return Ok(());
     }
-    launch(&app, &state, id, (cols, rows), true)
+    launch(&app, &state, id, (cols, rows), from.unwrap_or_default())
+}
+
+/// Which conversation a started channel opens with (the channel menu: "New session", "Resume session…").
+#[derive(Debug, Clone, Default, PartialEq, Deserialize)]
+#[serde(tag = "kind", rename_all = "camelCase")]
+pub enum StartFrom {
+    /// The last conversation in the folder, if there is one.
+    #[default]
+    Continue,
+    /// A clean conversation; the earlier ones stay in the agent's history.
+    New,
+    /// This session of the agent.
+    Session { id: String },
 }
 
 /// Whether Workflowice's theme is currently dark (set by the UI, since only it knows the system theme): Claude Code
@@ -264,15 +278,20 @@ fn chosen_shell(conn: &rusqlite::Connection) -> AppResult<Option<String>> {
         .filter(|s| !s.is_empty()))
 }
 
-/// Start a channel. `resume`: continue the last conversation; if the agent exits with an error right away when
-/// resuming, the channel is started again without it (the CLI's behavior without saved conversations is undocumented).
+/// Start a channel. `from`: which conversation; if the agent exits with an error right away when continuing the last
+/// one, the channel is started again without it (the CLI's behavior without saved conversations is undocumented).
 fn launch(
     app: &AppHandle,
     state: &AppState,
     id: i64,
     size: (u16, u16),
-    resume: bool,
+    from: StartFrom,
 ) -> AppResult<()> {
+    let resume = from != StartFrom::New;
+    let session = match &from {
+        StartFrom::Session { id } => Some(id.clone()),
+        _ => None,
+    };
     let (ch, key, root, ui_dark, skip_permissions, shell) = state.with(|s| {
         let ch = channels::get(&s.conn, id)?;
         let key = agent_keys::get(&s.conn, &ch.agent)?;
@@ -302,6 +321,7 @@ fn launch(
         &agents::shell_env(),
         agents::Launch {
             resume,
+            session,
             skip_permissions,
             shell: Some(crate::flow::shells::interactive(
                 shell.as_deref(),
@@ -381,7 +401,9 @@ fn launch(
     if !attached && let Some(m) = agents::not_installed(&ch.agent, &agents::shell_env()) {
         return Err(AppError::Invalid(m.into()));
     }
-    let retry = resume && !attached && agents::find(&ch.agent).is_some_and(|a| a.resumes());
+    let retry = from == StartFrom::Continue
+        && !attached
+        && agents::find(&ch.agent).is_some_and(|a| a.resumes());
     let in_tmux = tm.is_some();
     let (a1, a2) = (app.clone(), app.clone());
     let started = std::time::SystemTime::now();
@@ -440,7 +462,7 @@ fn launch(
                     crate::flow::tmux::Outcome::Alive => {
                         if state.terminals.run_of(id).is_some()
                             && started.elapsed().is_ok_and(|e| e > QUICK_FAIL)
-                            && let Err(e) = launch(&a2, &state, id, size, false)
+                            && let Err(e) = launch(&a2, &state, id, size, StartFrom::New)
                         {
                             log::warn!("Flow: reattaching channel {id}: {}", e.log_line());
                         }
@@ -453,7 +475,7 @@ fn launch(
             }
             if retry && code != 0 && started.elapsed().is_ok_and(|e| e < QUICK_FAIL) {
                 log::info!("Flow: channel {id}: nothing to continue, starting without resume");
-                match launch(&a2, &state, id, size, false) {
+                match launch(&a2, &state, id, size, StartFrom::New) {
                     Ok(()) => return,
                     Err(e) => log::warn!("Flow: relaunching channel {id}: {}", e.log_line()),
                 }
@@ -553,7 +575,7 @@ pub fn restore(app: &AppHandle, state: &AppState) {
         crate::flow::restore::pending(&s.conn, &existing, &running)
     });
     for id in todo.unwrap_or_default() {
-        match launch(app, state, id, (120, 32), true) {
+        match launch(app, state, id, (120, 32), StartFrom::Continue) {
             Ok(()) => log::info!("Flow: channel {id} restored after restart"),
             Err(e) => {
                 log::warn!("Flow: channel {id} not restored: {}", e.log_line());
@@ -738,7 +760,7 @@ fn reattach(app: &AppHandle, state: &AppState, list: &[channels::Channel]) -> Ve
                 state,
                 ch.id,
                 tm.size(&name).unwrap_or((120, 32)),
-                false,
+                StartFrom::New,
             )
         {
             log::warn!(
