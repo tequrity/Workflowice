@@ -707,6 +707,7 @@ pub fn run() {
             sync_commands::sync_direct_set,
             sync_commands::sync_copied_dismiss,
             sync_commands::sync_default_name,
+            sync_commands::sync_link_addresses,
             sync_commands::sync_connect,
             sync_commands::sync_rescan,
             sync_commands::sync_diagnose,

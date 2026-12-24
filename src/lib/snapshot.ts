@@ -5,6 +5,8 @@
  * also survives navigating between pages this way.
  */
 export const SNAPSHOT_KEY = "resumeSnapshot";
+/** Only in a snapshot: Settings on a phone opens the section `settingsTab` once instead of the list of sections. */
+export const OPEN_SECTION = "settingsOpen";
 
 const live = new Map<string, unknown>();
 

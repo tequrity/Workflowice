@@ -722,8 +722,35 @@ export const ptBR: Record<Key, string> = {
   "upd.retry": "Verificar de novo",
   "upd.available": "A versão {v} está disponível ({mb} MB).",
   "upd.hint":
-    "O arquivo é salvo em Downloads, e essa pasta se abre. Toque em Workflowice-update.apk e confirme a atualização; se o Android pedir, permita a instalação desta fonte. Em aparelhos Samsung, primeiro desative o Bloqueador automático (Configurações → Segurança e privacidade) e ative-o de novo depois da atualização. Seus registros continuam.",
+    "O aplicativo baixa a atualização e a instala sozinho; o Android pode pedir que você confirme. No final o aplicativo se fecha: abra-o de novo e entre. Em aparelhos Samsung, primeiro desative o Bloqueador automático (Configurações → Segurança e privacidade) e ative-o de novo depois da atualização. Seus registros continuam.",
   "upd.saved": "Workflowice-update.apk está em Downloads. Toque nele para instalar a atualização.",
+  "upd.shared": "Salve o arquivo pela janela do Android, abra-o e confirme a atualização.",
+  "upd.allowText":
+    "Para o aplicativo instalar as próprias atualizações, o Android pede que você permita isso uma vez. A tela dele vai se abrir: ative “Permitir desta fonte” e volte. Se o Android fechar o aplicativo nesse momento, abra-o e entre: a atualização continua.",
+  "upd.allow": "Abrir as configurações do Android",
+  "upd.stillDenied": "Ainda não há permissão, então o aplicativo não pode instalar a atualização sozinho.",
+  "upd.saveFile": "Salvar o arquivo em Downloads",
+  "upd.preparing": "Preparando a instalação: {done} de {total} MB",
+  "upd.installing": "Instalando a atualização…",
+  "upd.installingText":
+    "O aplicativo vai se fechar: é assim que o Android o atualiza. Abra-o de novo em alguns segundos; uma notificação aparece se elas estiverem permitidas. Você voltará a este mesmo lugar.",
+  "upd.confirm": "Confirme a atualização na janela do Android.",
+  "upd.cancelled": "A atualização não foi instalada. Pressione o botão de novo quando quiser.",
+  "upd.notInstalled": "O Android não instalou a atualização.",
+  "upd.refused":
+    "A atualização não foi instalada: o arquivo é de outro aplicativo, foi assinado com outra chave ou é mais antigo que a versão instalada.",
+  "upd.waiting": "A atualização foi baixada. Para instalar, abra Configurações → Sobre",
+  "upd.done": "O Workflowice foi atualizado para {v}",
+  "upd.doneText": "Toque para abrir",
+  "net.title": "Acesso à rede local",
+  "net.why":
+    "A sincronização usa um endereço da sua rede local ou VPN. O Android 17 e versões mais novas só deixam um aplicativo entrar nela com a sua permissão. O Android vai perguntar sobre o acesso a dispositivos por perto: pressione “Permitir”.",
+  "net.later": "Agora não",
+  "net.denied":
+    "O Android não deixa o aplicativo entrar na rede local, então a sincronização com um endereço dela não funciona. Todo o resto funciona, e seus registros ficam guardados no telefone.",
+  "net.path": "Para permitir: Configurações do Android → Apps → Workflowice → Permissões → Dispositivos por perto.",
+  "net.allow": "Permitir o acesso",
+  "net.settings": "Abrir as configurações do Android",
   "upd.availableDesktop": "Uma nova versão {v} está disponível.",
   "upd.tried":
     'A versão {v} não foi instalada da última vez. O Windows pede permissão para as alterações depois que o aplicativo fecha: se você recusar ou não responder, a versão antiga permanece. Tente de novo e escolha "Sim". Os detalhes estão em installer.log, na pasta de logs.',

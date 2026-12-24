@@ -66,6 +66,7 @@ Good to know:
 - The phone syncs only while the PC is reachable: the app on the PC is open, the profile is unlocked, and the phone is on the same network or in the tunnel. Otherwise it shows **“PC unreachable — will retry”**; what you typed on the phone waits and goes through when the PC is back.
 - If the PC's address changes while the phone is in touch, the phone learns the new one by itself. If the address or port changed while the phone was away, or the PC shows “Port changed”: on the same network press <kbd>Scan the QR again</kbd> and scan the QR code from <kbd>Add device</kbd> on the PC. The phone stays the same device and nothing is lost.
 - <kbd>Why is it unreachable?</kbd> checks each address of the PC and tells the reason: no answer (off, asleep, another network), the app on the PC is closed, a different certificate, or the device was removed.
+- **Android 17 and newer** let the app into the local network or a VPN only with your permission. The app explains this before connecting, and Android then asks about access to nearby devices: <kbd>Next</kbd> → <kbd>Allow</kbd>. A server with a public address needs no permission.
 - A phone connected to a PC does not see devices connected to a sync server, and the other way round: a profile has one sync source.
 - App updates through <kbd>Download and update</kbd> can come from the PC too: choose the new APK on the PC under **Phone updates** (see [How to update](#how-to-update)).
 
@@ -94,16 +95,20 @@ To turn it on or off later: Settings → **Profile** → **Fingerprint unlock**.
    Expected: `✓ Phones will get the update to …`. If the server is on the same machine, leave the address out.
 2. The phone checks the server when the app opens and every 6 hours, and says that a new version is available.
 3. **Samsung only:** turn off Auto Blocker, as for the installation.
-4. Settings → **About** → <kbd>Download and update</kbd>. The app downloads the file, puts it into Downloads and opens that folder. Tap `Workflowice-update.apk`; if Android asks, allow installing from this source. Then press <kbd>Update</kbd>.
-5. Turn Auto Blocker back on.
+4. Settings → **About** → <kbd>Download and update</kbd>. The first time, the app asks for permission: <kbd>Open Android settings</kbd> → turn on **Allow from this source** → go back. If Android closed the app when you did, open it and sign in, and the update continues.
+5. Stay on the page while the app downloads and prepares the update. If Android asks, press <kbd>Update</kbd>; Android 12 and newer often do not ask.
+6. The app closes: that is how Android updates it. On Android 17 it usually opens again by itself. If not, after a few seconds tap the notification “Workflowice was updated to …”, or open the app yourself. Sign in. You are back in the same place, with your unfinished chat message.
+7. Turn Auto Blocker back on.
 
-The phone compares the downloaded file with the server's checksum, and Android installs an update only if it is signed with the same key, so a replaced file cannot be installed.
+If you do not want to give the permission, press <kbd>Save the file to Downloads</kbd>: that folder opens, tap `Workflowice-update.apk` and press <kbd>Update</kbd>. The app does the same by itself if Android refuses to install the update. On Android 9 the “Share” window opens instead of the folder: save the file and open it.
+
+The phone compares the downloaded file with the server's checksum and makes sure that it is Workflowice, signed with the same key and not older; Android checks the signature again. A replaced file cannot be installed.
 
 **Through a PC that shares sync** (the phone is connected to the PC):
 
 1. On the PC: Settings → <kbd>Sync</kbd> → expand **Phone updates** → <kbd>Choose APK…</kbd> and pick `Workflowice_<version>_arm64.apk`.
 2. The PC shows “Sharing version …”. The app checks that this is an APK of Workflowice for phones and takes the version from the file itself.
-3. On the phone, do the same as with a server: steps 2–5 above. The phone must be on the same network as the PC (or in the tunnel), and the app on the PC must be open.
+3. On the phone, do the same as with a server: steps 2–7 above. The phone must be on the same network as the PC (or in the tunnel), and the app on the PC must be open.
 
 <kbd>Remove</kbd> on the PC stops offering the update. Until you pick a file, the PC offers phones nothing.
 
@@ -168,6 +173,9 @@ For a new signing key the console asks for its SHA-256 fingerprint: `./Workflowi
 - **Fingerprint sign-in is gone** — a fingerprint was added on the phone or the profile password was changed. Sign in with the password and the app offers it again.
 - **<kbd>Download and update</kbd> reports an error** — check the connection to the sync source and try again. If the checksum does not match, the file changed during the download or is damaged: publish the APK again.
 - **“This page could not be shown because of an error. Your entries are safe.”** The page failed, the rest of the app works: press <kbd>Try again</kbd> or open another page. If that does not help, press <kbd>Reload the app</kbd>. If it repeats, expand <kbd>Details</kbd> and send the text to the developer: it contains only the error and its place in the app, none of your records.
-- **The update is blocked** — Auto Blocker is on, or the app you opened the file with (the file manager) may not install apps (Android Settings → Apps → that app → Install unknown apps).
-- **Google Play Protect says “Harmful app blocked”** — versions up to 0.60.0 were blocked because they installed their own updates. Install 0.60.1 or newer and leave Play Protect on. If it offers to scan the file, agree.
+- **The update is blocked** — Auto Blocker is on, or installing is not allowed: Android Settings → Apps → Workflowice (or the file manager, if you opened the file there) → Install unknown apps.
+- **“The update was not installed: the file is from another app…”** — the server or the PC has an APK signed with another key, or an older version. Publish the right file.
+- **No notification after the update** — notifications are not allowed for Workflowice. The update does not need them: open the app yourself.
+- **“Android does not let the app into the local network”** (Android 17 and newer) — access to nearby devices was not allowed. Only sync with an address in the local network or VPN stops; your records are kept on the phone. Press <kbd>Allow access</kbd>. If Android no longer asks: Android Settings → Apps → Workflowice → Permissions → **Nearby devices** → **Allow**.
+- **Google Play Protect says “Harmful app blocked”** — in December 2026 this happened to versions up to 0.60.0. Install the newest version and leave Play Protect on. If it offers to scan the file, agree. If it blocks the newest version too, tell the developer.
 - **I cannot find a saved report** — in the phone's file manager: Downloads → Workflowice → your login. The folder cannot be changed; to save a report elsewhere, press <kbd>Share</kbd> in the message after saving.

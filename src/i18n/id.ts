@@ -717,8 +717,35 @@ export const id: Record<Key, string> = {
   "upd.retry": "Periksa lagi",
   "upd.available": "Versi {v} tersedia ({mb} MB).",
   "upd.hint":
-    "File disimpan di Download, lalu folder itu terbuka. Ketuk Workflowice-update.apk dan konfirmasi pembaruan; jika Android bertanya, izinkan penginstalan dari sumber ini. Di Samsung, nonaktifkan dulu Auto Blocker (Pengaturan → Keamanan dan privasi), lalu aktifkan lagi setelah pembaruan. Entri Anda tetap aman.",
+    "Aplikasi mengunduh pembaruan dan menginstalnya sendiri; Android mungkin meminta konfirmasi Anda. Di akhir, aplikasi tertutup: buka lagi dan masuk. Di Samsung, nonaktifkan dulu Auto Blocker (Pengaturan → Keamanan dan privasi), lalu aktifkan lagi setelah pembaruan. Entri Anda tetap aman.",
   "upd.saved": "Workflowice-update.apk ada di Download. Ketuk untuk menginstal pembaruan.",
+  "upd.shared": "Simpan file lewat jendela Android, buka, lalu konfirmasi pembaruan.",
+  "upd.allowText":
+    "Agar aplikasi dapat menginstal pembaruannya sendiri, Android meminta Anda mengizinkannya satu kali. Layarnya akan terbuka: aktifkan “Izinkan dari sumber ini”, lalu kembali. Jika Android menutup aplikasi saat itu, buka lagi dan masuk; pembaruan akan berlanjut.",
+  "upd.allow": "Buka pengaturan Android",
+  "upd.stillDenied": "Izinnya belum ada, jadi aplikasi tidak dapat menginstal pembaruan sendiri.",
+  "upd.saveFile": "Simpan file ke Download",
+  "upd.preparing": "Menyiapkan penginstalan: {done} dari {total} MB",
+  "upd.installing": "Menginstal pembaruan…",
+  "upd.installingText":
+    "Aplikasi akan segera tertutup: begitulah Android memperbaruinya. Buka lagi setelah beberapa detik; notifikasi akan muncul jika diizinkan. Anda akan kembali ke tempat ini.",
+  "upd.confirm": "Konfirmasi pembaruan di jendela Android.",
+  "upd.cancelled": "Pembaruan tidak diinstal. Tekan tombolnya lagi jika Anda sudah siap.",
+  "upd.notInstalled": "Android tidak menginstal pembaruan.",
+  "upd.refused":
+    "Pembaruan tidak diinstal: file berasal dari aplikasi lain, ditandatangani dengan kunci lain, atau lebih lama dari versi yang terpasang.",
+  "upd.waiting": "Pembaruan sudah diunduh. Untuk menginstalnya, buka Pengaturan → Tentang",
+  "upd.done": "Workflowice diperbarui ke {v}",
+  "upd.doneText": "Ketuk untuk membuka",
+  "net.title": "Akses ke jaringan lokal",
+  "net.why":
+    "Sinkronisasi memakai alamat di jaringan lokal atau VPN Anda. Android 17 dan yang lebih baru hanya mengizinkan aplikasi masuk ke sana dengan izin Anda. Android akan bertanya tentang akses ke perangkat di sekitar: tekan “Izinkan”.",
+  "net.later": "Nanti saja",
+  "net.denied":
+    "Android tidak mengizinkan aplikasi masuk ke jaringan lokal, jadi sinkronisasi dengan alamat di sana tidak berfungsi. Yang lain tetap berfungsi, dan entri Anda tersimpan di ponsel.",
+  "net.path": "Untuk mengizinkan: Pengaturan Android → Aplikasi → Workflowice → Izin → Perangkat di sekitar.",
+  "net.allow": "Izinkan akses",
+  "net.settings": "Buka pengaturan Android",
   "upd.availableDesktop": "Versi baru {v} tersedia.",
   "upd.tried":
     'Versi {v} tidak terpasang terakhir kali. Windows meminta izin perubahan setelah aplikasi ditutup: jika ditolak atau tidak dijawab, versi lama tetap dipakai. Coba lagi dan pilih "Ya". Rinciannya ada di installer.log di folder log.',

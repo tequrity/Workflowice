@@ -1179,7 +1179,12 @@ export function Composer({
   const { day, fail, bump, setOpenProcess, setPage } = useApp();
   // An unfinished draft survives navigating to another page and a restart after an update.
   const [text, setText] = useState(() => recall<string>("chatDraft") ?? "");
+  // Only what was typed here: on a slow phone the first effect runs after the snapshot is restored, and writing the
+  // still empty field then would erase the restored draft.
+  const shown = useRef(text);
   useEffect(() => {
+    if (shown.current === text) return;
+    shown.current = text;
     remember("chatDraft", text);
   }, [text]);
   const [pending, setPending] = useState<Attachment[]>([]);

@@ -8,6 +8,7 @@ import android.view.View
 import android.webkit.WebView
 import androidx.activity.OnBackPressedCallback
 import androidx.activity.enableEdgeToEdge
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 
@@ -19,6 +20,17 @@ class MainActivity : TauriActivity() {
   private val handler = Handler(Looper.getMainLooper())
   private var page: WebView? = null
   private var keyboard: Boolean? = null
+  private var onPermission: (() -> Unit)? = null
+  private val permission = registerForActivityResult(ActivityResultContracts.RequestPermission()) {
+    onPermission?.invoke()
+    onPermission = null
+  }
+
+  /** Shows Android's question about [name]; [done] runs when it is answered, or at once if Android won't ask again. */
+  fun askPermission(name: String, done: () -> Unit) {
+    onPermission = done
+    permission.launch(name)
+  }
 
   /** For the page: while the keyboard is open (the `kb-open` class on <html>) the bottom section bar hides. */
   private fun tellKeyboard(open: Boolean) {
@@ -32,6 +44,8 @@ class MainActivity : TauriActivity() {
     page = webView
     webView.addJavascriptInterface(OpenFile(this), "WfAndroid")
     webView.addJavascriptInterface(QrScan(this, webView), "WfScan")
+    webView.addJavascriptInterface(SelfUpdate(this, webView), "WfUpdate")
+    webView.addJavascriptInterface(LocalNetwork(this, webView), "WfLocalNetwork")
     // The release build check on the emulator (android test) drives the page via DevTools. The published app isn't
     // debuggable (the build checks this), so nothing can attach to it.
     if (applicationInfo.flags and ApplicationInfo.FLAG_DEBUGGABLE != 0) WebView.setWebContentsDebuggingEnabled(true)
@@ -77,6 +91,7 @@ class MainActivity : TauriActivity() {
   override fun onCreate(savedInstanceState: Bundle?) {
     enableEdgeToEdge()
     super.onCreate(savedInstanceState)
+    SelfUpdate.hideUpdated(this)
     // Android 15+ draws the app under the status bar and navigation buttons (edge-to-edge). The page must not go under
     // them, and the keyboard must not cover the chat input. System bar and keyboard insets are handled here, natively,
     // because older WebViews don't know env(safe-area-inset-*).

@@ -727,8 +727,36 @@ export const de: Record<Key, string> = {
   "upd.retry": "Erneut prüfen",
   "upd.available": "Version {v} ist verfügbar ({mb} MB).",
   "upd.hint":
-    "Die Datei wird unter „Downloads“ gespeichert, und dieser Ordner öffnet sich. Tippen Sie auf Workflowice-update.apk und bestätigen Sie das Update; falls Android fragt, erlauben Sie die Installation aus dieser Quelle. Auf Samsung schalten Sie zuerst die Automatische Sperre aus (Einstellungen → Sicherheit und Datenschutz) und nach dem Update wieder ein. Ihre Einträge bleiben erhalten.",
+    "Die App lädt das Update herunter und installiert es selbst; eventuell bittet Android um eine Bestätigung. Am Ende schließt sich die App: Öffnen Sie sie wieder und melden Sie sich an. Auf Samsung schalten Sie zuerst die Automatische Sperre aus (Einstellungen → Sicherheit und Datenschutz) und nach dem Update wieder ein. Ihre Einträge bleiben erhalten.",
   "upd.saved": "Workflowice-update.apk liegt unter „Downloads“. Tippen Sie darauf, um das Update zu installieren.",
+  "upd.shared": "Speichern Sie die Datei über das Android-Fenster, öffnen Sie sie und bestätigen Sie das Update.",
+  "upd.allowText":
+    "Damit die App ihre Updates selbst installieren kann, müssen Sie das in Android einmal erlauben. Es öffnet sich der passende Bildschirm: Schalten Sie „Dieser Quelle vertrauen“ ein und gehen Sie zurück. Falls Android die App dabei schließt, öffnen Sie sie und melden Sie sich an – das Update geht weiter.",
+  "upd.allow": "Android-Einstellungen öffnen",
+  "upd.stillDenied": "Die Erlaubnis fehlt noch, daher kann die App das Update nicht selbst installieren.",
+  "upd.saveFile": "Datei unter „Downloads“ speichern",
+  "upd.preparing": "Installation wird vorbereitet: {done} von {total} MB",
+  "upd.installing": "Update wird installiert…",
+  "upd.installingText":
+    "Die App schließt sich gleich: So aktualisiert Android sie. Öffnen Sie sie nach einigen Sekunden wieder; sind Benachrichtigungen erlaubt, erscheint eine. Sie landen wieder an dieser Stelle.",
+  "upd.confirm": "Bestätigen Sie das Update im Android-Fenster.",
+  "upd.cancelled":
+    "Das Update wurde nicht installiert. Drücken Sie die Schaltfläche noch einmal, wenn Sie bereit sind.",
+  "upd.notInstalled": "Android hat das Update nicht installiert.",
+  "upd.refused":
+    "Das Update wurde nicht installiert: Die Datei gehört zu einer anderen App, ist mit einem anderen Schlüssel signiert oder älter als die installierte Version.",
+  "upd.waiting": "Das Update ist heruntergeladen. Zum Installieren öffnen Sie Einstellungen → Info",
+  "upd.done": "Workflowice wurde auf {v} aktualisiert",
+  "upd.doneText": "Zum Öffnen tippen",
+  "net.title": "Zugriff auf das lokale Netzwerk",
+  "net.why":
+    "Die Synchronisierung nutzt eine Adresse in Ihrem lokalen Netzwerk oder VPN. Ab Android 17 darf eine App nur mit Ihrer Erlaubnis dorthin. Android fragt jetzt nach dem Zugriff auf Geräte in der Nähe: Drücken Sie „Zulassen“.",
+  "net.later": "Nicht jetzt",
+  "net.denied":
+    "Android lässt die App nicht ins lokale Netzwerk, daher funktioniert die Synchronisierung mit einer Adresse dort nicht. Alles andere funktioniert, Ihre Einträge bleiben auf dem Telefon.",
+  "net.path": "So erlauben Sie es: Android-Einstellungen → Apps → Workflowice → Berechtigungen → Geräte in der Nähe.",
+  "net.allow": "Zugriff erlauben",
+  "net.settings": "Android-Einstellungen öffnen",
   "upd.availableDesktop": "Eine neue Version {v} ist verfügbar.",
   "upd.tried":
     "Version {v} wurde beim letzten Mal nicht installiert. Windows fragt erst nach dem Schließen der App, ob Änderungen erlaubt sind: Bei Ablehnung oder ohne Antwort bleibt die alte Version. Versuchen Sie es erneut und wählen Sie „Ja“. Details stehen in installer.log im Protokollordner.",

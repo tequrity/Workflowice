@@ -8,6 +8,7 @@ import { useT } from "../i18n";
 import { isAndroid } from "../lib/platform";
 import { useApp } from "../state/app";
 import { Icon } from "./Icon";
+import { PhoneUpdate } from "./PhoneUpdate";
 import { Field, Toggle } from "./ui";
 
 const EVERY = 6 * 3600_000;
@@ -23,15 +24,14 @@ function check(): Promise<Found | null> {
 }
 
 /**
- * Before installing, a state snapshot goes into the profile, so that after the restart the user is where they were,
- * with the same drafts. Taken in advance, because the app is closed by the installer on Windows and by the system on
- * Android.
+ * Desktop (the phone: PhoneUpdate). Before installing, a state snapshot goes into the profile, so that after the restart
+ * the user is where they were, with the same drafts. Taken in advance, because on Windows the installer closes the app.
  */
 const install = async () => {
   // If the snapshot wasn't written, don't start the update: drafts would silently vanish after the restart. The error
   // is shown.
   await api.setSetting(SNAPSHOT_KEY, snapshot());
-  return isAndroid() ? api.appUpdateInstall() : api.desktopUpdateInstall();
+  return api.desktopUpdateInstall();
 };
 
 /** Checks on open and then every 6 hours; a newer version gets one reminder. */
@@ -65,8 +65,6 @@ export function AppUpdate({ current }: { current: string | undefined }) {
   const [busy, setBusy] = useState(false);
   // Stays on the page until the next try: a toast is gone before the reason can be read.
   const [why, setWhy] = useState<string | null>(null);
-  // Phone: the update is in "Downloads"; stays on the page, because the user leaves it to install and may come back.
-  const [saved, setSaved] = useState(false);
   const [got, setGot] = useState<{ done: number; total: number | null } | null>(null);
   const load = useCallback(() => {
     api
@@ -117,7 +115,8 @@ export function AppUpdate({ current }: { current: string | undefined }) {
           <span className="muted">
             {isAndroid() ? t("upd.hint") : rel.installable ? t("upd.hintDesktop") : t("upd.portable")}
           </span>
-          {rel.installable && (
+          {isAndroid() && <PhoneUpdate version={rel.version} />}
+          {!isAndroid() && rel.installable && (
             <div>
               <button
                 className="btn primary"
@@ -125,9 +124,7 @@ export function AppUpdate({ current }: { current: string | undefined }) {
                 onClick={() => {
                   setBusy(true);
                   setWhy(null);
-                  setSaved(false);
                   install()
-                    .then(() => setSaved(isAndroid()))
                     .catch((e) => setWhy(errorMessage(e)))
                     .finally(() => {
                       setBusy(false);
@@ -140,7 +137,6 @@ export function AppUpdate({ current }: { current: string | undefined }) {
               </button>
             </div>
           )}
-          {saved && <span role="status">{t("upd.saved")}</span>}
           {rel.tried && !why && !busy && (
             <span role="alert" className="error-text">
               {t("upd.tried", { v: rel.version })}

@@ -532,7 +532,7 @@ async fn a_phone_connected_to_the_pc_gets_the_app_update_from_it() {
         None
     );
     let out = tempfile::tempdir().unwrap();
-    let got = engine::download_android(&phone, &rel, out.path())
+    let got = engine::download_android(&phone, &rel, out.path(), |_, _| {})
         .await
         .unwrap();
     assert_eq!(std::fs::read(got).unwrap(), std::fs::read(&src).unwrap());

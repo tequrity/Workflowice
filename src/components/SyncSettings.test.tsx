@@ -1,5 +1,5 @@
-import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { HubFirewall, HubStatus, SyncView } from "../api";
 import type { ScanResult } from "../lib/scan";
 
@@ -37,6 +37,7 @@ const api = {
   syncNow: vi.fn(async () => {}),
   syncSetRecovery: vi.fn(async () => {}),
   syncRevoke: vi.fn(async () => {}),
+  syncLinkAddresses: vi.fn<(line: string) => Promise<string[]>>(async () => ["192.168.1.10:41837"]),
   syncDisconnect: vi.fn(async () => {}),
   syncCopiedDismiss: vi.fn(async () => {}),
   hubStatus: vi.fn<() => Promise<HubStatus>>(),
@@ -243,6 +244,68 @@ describe("Sync on the phone: QR from the desktop", () => {
     await waitFor(() => expect(screen.getByDisplayValue("my-pc")).toBeTruthy());
     fireEvent.click(await screen.findByRole("button", { name: /Сканувати QR з ПК/ }));
     await waitFor(() => expect(api.syncConnect).toHaveBeenCalledWith("wfsync1p:qr", "my-pc", undefined));
+  });
+
+  describe("Android 17 keeps the app out of the local network", () => {
+    const net = { granted: false, allow: true };
+    beforeEach(() => {
+      platform.android = true;
+      Object.assign(net, { granted: false, allow: true });
+      window.WfLocalNetwork = {
+        granted: () => net.granted,
+        ask: () => {
+          net.granted = net.allow;
+          window.__wfLocalNetwork!({ granted: net.allow, blocked: false });
+        },
+        openSettings: vi.fn(),
+      };
+    });
+    afterEach(() => delete window.WfLocalNetwork);
+    const scan = async () => {
+      api.syncStatus.mockResolvedValue(off);
+      cameraAnswers({ outcome: "scanned", text: "wfsync1p:qr" });
+      render(<SyncSettings />);
+      await waitFor(() => expect(screen.getByDisplayValue("my-pc")).toBeTruthy());
+      fireEvent.click(await screen.findByRole("button", { name: /Сканувати QR з ПК/ }));
+    };
+
+    it("connecting to a PC explains, asks and then connects", async () => {
+      await scan();
+      fireEvent.click(await screen.findByRole("button", { name: "Далі" }));
+      await waitFor(() => expect(api.syncConnect).toHaveBeenCalledWith("wfsync1p:qr", "my-pc", undefined));
+    });
+
+    it("after a refusal doesn't try in vain and says how to allow it", async () => {
+      net.allow = false;
+      await scan();
+      fireEvent.click(await screen.findByRole("button", { name: "Далі" }));
+      expect(await screen.findByTestId("local-network-off")).toBeTruthy();
+      expect(api.syncConnect).not.toHaveBeenCalled();
+    });
+
+    it("a public server is contacted without any question", async () => {
+      api.syncLinkAddresses.mockResolvedValueOnce(["203.0.113.7:443"]);
+      await scan();
+      await waitFor(() => expect(api.syncConnect).toHaveBeenCalled());
+      expect(screen.queryByText("Доступ до локальної мережі")).toBeNull();
+    });
+
+    it("a server with a public address too is still contacted after a refusal", async () => {
+      net.allow = false;
+      api.syncLinkAddresses.mockResolvedValueOnce(["203.0.113.7:443", "192.168.1.10:443"]);
+      await scan();
+      fireEvent.click(await screen.findByRole("button", { name: "Далі" }));
+      await waitFor(() => expect(api.syncConnect).toHaveBeenCalled());
+    });
+
+    it("an existing connection to a private address shows the notice until access is given", async () => {
+      api.syncStatus.mockResolvedValue({ ...on, source: "pc" });
+      render(<SyncSettings />);
+      const notice = await screen.findByTestId("local-network-off");
+      fireEvent.click(within(notice).getByRole("button", { name: "Дозволити доступ" }));
+      await waitFor(() => expect(screen.queryByTestId("local-network-off")).toBeNull());
+      expect(api.syncNow).toHaveBeenCalled();
+    });
   });
 
   it("camera closed without scanning - nothing happens", async () => {

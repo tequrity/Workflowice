@@ -355,7 +355,8 @@ export type SyncView = SyncStatus & {
   /** The profile is a copy from another installation, disconnected from sync. */
   copied?: boolean;
   /** The direct path (iroh): its state on this device and the node's relay (`public`, `off` or a URL). */
-  direct?: { state: DirectState; relay: string | null } | null;
+  /** `addresses`: where the node can be reached directly. */
+  direct?: { state: DirectState; relay: string | null; addresses?: string[] } | null;
 };
 export type DirectState = "off" | "unsupported" | "waiting" | "direct" | "relay";
 /** State of sync serving from this PC. */
@@ -426,9 +427,14 @@ export function shareOnPhone(f: PhoneOpen): void {
   if (!bridge()?.share?.(f.path, f.mime)) throw new Error(translate(uiLang(), "share.failed"));
 }
 
-/** App update on the phone: into "Downloads"; where that isn't possible, the user picks a place in the system sheet. */
-function saveUpdateOnPhone(f: PhoneOpen): void {
-  if (!bridge()?.saveUpdate?.(f.path)) shareOnPhone(f);
+/**
+ * The spare way to update the phone app, when it may not install the file itself: into "Downloads". Where that isn't
+ * possible, the user picks a place in the system sheet, and the result is `false`.
+ */
+export function saveUpdateOnPhone(f: PhoneOpen): boolean {
+  if (bridge()?.saveUpdate?.(f.path)) return true;
+  shareOnPhone(f);
+  return false;
 }
 
 /** Report on the phone goes to "Downloads"; a user-facing path or `null` if not possible (Android 9, failure). */
@@ -617,8 +623,8 @@ export const api = {
   appUpdateCheck: () => call<AppRelease | null>("app_update_check"),
   desktopUpdateCheck: () => call<DesktopRelease | null>("desktop_update_check"),
   desktopUpdateInstall: () => call<void>("desktop_update_install"),
-  /** Downloads (with SHA-256 verification) and opens the Android installer. */
-  appUpdateInstall: () => call<PhoneOpen>("app_update_download").then(saveUpdateOnPhone),
+  /** Downloads the newer phone app (with SHA-256 verification); see components/PhoneUpdate. */
+  appUpdateDownload: () => call<PhoneOpen>("app_update_download"),
   checkPassword: (password: string) => call<void>("profile_check_password", { password }),
   changePassword: (oldPassword: string, newPassword: string) =>
     call<void>("profile_change_password", { oldPassword, newPassword }),
@@ -629,6 +635,8 @@ export const api = {
   syncStatus: () => call<SyncView>("sync_status"),
   syncDirectSet: (on: boolean) => call<void>("sync_direct_set", { on }),
   syncDefaultName: () => call<string>("sync_default_name"),
+  /** `IP:port` addresses inside a connection string or QR, without connecting. */
+  syncLinkAddresses: (text: string) => call<string[]>("sync_link_addresses", { text }),
   /** `false`: connected to an existing store, but the recovery key is still needed. */
   syncConnect: (text: string, name: string, recovery?: string) =>
     call<boolean>("sync_connect", { text, name, recovery: recovery || null }),

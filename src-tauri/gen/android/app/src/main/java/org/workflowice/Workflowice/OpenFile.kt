@@ -65,11 +65,10 @@ class OpenFile(private val activity: Activity) {
   }
 
   /**
-   * Puts a downloaded app update into "Downloads" and opens that folder, where the user taps the file to install it.
-   * The app doesn't open the installer itself: that needs REQUEST_INSTALL_PACKAGES, and Play Protect blocks an app that
-   * both downloads and installs APKs as harmful. The name is always the same, so old updates don't pile up. Returns
-   * false if the file couldn't be saved, also on Android 9, which has no MediaStore.Downloads (the page then offers
-   * "Share").
+   * The spare way to update, for when the app may not install it itself ([SelfUpdate]): puts the downloaded APK into
+   * "Downloads" and opens that folder, where the user taps the file. The name is always the same, so old updates don't
+   * pile up. Returns false if the file couldn't be saved, also on Android 9, which has no MediaStore.Downloads (the page
+   * then offers "Share").
    */
   @JavascriptInterface
   fun saveUpdate(path: String): Boolean {

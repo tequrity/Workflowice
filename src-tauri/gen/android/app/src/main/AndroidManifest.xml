@@ -9,6 +9,14 @@
     <uses-permission android:name="android.permission.WAKE_LOCK" tools:node="remove" />
     <!-- Camera — only for the connection QR, the permission is requested at scan time; the app works without a camera. -->
     <uses-permission android:name="android.permission.CAMERA" />
+    <!-- The app installs its own updates (SelfUpdate.kt). The first permission lets it ask Android to; the user also has to
+         allow it once in "Install unknown apps". The second one lets Android 12+ skip the question for an update of the
+         app itself. Play Protect once blocked builds with the first one: check every release APK, see docs/decisions.md. -->
+    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
+    <uses-permission android:name="android.permission.UPDATE_PACKAGES_WITHOUT_USER_ACTION" />
+    <!-- Sync with a PC at home or over a VPN. Android 17+ asks the user, at the moment such an address is needed
+         (LocalNetwork.kt); older versions don't know this permission. -->
+    <uses-permission android:name="android.permission.ACCESS_LOCAL_NETWORK" />
     <uses-feature android:name="android.hardware.camera.any" android:required="false" />
     <uses-feature android:name="android.hardware.camera" android:required="false" />
 
@@ -39,6 +47,13 @@
             android:name=".ScanActivity"
             android:configChanges="orientation|keyboardHidden|keyboard|screenSize|smallestScreenSize|screenLayout"
             android:exported="false" />
+
+        <!-- Results of installing an update, and the notification after it. -->
+        <receiver android:name=".UpdateReceiver" android:exported="false">
+            <intent-filter>
+                <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
+            </intent-filter>
+        </receiver>
 
         <!-- Attachments are opened by other apps only with a temporary permission for a single file. -->
         <provider

@@ -2,6 +2,7 @@
 // at the bottom), the page's top card, the page itself and the right column (calendar and events; in Flow, stats and
 // projects).
 import { UpdateWatcher } from "../components/AppUpdate";
+import { LocalNetworkGate } from "../components/LocalNetwork";
 import { AppLogo } from "../components/AppLogo";
 import { ErrorBoundary } from "../components/ErrorBoundary";
 import { startTransition, useEffect, useRef, useState, type ReactNode } from "react";
@@ -150,6 +151,7 @@ export function Shell({
         </ErrorBoundary>
         {helpOpen && <HelpPanel page={page} onClose={() => setHelpOpen(false)} />}
         <UpdateWatcher />
+        <LocalNetworkGate />
       </main>
       {/* In Flow the right side holds stats and the projects folder (the page renders them here, see pages/Flow.tsx). */}
       {/* Narrow desktop window: the right column slides out, otherwise it would squeeze the chat feed and input to a

@@ -803,11 +803,12 @@ pub async fn download_android<D: Db>(
     db: &D,
     rel: &AppRelease,
     dir: &std::path::Path,
+    progress: impl FnMut(u64, Option<u64>),
 ) -> AppResult<std::path::PathBuf> {
     let conf = db
         .with(|c, _, _| load(c))?
         .ok_or_else(|| AppError::Invalid(tr!(SyncNotConnected)))?;
-    save_apk(&net(&conf)?.android_apk().await?, rel, dir)
+    save_apk(&net(&conf)?.android_apk(progress).await?, rel, dir)
 }
 
 /// Write the downloaded APK into `dir` if its size and SHA-256 match the descriptor.

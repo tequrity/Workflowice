@@ -554,7 +554,9 @@ async fn the_phone_sees_a_newer_app_on_the_server_and_takes_it_only_whole() {
     );
 
     let out = tempfile::tempdir().unwrap();
-    let path = download_android(&phone, &rel, out.path()).await.unwrap();
+    let path = download_android(&phone, &rel, out.path(), |_, _| {})
+        .await
+        .unwrap();
     assert_eq!(std::fs::read(&path).unwrap(), apk);
     assert!(path.ends_with("Workflowice_0.44.0_arm64.apk"));
 
@@ -562,7 +564,11 @@ async fn the_phone_sees_a_newer_app_on_the_server_and_takes_it_only_whole() {
     std::fs::write(dir.join("android.json"), meta(&"0".repeat(64))).unwrap();
     let rel = android_update(&phone, "0.43.0").await.unwrap().unwrap();
     let out2 = tempfile::tempdir().unwrap();
-    assert!(download_android(&phone, &rel, out2.path()).await.is_err());
+    assert!(
+        download_android(&phone, &rel, out2.path(), |_, _| {})
+            .await
+            .is_err()
+    );
     assert_eq!(std::fs::read_dir(out2.path()).unwrap().count(), 0);
 
     // Without sync nothing happens and there is no error.
@@ -1037,6 +1043,10 @@ async fn with_the_usual_address_gone_the_phone_syncs_through_the_direct_path() {
     assert!(r.tables.contains("messages"), "{r:?}");
     let v = crate::sync_direct::view(&phone).await.unwrap();
     assert_eq!(v.state, crate::sync_direct::State::Direct);
+    assert!(
+        !v.addresses.is_empty(),
+        "the page learns where the node is, to ask Android 17 for local network access"
+    );
     // Disconnecting closes the pipe at once and forgets the device key.
     phone.c(|c| super::super::outbox::forget_conn(c, false).unwrap());
     assert!(crate::sync_direct::address(&conf.vault).is_none());
