@@ -25,9 +25,38 @@ fail=0
 layout_of() {
   local size="$1" query="$2"
   if ((${size%,*} < 500)); then query="frame=${size/,/x}&$query"; size=1280,1000; fi
-  "$chrome" --headless=new --user-data-dir="$tmp/profile" --window-size="$size" --virtual-time-budget=8000 \
+  "$chrome" --headless=new --user-data-dir="$profile" --window-size="$size" --virtual-time-budget=8000 \
     --dump-dom "http://127.0.0.1:$port/e2e/demo.html?$query" 2>/dev/null \
     | grep -o 'data-layout="[^"]*"' || echo 'data-layout="no result"'
+}
+# Checks are queued and then shared between several workers: there are hundreds, and one by one they no longer fit into
+# the hour a CI job has. A worker keeps one browser profile for all its pages (a new profile makes every start slow).
+# Failures are collected in files, because a background job cannot set $fail.
+workers="${LAYOUT_JOBS:-$(nproc)}"; ((workers > 6)) && workers=6
+queue=()
+check() { queue+=("$1"$'\t'"$2"$'\t'"$3"); }
+worker() {
+  local k="$1" i label size query res
+  profile="$tmp/profile-$k"
+  for ((i = k; i < ${#queue[@]}; i += workers)); do
+    IFS=$'\t' read -r label size query <<<"${queue[i]}"
+    res="$(layout_of "$size" "$query")"
+    # No result at all gets a second try: a busy machine can starve one browser. A bad layout does not.
+    [[ "$res" == 'data-layout="no result"' ]] && res="$(layout_of "$size" "$query")"
+    if [[ "$res" == 'data-layout="ok"' ]]; then echo "  ✓ $label"
+    else echo "  ✗ $label: $res"; echo "$label: $res" >>"$tmp/failed-$k"; fi
+    echo >>"$tmp/done-$k"
+  done
+}
+run_checks() {
+  local k pids=() count
+  for ((k = 0; k < workers; k++)); do worker "$k" & pids+=($!); done
+  wait "${pids[@]}" || true
+  # A worker that died early must not look like success.
+  count="$(cat "$tmp"/done-* 2>/dev/null | wc -l)"
+  if ((count != ${#queue[@]})); then echo "✗ Only $count of ${#queue[@]} layout checks ran" >&2; fail=1; fi
+  if compgen -G "$tmp/failed-*" >/dev/null; then echo "✗ Layout checks failed:"; cat "$tmp"/failed-* | sed 's/^/  /'; fail=1
+  else echo "  $count layout checks, $workers at a time"; fi
 }
 for size in 1280,800 1920,1080 1100,800 1000,700 900,700; do
   for variant in "page=processes" "page=report&theme=dark" "page=report&theme=light&style=diesel" "page=planner&view=week" "page=planner&view=day&theme=dark" "page=notes&note=n6&style=cyber" "page=chat&theme=light" "page=chat&theme=dark" "page=chat&theme=light&side=0" "page=planner&view=month" "page=planner&view=week&theme=dark" "page=notes" "page=notes&theme=dark&note=n6" "page=flow" "page=flow&theme=dark&chan=2" "page=flow&nav=wide&style=diesel" "page=chat&nav=wide&style=glass&theme=dark" "page=flow&style=cyber&theme=dark" "page=flow&chan=5&theme=light" "page=flow&chan=5&style=cyber&theme=light" "page=flow&chan=5&style=glass&theme=light" "page=settings&style=cyber&theme=light" "page=settings&nav=wide" "page=stats&clock=18:05&statsPeriod=day" "page=stats&clock=18:05&statsPeriod=custom&statsFrom=2026-11-10&statsTo=2026-11-24&theme=dark" "page=stats&clock=18:05&statsView=agents&statsPeriod=day&style=matrix&theme=light" \
@@ -51,9 +80,7 @@ for size in 1280,800 1920,1080 1100,800 1000,700 900,700; do
     "page=planner&view=week&style=winter&theme=dark&mood=frost" "page=report&style=winter&theme=light" "page=stats&clock=18:05&statsPeriod=day&style=winter&theme=dark&mood=dusk" \
     "page=processes&style=winter&theme=light&mood=frost" "page=chat&nav=wide&style=winter&theme=dark&mood=dusk&accent=a9b8e6"; do
     theme="$variant"
-    res="$(layout_of "$size" "paste=1&layout=1&$variant")"
-    if [[ "$res" == 'data-layout="ok"' ]]; then echo "  ✓ layout $size $theme"
-    else echo "  ✗ layout $size $theme: $res"; fail=1; fi
+    check "layout $size $theme" "$size" "paste=1&layout=1&$variant"
   done
 done
 # Phone: the report has the most buttons in the top card; all of them, "Edit" included, are fully visible in every style
@@ -61,9 +88,7 @@ done
 for size in 360,780 390,844; do
   for variant in {a,b,c,cyber,diesel,matrix,glass,cathedral,heraldic,grimoire,citadel,winter}"&theme="{light,dark} \
     "heraldic&theme=light&lang="{en,id,de,es,fr,pt-BR,hi,bn,ar,ja,zh-CN}; do
-    res="$(layout_of "$size" "layout=1&page=report&style=$variant")"
-    if [[ "$res" == 'data-layout="ok"' ]]; then echo "  ✓ report on a phone $size $variant"
-    else echo "  ✗ report on a phone $size $variant: $res"; fail=1; fi
+    check "report on a phone $size $variant" "$size" "layout=1&page=report&style=$variant"
   done
 done
 # Settings → Sync: hosting from the PC (all expanded), two connection paths, "PC unavailable", the "Enable hosting" flow
@@ -81,18 +106,14 @@ for size in 1280,800 600,1000 390,844; do
     "page=settings&tab=11&upd=1&style=citadel&theme=dark" "page=settings&tab=4&hub=1&syncOpen=1&style=citadel&theme=light" \
     "page=settings&tab=11&upd=1&style=winter&theme=dark&mood=dusk" "page=settings&tab=4&hub=1&syncOpen=1&style=winter&theme=light" \
     "page=settings&tab=4&syncCopied=1&theme=light" "page=settings&tab=4&syncCopied=1&style=cyber&theme=dark"; do
-    res="$(layout_of "$size" "layout=1&$variant")"
-    if [[ "$res" == 'data-layout="ok"' ]]; then echo "  ✓ layout $size $variant"
-    else echo "  ✗ layout $size $variant: $res"; fail=1; fi
+    check "layout $size $variant" "$size" "layout=1&$variant"
   done
 done
 # Clicking the timer above the feed selects the process: the timer glows like a selected entry, layout does not shift.
 for size in 1280,800 390,844; do
   for variant in "theme=light" "theme=dark" "style=cathedral&theme=dark" "style=heraldic&theme=light" "style=grimoire&theme=dark" \
     "style=citadel&theme=light" "style=winter&theme=dark&mood=dusk" "style=winter&theme=light&mood=frost" "lang=ar&theme=dark"; do
-    res="$(layout_of "$size" "layout=1&timerPick=1&side=0&page=chat&$variant")"
-    if [[ "$res" == 'data-layout="ok"' ]]; then echo "  ✓ timer selection $size $variant"
-    else echo "  ✗ timer selection $size $variant: $res"; fail=1; fi
+    check "timer selection $size $variant" "$size" "layout=1&timerPick=1&side=0&page=chat&$variant"
   done
 done
 # Selected message and item: outline + "dim lamp" (accent fill and glow) in light and dark
@@ -103,9 +124,7 @@ for size in 1280,800 390,844; do
     "style=heraldic&theme=dark" "style=heraldic&theme=light" "style=grimoire&theme=dark" "style=grimoire&theme=light" \
     "style=citadel&theme=dark" "style=citadel&theme=light" \
     "style=winter&theme=dark" "style=winter&theme=light&mood=frost" "style=winter&theme=dark&mood=dusk" "style=winter&theme=light&mood=dusk"; do
-    res="$(layout_of "$size" "layout=1&lamp=1&page=chat&$variant")"
-    if [[ "$res" == 'data-layout="ok"' ]]; then echo "  ✓ selection glows $size $variant"
-    else echo "  ✗ selection glows $size $variant: $res"; fail=1; fi
+    check "selection glows $size $variant" "$size" "layout=1&lamp=1&page=chat&$variant"
   done
 done
 # Profile menu dialogs: "Manage profiles" and "Add profile" are opaque, not see-through, in every style, dark and light
@@ -113,9 +132,7 @@ done
 for size in 1280,800 390,844; do
   for style in a b c cyber diesel matrix glass cathedral heraldic grimoire citadel winter; do
     for variant in "prof=manage&theme=dark" "prof=add&theme=light" "prof=manage&theme=light" "prof=add&theme=dark"; do
-      res="$(layout_of "$size" "layout=1&page=chat&style=$style&$variant")"
-      if [[ "$res" == 'data-layout="ok"' ]]; then echo "  ✓ profile dialog $size $style $variant"
-      else echo "  ✗ profile dialog $size $style $variant: $res"; fail=1; fi
+      check "profile dialog $size $style $variant" "$size" "layout=1&page=chat&style=$style&$variant"
     done
   done
 done
@@ -123,51 +140,39 @@ done
 # without tmux (text from the app's terminal); desktop and narrow window, light and dark theme.
 for size in 1280,800 900,700; do
   for variant in "chanText=1&theme=light" "chanText=1&theme=dark&style=cyber" "chanText=xterm&theme=dark" "chanText=1&style=winter&theme=light"; do
-    res="$(layout_of "$size" "layout=1&page=flow&$variant")"
-    if [[ "$res" == 'data-layout="ok"' ]]; then echo "  ✓ channel text $size $variant"
-    else echo "  ✗ channel text $size $variant: $res"; fail=1; fi
+    check "channel text $size $variant" "$size" "layout=1&page=flow&$variant"
   done
 done
 # Pasted table: sent with tabs it is rendered as a table within the feed; pasted from the clipboard it becomes a
 # markdown table in the input; phone and desktop, light and dark theme, several styles.
 for size in 1280,800 390,844; do
   for variant in "theme=light" "theme=dark" "style=cyber&theme=dark" "style=winter&theme=light" "style=grimoire&theme=dark"; do
-    res="$(layout_of "$size" "layout=1&page=chat&paste=table&$variant")"
-    if [[ "$res" == 'data-layout="ok"' ]]; then echo "  ✓ pasted table $size $variant"
-    else echo "  ✗ pasted table $size $variant: $res"; fail=1; fi
+    check "pasted table $size $variant" "$size" "layout=1&page=chat&paste=table&$variant"
   done
 done
 # Profile menu: items are fully visible and a glass page panel does not cover the menu; desktop, in every style, narrow
 # and wide bar, with and without effects.
 for style in a b c cyber diesel matrix glass cathedral heraldic grimoire citadel winter; do
   for variant in "theme=dark" "theme=light&nav=wide" "theme=light&effects=0" "theme=dark&mood=dusk"; do
-    res="$(layout_of "1280,800" "layout=1&page=chat&style=$style&prof=menu&$variant")"
-    if [[ "$res" == 'data-layout="ok"' ]]; then echo "  ✓ profile menu $style $variant"
-    else echo "  ✗ profile menu $style $variant: $res"; fail=1; fi
+    check "profile menu $style $variant" "1280,800" "layout=1&page=chat&style=$style&prof=menu&$variant"
   done
 done
 for variant in "mood=frost&theme=light" "mood=frost&theme=dark" "mood=dusk&theme=light" "mood=dusk&theme=dark"; do
-  res="$(layout_of "1280,800" "layout=1&page=chat&style=winter&prof=manage&$variant")"
-  if [[ "$res" == 'data-layout="ok"' ]]; then echo "  ✓ profile dialog winter $variant"
-  else echo "  ✗ profile dialog winter $variant: $res"; fail=1; fi
+  check "profile dialog winter $variant" "1280,800" "layout=1&page=chat&style=winter&prof=manage&$variant"
 done
 # Profile photo crop dialog: frame, slider and buttons inside the dialog, dialog inside the screen; desktop and phone,
 # right-to-left, both themes.
 for size in 1280,800 390,844; do
   for variant in "theme=light" "theme=dark&style=winter" "theme=light&style=winter&mood=frost" "theme=dark&style=glass" "theme=light&style=cathedral" \
     "theme=dark&style=heraldic" "theme=light&style=grimoire" "theme=dark&style=citadel" "theme=light&style=cyber" "lang=ar&theme=dark&style=matrix" "lang=de&theme=light&style=diesel"; do
-    res="$(layout_of "$size" "layout=1&page=settings&tab=2&avatarCrop=1&$variant")"
-    if [[ "$res" == 'data-layout="ok"' ]]; then echo "  ✓ photo crop $size $variant"
-    else echo "  ✗ photo crop $size $variant: $res"; fail=1; fi
+    check "photo crop $size $variant" "$size" "layout=1&page=settings&tab=2&avatarCrop=1&$variant"
   done
 done
 # A long error in a notification wraps and stays within the screen; on a phone it is at the top, not over the dialog and
 # section buttons. The photo crop dialog is open and "Save" fails.
 for size in 1280,800 390,844 360,640; do
   for variant in "theme=light" "theme=dark&style=winter" "theme=light&style=winter&mood=frost" "theme=dark&style=cyber" "theme=light&style=citadel" "lang=ar&theme=dark&style=grimoire"; do
-    res="$(layout_of "$size" "layout=1&page=settings&tab=2&avatarCrop=1&toast=long&$variant")"
-    if [[ "$res" == 'data-layout="ok"' ]]; then echo "  ✓ notification $size $variant"
-    else echo "  ✗ notification $size $variant: $res"; fail=1; fi
+    check "notification $size $variant" "$size" "layout=1&page=settings&tab=2&avatarCrop=1&toast=long&$variant"
   done
 done
 # UI languages: Arabic right-to-left (rtl document, section bar on the right, terminal and code left-to-right; also in
@@ -193,9 +198,7 @@ for size in 1280,800 1000,700 390,844; do
     "lang=ja&page=chat&style=winter&theme=light"; do
     # The first loop does not check the planner grid on phones either: the layout there has no event blocks.
     [[ "$size" == 390,* && "$variant" == *page=planner* ]] && continue
-    res="$(layout_of "$size" "layout=1&$variant")"
-    if [[ "$res" == 'data-layout="ok"' ]]; then echo "  ✓ language $size $variant"
-    else echo "  ✗ language $size $variant: $res"; fail=1; fi
+    check "language $size $variant" "$size" "layout=1&$variant"
   done
 done
 # Flow on a wide window in every language: the search label next to its shortcut and the label inside the token ring fit;
@@ -206,11 +209,10 @@ for lang in uk en id de es fr pt-BR hi bn ar ja zh-CN; do
     "390,844 page=processes&item=4&style=winter" "390,844 page=chat&cancelled=1" \
     "1280,800 page=settings&tab=4&direct=relay&theme=light" "390,844 page=settings&tab=4&direct=unsupported&theme=dark"; do
     size="${variant%% *}"; variant="lang=$lang&${variant#* }"
-    res="$(layout_of "$size" "layout=1&$variant")"
-    if [[ "$res" == 'data-layout="ok"' ]]; then echo "  ✓ labels $size $variant"
-    else echo "  ✗ labels $size $variant: $res"; fail=1; fi
+    check "labels $size $variant" "$size" "layout=1&$variant"
   done
 done
-# Section-switch speed in WebKitGTK (regression guard).
+run_checks
+# Section-switch speed in WebKitGTK (regression guard), alone on the machine.
 bash e2e/nav-budget.sh || fail=1
 exit $fail
