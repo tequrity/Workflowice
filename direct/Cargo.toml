@@ -10,6 +10,10 @@ description = "Direct device-to-device path to a Workflowice sync node over iroh
 iroh = { version = "=1.7.0", default-features = false, features = ["tls-ring-ml-kem"] }
 tokio = { version = "=1.54.1", features = ["rt", "net", "io-util", "sync", "time", "macros"] }
 log = "=0.4.35"
+# Remote Flow: all three were already in the lock file through iroh.
+ring = "=0.17.14"
+data-encoding = "=2.11.1"
+futures-util = { version = "=0.3.34", default-features = false }
 
 [dev-dependencies]
 tokio = { version = "=1.54.1", features = ["rt-multi-thread", "macros"] }

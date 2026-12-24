@@ -8329,8 +8329,11 @@ dependencies = [
 name = "workflowice-direct"
 version = "0.60.1"
 dependencies = [
+ "data-encoding",
+ "futures-util",
  "iroh",
  "log",
+ "ring",
  "tokio",
 ]
 

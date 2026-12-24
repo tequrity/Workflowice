@@ -197,6 +197,18 @@ function npmPackages() {
   }
 }
 
+// The words two people compare when they pair devices (direct/src/remote/words.txt): the English list of BIP-39.
+function wordList() {
+  add({
+    group: "Data",
+    name: "BIP-39 English word list",
+    version: "1",
+    license: "MIT",
+    url: "https://github.com/bitcoin/bips/blob/master/bip-0039/english.txt",
+    texts: standardText("MIT", "Marek Palatinus, Pavol Rusnak, Aaron Voisine, Sean Bowe"),
+  });
+}
+
 // ── Android libraries ────────────────────────────────────────────────────
 const MAVEN = ["https://dl.google.com/android/maven2", "https://repo.maven.apache.org/maven2"];
 const POM_LICENSES = [
@@ -262,6 +274,7 @@ async function androidLibraries() {
 const GROUPS = [
   ["Fonts", "bundled in the interface of the app"],
   ["Icons and emoji", "data bundled in the interface of the app"],
+  ["Data", "built into the app"],
   ["npm packages", "bundled in the interface of the app"],
   ["Rust crates", "the app and the sync server; not every crate is in every package"],
   ["Rust standard library", "linked into the app and the sync server"],
@@ -311,6 +324,7 @@ function render() {
 rustCrates();
 rustStd();
 npmPackages();
+wordList();
 await androidLibraries();
 
 if (problems.length) {

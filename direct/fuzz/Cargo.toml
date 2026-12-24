@@ -1,0 +1,31 @@
+# Fuzzing of the parsers that read what a stranger sends. Not part of any build: a workspace of its own, run by hand
+# (docs/dev/remote-session.md).
+[package]
+name = "workflowice-direct-fuzz"
+version = "0.0.0"
+edition = "2024"
+license = "AGPL-3.0-only"
+publish = false
+
+[package.metadata]
+cargo-fuzz = true
+
+[workspace]
+
+[dependencies]
+libfuzzer-sys = "=0.4.10"
+workflowice-direct = { path = ".." }
+
+[[bin]]
+name = "frame"
+path = "fuzz_targets/frame.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "pairing"
+path = "fuzz_targets/pairing.rs"
+test = false
+doc = false
+bench = false
