@@ -18,6 +18,8 @@ pub mod flow_commands;
 #[cfg(desktop)]
 pub mod flow_logs;
 #[cfg(desktop)]
+pub mod flow_service;
+#[cfg(desktop)]
 mod flow_sessions;
 #[cfg(desktop)]
 pub mod flow_worklog;
@@ -388,6 +390,8 @@ pub fn run() {
             i18n::set_current_code(&lang, system_locale().as_deref());
             app.manage(state);
             #[cfg(desktop)]
+            app.manage(flow_commands::service(app.handle()));
+            #[cfg(desktop)]
             app.manage(local_commands::LocalState::default());
             #[cfg(desktop)]
             local_peers::start(app.handle());
@@ -615,6 +619,8 @@ pub fn run() {
             flow_commands::flow_channels,
             #[cfg(desktop)]
             flow_commands::flow_channel_save,
+            #[cfg(desktop)]
+            flow_commands::flow_channel_rename,
             #[cfg(desktop)]
             flow_commands::flow_channel_delete,
             #[cfg(desktop)]

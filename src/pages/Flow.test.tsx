@@ -30,6 +30,10 @@ let status: AgentStatus[] = [];
 const flowText = vi.fn<(id: number) => Promise<string | null>>(async () => null);
 const HISTORY = Array.from({ length: 200 }, (_, i) => `рядок ${i + 1}`).join("\n");
 const flowDeleteChannel = vi.fn<(id: number) => Promise<void>>(async () => {});
+const flowRenameChannel = vi.fn<(id: number, name: string) => Promise<FlowChannel>>(async () => ch());
+const flowEditChannel = vi.fn<(...a: unknown[]) => Promise<FlowChannel>>(async () => ch());
+let tauri = false;
+const heard = new Map<string, (e: { payload: unknown }) => void>();
 vi.mock("../api", async (orig) => ({
   ...(await orig<typeof import("../api")>()),
   api: {
@@ -44,10 +48,17 @@ vi.mock("../api", async (orig) => ({
     flowStop: () => flowStop(),
     flowDeleteChannel: (id: number) => flowDeleteChannel(id),
     flowText: (id: number) => flowText(id),
+    flowRenameChannel: (id: number, name: string) => flowRenameChannel(id, name),
+    flowEditChannel: (...a: unknown[]) => flowEditChannel(...a),
   },
 }));
-vi.mock("@tauri-apps/api/core", () => ({ isTauri: () => false }));
-vi.mock("@tauri-apps/api/event", () => ({ listen: vi.fn(async () => () => {}) }));
+vi.mock("@tauri-apps/api/core", () => ({ isTauri: () => tauri }));
+vi.mock("@tauri-apps/api/event", () => ({
+  listen: vi.fn(async (name: string, f: (e: { payload: unknown }) => void) => {
+    heard.set(name, f);
+    return () => {};
+  }),
+}));
 vi.mock("@tauri-apps/plugin-dialog", () => ({ open: vi.fn() }));
 vi.mock("@tauri-apps/plugin-opener", () => ({ revealItemInDir: vi.fn() }));
 vi.mock("../layout/Shell", () => ({ TopBar: () => null }));
@@ -76,6 +87,8 @@ const ch = (o: Partial<FlowChannel> = {}): FlowChannel =>
     dir: "/p/w",
     agent: "claude",
     command: "",
+    uid: "u1",
+    revision: 4,
     position: 0,
     createdAt: 0,
     running: true,
@@ -98,6 +111,40 @@ beforeEach(() => {
 });
 
 describe("Flow page", () => {
+  it("a channel created, renamed or deleted elsewhere shows up by itself", async () => {
+    tauri = true;
+    try {
+      channels = [ch()];
+      render(<Flow />);
+      await screen.findAllByText("Workflowice");
+      channels = [ch({ name: "З телефону" })];
+      heard.get("channels-changed")!({ payload: { change: "renamed", id: 1, uid: "u1" } });
+      expect((await screen.findAllByText("З телефону")).length).toBeGreaterThan(0);
+    } finally {
+      tauri = false;
+    }
+  });
+
+  it("saving the channel settings names the revision that was opened", async () => {
+    channels = [ch()];
+    render(<Flow />);
+    fireEvent.doubleClick(await screen.findByText("Workflowice", { selector: ".flow-channel-name" }));
+    const dialog = await screen.findByRole("dialog");
+    fireEvent.click(within(dialog).getByRole("button", { name: "Зберегти" }));
+    await waitFor(() => expect(flowEditChannel).toHaveBeenCalledWith(1, 4, "Workflowice", "/p/w", "claude", ""));
+  });
+
+  it("renaming sends the name only, so it can't undo an edit made elsewhere", async () => {
+    channels = [ch()];
+    render(<Flow />);
+    fireEvent.contextMenu(await screen.findByText("Workflowice", { selector: ".flow-channel-name" }));
+    fireEvent.click(await screen.findByText("Перейменувати"));
+    const dialog = await screen.findByRole("dialog");
+    fireEvent.change(within(dialog).getByRole("textbox"), { target: { value: "Нова" } });
+    fireEvent.submit(within(dialog).getByRole("textbox"));
+    await waitFor(() => expect(flowRenameChannel).toHaveBeenCalledWith(1, "Нова"));
+  });
+
   it("entering Flow doesn't drop cached terminals until the channel list arrives", async () => {
     vi.mocked(pruneTerminals).mockClear();
     channels = [ch({ id: 7 })];

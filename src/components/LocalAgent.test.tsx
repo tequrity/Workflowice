@@ -69,6 +69,8 @@ const { LocalAgentView, toolLine } = await import("./LocalAgentView");
 const { LocalSyncSettings } = await import("./LocalSyncSettings");
 
 const channel = {
+  uid: "u",
+  revision: 1,
   id: 7,
   name: "Аудит",
   dir: "/p",

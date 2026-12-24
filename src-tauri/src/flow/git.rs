@@ -280,6 +280,34 @@ pub fn state(dir: &Path, with_remotes: bool) -> GitState {
     }
 }
 
+/// [`state`] for a client that may see only the projects folder `root`: a folder whose repository begins outside it, or
+/// one that only looks like a repository from the inside, isn't in git for them. Both paths are real (no links).
+pub fn state_within(root: &Path, dir: &Path, with_remotes: bool) -> GitState {
+    let top = git(
+        dir,
+        &[
+            "-c",
+            "safe.bareRepository=explicit",
+            "rev-parse",
+            "--show-toplevel",
+        ],
+        LOCAL_TIMEOUT,
+    );
+    let inside = top.is_ok_and(|t| {
+        Path::new(t.trim_end_matches(['\r', '\n']))
+            .canonicalize()
+            .is_ok_and(|t| t.starts_with(root))
+    });
+    if inside {
+        return state(dir, with_remotes);
+    }
+    GitState {
+        dir: dir.to_string_lossy().into_owned(),
+        local: None,
+        remotes: None,
+    }
+}
+
 /// Change review: what changed in the folder relative to the commit the agent session started from.
 #[derive(Debug, Clone, Serialize, PartialEq)]
 #[serde(rename_all = "camelCase")]
@@ -443,6 +471,25 @@ mod tests {
             .stdout(Stdio::null())
             .status()
             .is_ok_and(|s| s.success())
+    }
+
+    #[test]
+    fn a_repository_that_begins_outside_the_root_is_not_shown() {
+        if !git_available() {
+            return;
+        }
+        let d = tempfile::tempdir().unwrap();
+        let outer = d.path().canonicalize().unwrap();
+        run(&outer, &["init", "-q", "-b", "main"]);
+        let root = outer.join("projects");
+        let (plain, repo) = (root.join("plain"), root.join("repo/src"));
+        std::fs::create_dir_all(&plain).unwrap();
+        std::fs::create_dir_all(&repo).unwrap();
+        assert!(state(&plain, false).local.is_some(), "the outer repository");
+        assert_eq!(state_within(&root, &plain, true).local, None);
+        run(&root.join("repo"), &["init", "-q", "-b", "dev"]);
+        let s = state_within(&root, &repo, false);
+        assert_eq!(s.local.unwrap().branch.as_deref(), Some("dev"));
     }
 
     // A background `git status` refreshes the index under `.git/index.lock`; killed by the timeout, it would leave the

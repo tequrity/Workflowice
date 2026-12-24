@@ -50,6 +50,8 @@ const k = (
 
 const ch = (id: number, dir: string, extra: Partial<FlowChannel> = {}): FlowChannel => ({
   id,
+  uid: String(id),
+  revision: 1,
   name: String(id),
   dir,
   agent: "claude",

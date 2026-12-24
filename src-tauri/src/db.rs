@@ -276,6 +276,16 @@ const MIGRATIONS: &[&str] = &[
         blocked INTEGER NOT NULL DEFAULT 0       -- forgotten: not let in again by its beacon, only by a new code
     );
     "#,
+    // 21 (0.65.0): a permanent random name for Flow channels (an id is given again after a deletion, and another device
+    // could then act on the wrong channel) and a revision, so that an edit made on old data is refused.
+    r#"
+    ALTER TABLE flow_channels ADD COLUMN uid TEXT NOT NULL DEFAULT '';
+    ALTER TABLE flow_channels ADD COLUMN revision INTEGER NOT NULL DEFAULT 1;
+    UPDATE flow_channels SET uid = lower(hex(randomblob(16)));
+    CREATE UNIQUE INDEX flow_channels_uid ON flow_channels(uid);
+    CREATE TRIGGER flow_channels_uid_fixed BEFORE UPDATE OF uid ON flow_channels
+    BEGIN SELECT RAISE(ABORT, 'uid is permanent'); END;
+    "#,
 ];
 
 /// Extra steps for profiles that existed before the given schema version; a newly created profile skips them. 17:
@@ -631,7 +641,7 @@ mod tests {
         let key = crypto::random_key();
         let mut c = open(&p, &key).unwrap();
         migrate_with(&mut c, &p, d.path(), &MIGRATIONS[..8]).unwrap();
-        crate::store::channels::create(&c, "W", "/p/w", "claude", "").unwrap();
+        c.execute("INSERT INTO flow_channels(name, dir, agent, created_at) VALUES ('W', '/p/w', 'claude', 1)", []).unwrap();
         assert!(
             migrate(&mut c, &p, &d.path().join("backups"))
                 .unwrap()
@@ -641,6 +651,57 @@ mod tests {
         assert_eq!(crate::store::channels::list(&c).unwrap().len(), 1);
         crate::store::agent_keys::set(&c, "codex", Some("sk-test-0000")).unwrap();
         assert!(crate::store::agent_keys::has(&c, "codex").unwrap());
+    }
+
+    #[test]
+    fn upgrade_from_0_64_keeps_channels_and_gives_each_its_own_uid() {
+        let d = tempfile::tempdir().unwrap();
+        let p = d.path().join("data.db");
+        let key = crypto::random_key();
+        let mut c = open(&p, &key).unwrap();
+        migrate_with(&mut c, &p, d.path(), &MIGRATIONS[..20]).unwrap();
+        c.execute_batch(
+            "INSERT INTO flow_channels(id, name, dir, agent, command, position, created_at) VALUES
+                (3, 'Сайт', '/p/site', 'claude', '', 1, 10),
+                (7, 'Сервер', '/p/srv', 'custom', 'npm run dev', 0, 20),
+                (9, 'Бот', '/p/bot', 'codex', '', 2, 30);",
+        )
+        .unwrap();
+        assert!(
+            migrate(&mut c, &p, &d.path().join("backups"))
+                .unwrap()
+                .is_some(),
+            "backup before migration"
+        );
+        let list = crate::store::channels::list(&c).unwrap();
+        let old: Vec<_> = list
+            .iter()
+            .map(|c| {
+                (
+                    c.id,
+                    c.name.as_str(),
+                    c.dir.as_str(),
+                    c.agent.as_str(),
+                    c.command.as_str(),
+                    c.created_at,
+                )
+            })
+            .collect();
+        assert_eq!(
+            old,
+            [
+                (7, "Сервер", "/p/srv", "custom", "npm run dev", 20),
+                (3, "Сайт", "/p/site", "claude", "", 10),
+                (9, "Бот", "/p/bot", "codex", "", 30),
+            ]
+        );
+        let uids: std::collections::HashSet<_> = list.iter().map(|c| &c.uid).collect();
+        assert_eq!(uids.len(), 3, "each its own");
+        assert!(uids.iter().all(|u| u.len() == 32));
+        assert!(list.iter().all(|c| c.revision == 1));
+        // Opening the profile again changes nothing.
+        assert!(migrate(&mut c, &p, d.path()).unwrap().is_none());
+        assert_eq!(crate::store::channels::list(&c).unwrap(), list);
     }
 
     #[test]

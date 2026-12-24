@@ -67,7 +67,8 @@ import { useApp } from "../state/app";
 /** Slot for the projects folder in the window's right column (see Shell). */
 export const FLOW_RIGHT_ID = "flow-right";
 
-type Draft = { id: number | null; name: string; dir: string; agent: string; command: string };
+/** `revision`: of the channel being edited (see `FlowChannel`). */
+type Draft = { id: number | null; revision?: number; name: string; dir: string; agent: string; command: string };
 
 /** The agent's name; the core sends the own agent and "custom command" without one, the UI names them. */
 function agentName(agents: FlowAgent[], id: string, custom: string, t: ReturnType<typeof useT>): string {
@@ -137,8 +138,11 @@ function ChannelDialog({
   };
   const save = (e?: React.FormEvent) => {
     e?.preventDefault();
-    api
-      .flowSaveChannel(d.id, d.name, d.dir, d.agent, d.agent === "custom" ? d.command : "")
+    const command = d.agent === "custom" ? d.command : "";
+    (d.id === null
+      ? api.flowCreateChannel(d.name, d.dir, d.agent, command)
+      : api.flowEditChannel(d.id, d.revision ?? 0, d.name, d.dir, d.agent, command)
+    )
       .then(async (c) => {
         if (project && d.agent === "local" && project.value.trim() !== project.saved)
           await api.localProjectSet(c.id, project.value);
@@ -696,8 +700,11 @@ export default function Flow() {
       if (e.payload.kind === "start") setSessions((s) => ({ ...s, [e.payload.id]: (s[e.payload.id] ?? 0) + 1 }));
       void reload();
     });
+    // The list may be changed elsewhere, not only on this page.
+    const offList = listen("channels-changed", () => void reload());
     return () => {
       void off.then((f) => f());
+      void offList.then((f) => f());
     };
   }, [reload]);
 
@@ -892,7 +899,7 @@ export default function Flow() {
       if (!c) {
         const d = channelDraft(dir, settings.flowAgent);
         c = {
-          ...(await api.flowSaveChannel(null, d.name, d.dir, d.agent, d.command)),
+          ...(await api.flowCreateChannel(d.name, d.dir, d.agent, d.command)),
           running: false,
           unread: false,
           exit: null,
@@ -1473,7 +1480,7 @@ export default function Flow() {
             const c = renaming;
             setRenaming(null);
             api
-              .flowSaveChannel(c.id, name, c.dir, c.agent, c.command)
+              .flowRenameChannel(c.id, name)
               .then(reload)
               .then(() => {
                 if (ch) focusTerminal(ch.id);

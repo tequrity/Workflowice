@@ -407,11 +407,18 @@ export function FlowTerminal({ channel, session }: { channel: FlowChannel; sessi
     let alive = true;
     let first = true;
     const ch = new Channel<ArrayBuffer | number[]>();
-    const gate = replayGate();
+    let gate = replayGate();
     e.gate = gate;
     ch.onmessage = (m) => {
       if (!alive) return;
       let bytes = toBytes(m);
+      if (!first && bytes.length === 0) {
+        // The page fell too far behind the output: what comes next is the screen again, as after connecting.
+        first = true;
+        gate = replayGate();
+        e.gate = gate;
+        return;
+      }
       if (first) {
         first = false;
         const h = parseAttach(bytes);
@@ -425,11 +432,12 @@ export function FlowTerminal({ channel, session }: { channel: FlowChannel; sessi
       } else if (e.mark) {
         e.mark = { ...e.mark, end: e.mark.end + bytes.length };
       }
-      const replay = gate.begin();
+      const g = gate;
+      const replay = g.begin();
       if (!replay) return e.t.write(bytes);
       e.replays++;
       e.t.write(bytes, () => {
-        gate.end();
+        g.end();
         e.replays--;
         if (alive) fitToBox(e);
       });

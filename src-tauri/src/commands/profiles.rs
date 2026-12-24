@@ -93,10 +93,8 @@ pub(crate) fn restore_channels(app: &AppHandle) {
     #[cfg(desktop)]
     {
         use tauri::Manager;
-        let app = app.clone();
-        std::thread::spawn(move || {
-            crate::flow_commands::restore(&app, &app.state::<crate::state::AppState>())
-        });
+        let flow = app.state::<crate::flow_service::Flow>().inner().clone();
+        std::thread::spawn(move || flow.restore());
     }
     // The phone has no Flow.
     #[cfg(mobile)]

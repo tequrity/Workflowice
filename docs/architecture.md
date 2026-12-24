@@ -27,13 +27,14 @@ Windows and Android apps. An optional sync server is a separate Rust program.
 | Flow | `flow/` — terminals (`pty.rs`, `tmux.rs`), process trees (`tree.rs`), agent definitions (`agents.rs`), projects, git status, conversation logs and search, usage, working time |
 | Sync | `sync/`, the background loop in `sync_runtime.rs`, and `sync_commands.rs`; sharing from a PC in `hub/` and `hub_commands.rs` |
 | Localized messages | `i18n.rs`, `i18n/texts.rs`; errors in `error.rs` carry a key and variables, and become text in the current language |
-| Commands for the interface | `commands/` (one module per domain), `flow_commands.rs` |
+| Flow service | `flow_service/` — everything Flow can do for a client: channels, launch, terminal, chat, sessions, files |
+| Commands for the interface | `commands/` (one module per domain), `flow_commands.rs`, `flow_sessions.rs` |
 
 ### Layers
 
 Modules must not form cycles. Storage (`store/`) knows nothing about Flow or the app state. `flow/` contains domain logic
-only, without the app state or Tauri events. The top layer — the command modules, `flow_logs.rs`, `flow_worklog.rs`,
-`state.rs` and `lib.rs` — connects everything. `./Workflowice.sh check-structure`, also part of `test`, fails on a
+only, without the app state or Tauri events. The top layer — the command modules, `flow_service/`, `flow_logs.rs`,
+`flow_worklog.rs`, `state.rs` and `lib.rs` — connects everything. `./Workflowice.sh check-structure`, also part of `test`, fails on a
 new cycle.
 
 ## Data
@@ -72,6 +73,25 @@ Each channel runs a command in a real terminal, in the project's directory. Wher
 separate tmux server (`tmux -L workflowice`), so they survive closing the window. Stopping a channel ends its whole
 process tree: the session on Linux, a Job Object on Windows. Working time, requests and commits are saved as
 tasks: they appear in the statistics, but not in the report, which covers the user's own work.
+
+Flow can serve more than one client, though today the only one is the app's window:
+
+- **Service.** `flow_service::Flow` has every operation and knows nothing about Tauri. It finds the app state through the
+  `Host` trait and reports events (channel status, changes of the channel list) to subscribed `EventSink`s. The Tauri
+  commands are thin wrappers around it. `Caller::Local` or `Caller::Remote` says who asks.
+- **Viewers.** A channel keeps its last 512 KB of output. Every viewer has its own thread and its own position in that
+  buffer, so a slow viewer holds up neither the program nor other viewers. One that falls out of the buffer gets the
+  whole saved screen again, with the same `(epoch, end)` mark as after connecting. For the window an empty message
+  announces this.
+- **Size and marks.** The window decides the terminal's size; a remote viewer can only set it while the window doesn't
+  show the channel. Remote viewing keeps the "waiting" and "unread" marks; input clears them.
+- **Answering an agent.** `send_message` strips escape sequences and pastes the text with Enter as one action.
+  `press_key` needs the hash of the `screen_snapshot` the person saw, and is refused if the screen has changed since;
+  only Esc and Ctrl+C work without it.
+- **Channel identity.** `uid` is random and never changes; other devices use it because an `id` can be reused. Every edit
+  increases `revision`, and saving a stale one is refused.
+- **Files.** `flow/projects.rs` opens everything relative to a handle of the projects folder (`cap-std`), so replacing a
+  folder with a link halfway through doesn't lead outside. Remote callers can't reach `.git` either.
 
 ## Sync
 

@@ -10,6 +10,11 @@ use crate::error::{AppError, AppResult};
 #[serde(rename_all = "camelCase")]
 pub struct Channel {
     pub id: i64,
+    /// Permanent random name for clients. SQLite may give a deleted channel's `id` to a new channel, and a client that
+    /// hasn't noticed would then act on the wrong one.
+    pub uid: String,
+    /// Grows with every change of the name, folder, agent or command (see [`update`]).
+    pub revision: i64,
     pub name: String,
     pub dir: String,
     pub agent: String,
@@ -33,7 +38,7 @@ pub fn terminal_name(existing: &[Channel], base: &str) -> String {
         .unwrap_or_default()
 }
 
-const COLS: &str = "id, name, dir, agent, command, position, created_at";
+const COLS: &str = "id, name, dir, agent, command, position, created_at, uid, revision";
 
 fn row(r: &rusqlite::Row) -> rusqlite::Result<Channel> {
     Ok(Channel {
@@ -44,13 +49,20 @@ fn row(r: &rusqlite::Row) -> rusqlite::Result<Channel> {
         command: r.get(4)?,
         position: r.get(5)?,
         created_at: r.get(6)?,
+        uid: r.get(7)?,
+        revision: r.get(8)?,
     })
 }
 
-fn check(name: &str, dir: &str) -> AppResult<()> {
+fn check_name(name: &str) -> AppResult<()> {
     if name.trim().is_empty() {
         return Err(AppError::Invalid(tr!(ChannelNameEmpty)));
     }
+    Ok(())
+}
+
+fn check(name: &str, dir: &str) -> AppResult<()> {
+    check_name(name)?;
     if dir.trim().is_empty() {
         return Err(AppError::Invalid(tr!(ChannelDirNotChosen)));
     }
@@ -75,6 +87,17 @@ pub fn get(conn: &Connection, id: i64) -> AppResult<Channel> {
     .ok_or_else(|| AppError::NotFound(tr!(WhatChannel)))
 }
 
+/// The channel a client means by its permanent name.
+pub fn by_uid(conn: &Connection, uid: &str) -> AppResult<Channel> {
+    conn.query_row(
+        &format!("SELECT {COLS} FROM flow_channels WHERE uid = ?1"),
+        [uid],
+        row,
+    )
+    .optional()?
+    .ok_or_else(|| AppError::NotFound(tr!(WhatChannel)))
+}
+
 /// A new channel goes to the end of the list.
 pub fn create(
     conn: &Connection,
@@ -90,15 +113,26 @@ pub fn create(
         |r| r.get(0),
     )?;
     conn.execute(
-        "INSERT INTO flow_channels(name, dir, agent, command, position, created_at) VALUES (?1, ?2, ?3, ?4, ?5, ?6)",
-        params![name.trim(), dir.trim(), agent, command.trim(), pos, super::now_ms()],
+        "INSERT INTO flow_channels(name, dir, agent, command, position, created_at, uid) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7)",
+        params![
+            name.trim(),
+            dir.trim(),
+            agent,
+            command.trim(),
+            pos,
+            super::now_ms(),
+            uuid::Uuid::new_v4().simple().to_string()
+        ],
     )?;
     get(conn, conn.last_insert_rowid())
 }
 
+/// Edit a channel. `revision` is the one the person was editing: if the channel has changed since, the edit is refused
+/// rather than undo the other change.
 pub fn update(
     conn: &Connection,
     id: i64,
+    revision: i64,
     name: &str,
     dir: &str,
     agent: &str,
@@ -106,12 +140,24 @@ pub fn update(
 ) -> AppResult<Channel> {
     check(name, dir)?;
     let n = conn.execute(
-        "UPDATE flow_channels SET name = ?2, dir = ?3, agent = ?4, command = ?5 WHERE id = ?1",
-        params![id, name.trim(), dir.trim(), agent, command.trim()],
+        "UPDATE flow_channels SET name = ?3, dir = ?4, agent = ?5, command = ?6, revision = revision + 1
+         WHERE id = ?1 AND revision = ?2",
+        params![id, revision, name.trim(), dir.trim(), agent, command.trim()],
     )?;
+    let now = get(conn, id)?;
     if n == 0 {
-        return Err(AppError::NotFound(tr!(WhatChannel)));
+        return Err(AppError::Conflict(tr!(ChannelEditedElsewhere)));
     }
+    Ok(now)
+}
+
+/// Only the name, whatever else has changed meanwhile.
+pub fn rename(conn: &Connection, id: i64, name: &str) -> AppResult<Channel> {
+    check_name(name)?;
+    conn.execute(
+        "UPDATE flow_channels SET name = ?2, revision = revision + 1 WHERE id = ?1",
+        params![id, name.trim()],
+    )?;
     get(conn, id)
 }
 
@@ -184,7 +230,7 @@ mod tests {
             .map(|c| c.id)
             .collect();
         assert_eq!(order, vec![x.id, a.id, b.id]);
-        let b2 = update(&c, b.id, "Dev server", "/p/srv", "gemini", "").unwrap();
+        let b2 = update(&c, b.id, b.revision, "Dev server", "/p/srv", "gemini", "").unwrap();
         assert_eq!(
             (b2.name.as_str(), b2.agent.as_str(), b2.position),
             ("Dev server", "gemini", 2)
@@ -194,6 +240,50 @@ mod tests {
         delete(&c, a.id).unwrap();
         assert_eq!(list(&c).unwrap().len(), 2);
         assert!(matches!(get(&c, a.id), Err(AppError::NotFound(_))));
+    }
+
+    #[test]
+    fn a_stale_edit_is_refused_and_a_rename_is_not_lost() {
+        let c = crate::db::open_memory_for_tests();
+        let a = create(&c, "Сайт", "/p/site", "claude", "").unwrap();
+        // Renamed on the phone while the PC has the settings open.
+        let renamed = rename(&c, a.id, " Крамниця ").unwrap();
+        assert_eq!(
+            (renamed.name.as_str(), renamed.dir.as_str()),
+            ("Крамниця", "/p/site")
+        );
+        assert!(renamed.revision > a.revision);
+        assert!(matches!(
+            update(&c, a.id, a.revision, "Сайт", "/p/site", "codex", ""),
+            Err(AppError::Conflict(_))
+        ));
+        assert_eq!(get(&c, a.id).unwrap(), renamed, "nothing changed");
+        let edited = update(&c, a.id, renamed.revision, "К", "/p/k", "codex", "").unwrap();
+        assert_eq!(
+            (edited.agent.as_str(), edited.dir.as_str()),
+            ("codex", "/p/k")
+        );
+        // A new order isn't an edit.
+        assert_eq!(reorder(&c, &[a.id]).unwrap()[0].revision, edited.revision);
+        assert!(matches!(rename(&c, a.id, " "), Err(AppError::Invalid(_))));
+        assert!(matches!(rename(&c, 99, "x"), Err(AppError::NotFound(_))));
+    }
+
+    #[test]
+    fn a_reused_id_is_another_channel_and_the_uid_never_changes() {
+        let c = crate::db::open_memory_for_tests();
+        let a = create(&c, "a", "/p", "claude", "").unwrap();
+        delete(&c, a.id).unwrap();
+        let b = create(&c, "b", "/p", "claude", "").unwrap();
+        assert_eq!(a.id, b.id, "SQLite gives the id again");
+        assert_ne!(a.uid, b.uid);
+        assert_eq!(a.uid.len(), 32);
+        assert!(matches!(by_uid(&c, &a.uid), Err(AppError::NotFound(_))));
+        assert_eq!(by_uid(&c, &b.uid).unwrap(), b);
+        assert!(
+            c.execute("UPDATE flow_channels SET uid = 'x'", []).is_err(),
+            "the database itself refuses"
+        );
     }
 
     #[test]
@@ -208,7 +298,7 @@ mod tests {
             Err(AppError::Invalid(_))
         ));
         assert!(matches!(
-            update(&c, 99, "a", "/p", "claude", ""),
+            update(&c, 99, 1, "a", "/p", "claude", ""),
             Err(AppError::NotFound(_))
         ));
     }

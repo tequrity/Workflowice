@@ -147,6 +147,12 @@ impl Tmux {
         Self::with_sock(bin, conf, ["-L".into(), SOCKET.into()])
     }
 
+    /// A server at its own socket path, not the app's shared one.
+    pub fn at_socket(bin: PathBuf, conf: PathBuf, socket: &Path) -> std::io::Result<Self> {
+        let path = socket.to_string_lossy().into_owned();
+        Self::with_sock(bin, conf, ["-S".into(), path])
+    }
+
     /// Write the config (if changed): the server starts with it.
     fn with_sock(bin: PathBuf, conf: PathBuf, sock: [String; 2]) -> std::io::Result<Self> {
         let text = conf_text(&bin);
@@ -407,6 +413,13 @@ impl Tmux {
             "#{pane_in_mode}",
             &format!("send-keys -t '{target}' -X cancel"),
         ]);
+    }
+
+    /// Whether the pane that gets the input shows scrolled history (copy mode) instead of the program's screen.
+    pub fn in_history(&self, name: &str) -> bool {
+        let target = format!("={name}:");
+        self.run(&["display-message", "-p", "-t", &target, "#{pane_in_mode}"])
+            .is_some_and(|s| !matches!(s.trim(), "" | "0"))
     }
 
     pub fn kill(&self, name: &str) {
@@ -1099,7 +1112,13 @@ mod tests {
             4,
             &tm.wrap(&sh("echo агент; sleep 60", d.path()), name, (80, 24)),
         );
-        std::thread::sleep(Duration::from_millis(800));
+        // On a busy computer the server takes a while to start.
+        for _ in 0..100 {
+            if tm.alive(name) {
+                break;
+            }
+            std::thread::sleep(Duration::from_millis(100));
+        }
         let pane = tm.split(name, d.path(), false, &[]).expect("pane");
         assert_eq!(
             tm.run(&["list-panes", "-t", &format!("={name}:0"), "-F", "x"])

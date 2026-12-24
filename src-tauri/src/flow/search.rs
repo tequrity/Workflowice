@@ -213,12 +213,25 @@ fn cached(p: &Path) -> bool {
 
 /// Search all conversations: newest conversations first, within a conversation from the last message.
 pub fn search(projects: &Path, query: &str, limit: usize) -> Vec<Hit> {
+    search_in(projects, query, limit, |_| true)
+}
+
+/// The same among the conversations of the project folders (where each one was started) that `shown` lets through.
+pub fn search_in(
+    projects: &Path,
+    query: &str,
+    limit: usize,
+    shown: impl Fn(&Path) -> bool,
+) -> Vec<Hit> {
     if query.trim().chars().count() < 2 {
         return vec![];
     }
     let mut out = vec![];
     for f in warm(projects) {
         let Some(c) = conversation(&f) else { continue };
+        if !shown(Path::new(&c.project)) {
+            continue;
+        }
         let mut h = hits_in(&c, query);
         h.reverse();
         out.extend(h);
@@ -269,6 +282,24 @@ mod tests {
             "ПЕЧИВО"
         );
         assert!(hits_in(&c, "немає такого").is_empty());
+    }
+
+    /// Hidden conversations don't use up the limit, or the visible ones would be missing from the results.
+    #[test]
+    fn a_limited_search_counts_only_conversations_that_may_be_shown() {
+        let d = tempfile::tempdir().unwrap();
+        for (i, cwd) in ["/hidden", "/shown"].iter().enumerate() {
+            let p = d.path().join(i.to_string());
+            std::fs::create_dir_all(&p).unwrap();
+            let l = line("user", "спільне слово", "2026-12-02T10:00:00Z")
+                .replace("/home/alice/Проєкти/Сайт", cwd);
+            std::fs::write(p.join("s.jsonl"), l).unwrap();
+        }
+        for only in ["/hidden", "/shown"] {
+            let got = search_in(d.path(), "спільне", 1, |p| p == Path::new(only));
+            assert_eq!(got.len(), 1);
+            assert_eq!(got[0].project, only);
+        }
     }
 
     #[test]

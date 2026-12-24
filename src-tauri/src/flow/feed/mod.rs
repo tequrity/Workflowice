@@ -8,6 +8,7 @@ mod claude;
 mod codex;
 mod gemini;
 mod opencode;
+pub mod page;
 
 use serde::Serialize;
 use serde_json::Value;

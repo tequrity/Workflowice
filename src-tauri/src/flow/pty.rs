@@ -1,14 +1,21 @@
 //! Flow channel terminals: the agent process in a pseudo-terminal (Linux: PTY, Windows: ConPTY).
 //! Output accumulates in a ring buffer: the tab can be closed and reopened and the screen is restored.
 //! When the process ends, the screen stays (so you can see why the agent closed) until the channel is started again.
+//!
+//! Any number of viewers can watch a channel. Each has a thread of its own and a position in the ring buffer, so a slow
+//! or dead one holds back neither the channel nor the others; one that falls out of the buffer gets the whole screen
+//! again. The app's window on this computer owns the size of the terminal.
 
+use super::caller::Caller;
+use super::screen::{Emulator, Key, Snapshot};
 use super::spec::Spec;
 use super::worklog::Activity;
 use crate::tr;
 use std::collections::{HashMap, VecDeque};
 use std::io::{Read, Write};
 use std::sync::atomic::{AtomicU64, Ordering};
-use std::sync::{Arc, Mutex};
+use std::sync::{Arc, Condvar, LockResult, Mutex, MutexGuard};
+use std::time::{Duration, Instant};
 
 use portable_pty::{ChildKiller, CommandBuilder, MasterPty, PtySize, native_pty_system};
 
@@ -22,12 +29,36 @@ pub enum Event {
     Unread,
     /// The agent is waiting for the user; `Some` carries its notification text.
     Waiting(Option<String>),
+    /// The channel is no longer waiting, or its new output was seen.
+    Seen,
+}
+
+/// What a viewer receives.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Frame<'a> {
+    /// The header ([`HEADER_BYTES`]) and the saved screen, or only what the viewer hasn't seen. Always comes first, and
+    /// again when the viewer fell too far behind.
+    Screen(&'a [u8]),
+    /// New output.
+    Output(&'a [u8]),
+    /// The terminal now has this many columns and rows; the output after it is drawn for them.
+    Size(u16, u16),
+    /// Nothing more will come: detached, replaced, or the channel was closed or started again.
+    End,
 }
 
 /// How much recent output to keep for restoring the screen (per channel).
 pub const BUFFER_BYTES: usize = 512 * 1024;
 
-type Sink = Box<dyn Fn(&[u8]) + Send>;
+/// The largest piece of output a viewer gets at once.
+const CHUNK_BYTES: usize = 64 * 1024;
+/// Under a flood of output the channel gives the app's own window this long to catch up, so that it doesn't have to
+/// redraw the whole screen. Only once: a window that doesn't answer isn't waited for again until it has caught up.
+const LOCAL_GRACE: Duration = Duration::from_millis(100);
+/// How long the emulator behind [`Terminals::snapshot`] is kept up to date after it was last asked.
+const EMULATOR_IDLE: Duration = Duration::from_secs(300);
+/// The pause between a pasted message and Enter: agents take an Enter that comes with the paste for a line break.
+const PASTE_PAUSE: Duration = Duration::from_millis(80);
 
 /// App-wide process run number: a `Mark` from a previous run of the same channel doesn't match.
 static EPOCH: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(1);
@@ -65,9 +96,15 @@ struct Shared {
     size: (u16, u16),
     /// Terminal modes from the whole output; `buf` holds only the tail.
     modes: modes::Modes,
-    sink: Option<Sink>,
-    /// Attach number that owns `sink` (see [`Terminals::detach`]).
-    sink_id: u64,
+    /// Where in the output the size last changed.
+    sized_at: u64,
+    /// The size the app's window asked for; it returns when the window shows the channel again.
+    local_size: Option<(u16, u16)>,
+    viewers: Vec<Viewer>,
+    /// A remote viewer typed here, so what it sees counts as seen until it leaves.
+    remote_active: bool,
+    /// The current screen as text; only while somebody asks for it.
+    emulator: Option<(Emulator, Instant)>,
     /// New output while nobody is viewing the channel.
     unread: bool,
     /// Exit code, if the process has already ended.
@@ -81,14 +118,249 @@ struct Shared {
     act: Activity,
 }
 
+struct Viewer {
+    /// Attach number.
+    id: u64,
+    caller: Caller,
+    /// How much of the output was handed over.
+    pos: u64,
+    /// The size the viewer knows.
+    size: (u16, u16),
+    /// Didn't catch up within [`LOCAL_GRACE`].
+    stalled: bool,
+}
+
+/// What to hand to a viewer next.
+enum Next {
+    Screen(Vec<u8>),
+    Output(Vec<u8>),
+    Size(u16, u16),
+}
+
 impl Shared {
-    /// Keep only the tail of the output.
-    fn trim(&mut self) {
+    /// Where the saved output starts.
+    fn start(&self) -> u64 {
+        self.total - self.buf.len() as u64
+    }
+
+    fn running(&self) -> AppResult<()> {
+        match self.exit {
+            None => Ok(()),
+            Some(_) => Err(AppError::NotFound(tr!(WhatRunningChannel))),
+        }
+    }
+
+    /// Append output, keep only its tail.
+    fn push(&mut self, data: &[u8]) {
+        self.modes.feed(data);
+        self.buf.extend(data);
+        self.total += data.len() as u64;
         let extra = self.buf.len().saturating_sub(BUFFER_BYTES);
         self.buf.drain(..extra);
-        self.modes.forget(self.total - self.buf.len() as u64);
+        self.modes.forget(self.start());
+        match &mut self.emulator {
+            Some((_, asked)) if asked.elapsed() > EMULATOR_IDLE => self.emulator = None,
+            Some((e, _)) => e.feed(data),
+            None => {}
+        }
+    }
+
+    fn set_size(&mut self, size: (u16, u16)) {
+        self.act.quiet(crate::store::now_ms()); // a redraw for the new size isn't work
+        self.size = size;
+        self.sized_at = self.total;
+        if let Some((e, _)) = &mut self.emulator {
+            e.resize(size);
+        }
+    }
+
+    fn has(&self, caller: Caller) -> bool {
+        self.viewers.iter().any(|v| v.caller == caller)
+    }
+
+    /// Whether somebody is following the output, so that it isn't "new".
+    fn watched(&self) -> bool {
+        self.has(Caller::Local) || self.remote_active
+    }
+
+    fn leave(&mut self, gone: impl Fn(&Viewer) -> bool) {
+        self.viewers.retain(|v| !gone(v));
+        self.remote_active &= self.has(Caller::Remote);
+    }
+
+    /// The marks a client shows on the channel: (waiting, unread).
+    fn marks(&self) -> (bool, bool) {
+        (self.watch && self.att.waiting(), self.unread)
+    }
+
+    /// [`Event::Seen`], if one of the marks from `before` is gone.
+    fn cleared(&self, before: (bool, bool)) -> Option<Event> {
+        let now = self.marks();
+        ((before.0 && !now.0) || (before.1 && !now.1)).then_some(Event::Seen)
+    }
+
+    /// Somebody typed: whatever the channel called for is answered.
+    fn typed(&mut self, caller: Caller) -> Option<Event> {
+        let before = self.marks();
+        self.att.input(Instant::now());
+        self.act.input(crate::store::now_ms());
+        self.unread = false;
+        self.remote_active |= caller == Caller::Remote && self.has(Caller::Remote);
+        self.cleared(before)
+    }
+
+    /// The first message for a viewer that has already seen the output up to `seen`: if the mark is from this same run
+    /// and its output is still in `buf`, only newer output; otherwise the whole saved screen and, after it, the
+    /// currently active modes (enabling them may have long dropped out of the tail).
+    fn screen(&self, seen: Option<Mark>) -> Vec<u8> {
+        let mark = Mark {
+            epoch: self.epoch,
+            end: self.total,
+        };
+        let start = self.start();
+        match seen.filter(|m| m.epoch == self.epoch && (start..=self.total).contains(&m.end)) {
+            Some(m) => {
+                let mut msg = header(false, mark, self.size).to_vec();
+                msg.extend(self.buf.range((m.end - start) as usize..));
+                msg
+            }
+            None => {
+                let (a, b) = self.buf.as_slices();
+                [
+                    &header(true, mark, self.size)[..],
+                    self.modes.screen_before(start),
+                    a,
+                    b,
+                    &self.modes.restore(),
+                ]
+                .concat()
+            }
+        }
+    }
+
+    /// The next piece for viewer number `i`, if there is one.
+    fn next(&mut self, i: usize) -> Option<Next> {
+        let (start, total, size, sized_at) = (self.start(), self.total, self.size, self.sized_at);
+        let (pos, known) = (self.viewers[i].pos, self.viewers[i].size);
+        let next = if pos < start {
+            // Too slow: the output after its mark is no longer kept.
+            let seen = Mark {
+                epoch: self.epoch,
+                end: pos,
+            };
+            let msg = self.screen(Some(seen));
+            self.viewers[i].pos = total;
+            self.viewers[i].size = size;
+            Next::Screen(msg)
+        } else if known != size && pos >= sized_at {
+            self.viewers[i].size = size;
+            Next::Size(size.0, size.1)
+        } else if pos < total {
+            let end = if known != size { sized_at } else { total };
+            let end = end.min(pos + CHUNK_BYTES as u64);
+            self.viewers[i].pos = end;
+            let range = (pos - start) as usize..(end - start) as usize;
+            Next::Output(self.buf.range(range).copied().collect())
+        } else {
+            return None;
+        };
+        Some(next)
+    }
+
+    /// The app's window is close to losing output it hasn't been given yet.
+    fn local_behind(&self) -> Option<&Viewer> {
+        self.viewers
+            .iter()
+            .find(|v| v.caller == Caller::Local && self.total - v.pos > (BUFFER_BYTES / 2) as u64)
+    }
+
+    fn emulator(&mut self) -> (&Emulator, bool) {
+        let fresh = self.emulator.is_none();
+        if fresh {
+            let mut e = Emulator::new(self.size);
+            e.feed(self.modes.screen_before(self.start()));
+            let (a, b) = self.buf.as_slices();
+            e.feed(a);
+            e.feed(b);
+            self.emulator = Some((e, Instant::now()));
+        }
+        let (e, asked) = self.emulator.as_mut().expect("just made");
+        *asked = Instant::now();
+        (e, fresh)
     }
 }
+
+/// A channel's output and state, and the bell for its viewers.
+struct Channel {
+    shared: Mutex<Shared>,
+    changed: Condvar,
+}
+
+impl Channel {
+    fn lock(&self) -> LockResult<MutexGuard<'_, Shared>> {
+        self.shared.lock()
+    }
+
+    /// Before reading on: a short, bounded wait for the app's window (see [`LOCAL_GRACE`]).
+    fn wait_for_local(&self) {
+        let Ok(mut s) = self.lock() else { return };
+        let end = Instant::now() + LOCAL_GRACE;
+        while s.local_behind().is_some_and(|v| !v.stalled) {
+            let left = end.saturating_duration_since(Instant::now());
+            if left.is_zero() {
+                s.viewers.iter_mut().for_each(|v| v.stalled = true);
+                return;
+            }
+            match self.changed.wait_timeout(s, left) {
+                Ok((g, _)) => s = g,
+                Err(_) => return,
+            }
+        }
+        if s.local_behind().is_none() {
+            s.viewers.iter_mut().for_each(|v| v.stalled = false);
+        }
+    }
+
+    /// A viewer's thread: hands it everything in order, without the lock, until it leaves.
+    fn serve(&self, id: u64, first: Vec<u8>, mut sink: impl FnMut(Frame) -> bool) {
+        let mut alive = sink(Frame::Screen(&first));
+        drop(first);
+        while alive {
+            let next = {
+                let Ok(mut s) = self.lock() else { return };
+                loop {
+                    let Some(i) = s.viewers.iter().position(|v| v.id == id) else {
+                        break None;
+                    };
+                    if let Some(n) = s.next(i) {
+                        break Some(n);
+                    }
+                    match self.changed.wait(s) {
+                        Ok(g) => s = g,
+                        Err(_) => return,
+                    }
+                }
+            };
+            // The reader may be waiting for this viewer to move on.
+            self.changed.notify_all();
+            alive = match next {
+                Some(Next::Screen(b)) => sink(Frame::Screen(&b)),
+                Some(Next::Output(b)) => sink(Frame::Output(&b)),
+                Some(Next::Size(cols, rows)) => sink(Frame::Size(cols, rows)),
+                None => {
+                    sink(Frame::End);
+                    return;
+                }
+            };
+        }
+        // The client is gone.
+        if let Ok(mut s) = self.lock() {
+            s.leave(|v| v.id == id);
+        }
+    }
+}
+
+type OnEvent = Arc<dyn Fn(Event) + Send + Sync>;
 
 struct Term {
     /// Run number: an ended process marks only its own run, not a new run of the same channel.
@@ -101,7 +373,18 @@ struct Term {
     killer: Box<dyn ChildKiller + Send + Sync>,
     /// Everything the channel started (Linux: the process session, Windows: a Job Object).
     tree: super::tree::Tree,
-    shared: Arc<Mutex<Shared>>,
+    shared: Arc<Channel>,
+    on_event: OnEvent,
+}
+
+impl Drop for Term {
+    /// Closed, or replaced by a new run: its viewers have nothing more to wait for.
+    fn drop(&mut self) {
+        if let Ok(mut s) = self.shared.lock() {
+            s.leave(|_| true);
+        }
+        self.shared.changed.notify_all();
+    }
 }
 
 /// Channel state for the list.
@@ -188,25 +471,31 @@ impl Terminals {
         let run = self.runs.fetch_add(1, Ordering::Relaxed) + 1;
         let mut reader = pair.master.try_clone_reader().map_err(err)?;
         let writer = Arc::new(Mutex::new(pair.master.take_writer().map_err(err)?));
-        let shared = Arc::new(Mutex::new(Shared {
-            buf: VecDeque::new(),
-            epoch: EPOCH.fetch_add(1, std::sync::atomic::Ordering::Relaxed),
-            total: 0,
-            size: (initial.cols, initial.rows),
-            modes: Default::default(),
-            sink: None,
-            sink_id: 0,
-            unread: false,
-            exit: None,
-            att: Attention::new(std::time::Instant::now()),
-            watch,
-            stopped: false,
-            act: Activity::default(),
-        }));
+        let shared = Arc::new(Channel {
+            shared: Mutex::new(Shared {
+                buf: VecDeque::new(),
+                epoch: EPOCH.fetch_add(1, std::sync::atomic::Ordering::Relaxed),
+                total: 0,
+                size: (initial.cols, initial.rows),
+                modes: Default::default(),
+                sized_at: 0,
+                local_size: None,
+                viewers: Vec::new(),
+                remote_active: false,
+                emulator: None,
+                unread: false,
+                exit: None,
+                att: Attention::new(std::time::Instant::now()),
+                watch,
+                stopped: false,
+                act: Activity::default(),
+            }),
+            changed: Condvar::new(),
+        });
         if let Ok(mut s) = shared.lock() {
             s.act.quiet(crate::store::now_ms()); // the program's first screen (and tmux attaching) isn't work
         }
-        let on_event = Arc::new(on_event);
+        let on_event: OnEvent = Arc::new(on_event);
         // Once a second: has the agent gone quiet after working.
         let (sh, ev) = (shared.clone(), on_event.clone());
         std::thread::spawn(move || {
@@ -248,29 +537,29 @@ impl Terminals {
                     }
                     chunk = out.into();
                 }
-                let Ok(mut s) = sh.lock() else { break };
-                let signal = if s.watch {
-                    s.att.output(&chunk, std::time::Instant::now())
-                } else {
-                    None
-                };
-                s.act.output(crate::store::now_ms());
-                s.modes.feed(&chunk);
-                s.buf.extend(chunk.iter());
-                s.total += chunk.len() as u64;
-                s.trim();
-                match &s.sink {
-                    Some(f) => f(&chunk),
-                    None if !s.unread => {
+                let mut events = Vec::new();
+                {
+                    let Ok(mut s) = sh.lock() else { break };
+                    let before = s.marks();
+                    let signal = if s.watch {
+                        s.att.output(&chunk, Instant::now())
+                    } else {
+                        None
+                    };
+                    s.act.output(crate::store::now_ms());
+                    s.push(&chunk);
+                    events.extend(s.cleared(before));
+                    if !s.unread && !s.watched() {
                         s.unread = true;
-                        on_unread(Event::Unread);
+                        events.push(Event::Unread);
                     }
-                    None => {}
+                    if let Some(Signal::Waiting(m)) = signal {
+                        events.push(Event::Waiting(m));
+                    }
                 }
-                if let Some(Signal::Waiting(m)) = signal {
-                    drop(s);
-                    on_unread(Event::Waiting(m));
-                }
+                sh.changed.notify_all();
+                events.into_iter().for_each(|e| on_unread(e));
+                sh.wait_for_local();
             }
         });
         let sh = shared.clone();
@@ -295,6 +584,7 @@ impl Terminals {
                 tree,
                 killer,
                 shared,
+                on_event,
             },
         );
         Ok(())
@@ -344,117 +634,219 @@ impl Terminals {
             .collect()
     }
 
-    /// Show the channel output: first the saved screen, then live.
-    /// `seen` is the mark from the previous view of this channel: if it's from this same run and its output is still in
-    /// `buf`, only newer output is sent (the UI terminal kept the screen); otherwise the whole saved screen.
+    /// The channel's terminal, if it was started; for a closed or never started one, "not found".
+    fn term<T>(&self, id: i64, f: impl FnOnce(&Term) -> AppResult<T>) -> AppResult<T> {
+        let map = self.map.lock().map_err(err)?;
+        f(map
+            .get(&id)
+            .ok_or_else(|| AppError::NotFound(tr!(WhatRunningChannel)))?)
+    }
+
+    /// Show the channel output in the app's window (see [`Self::attach_as`]). `sink` gets the bytes of
+    /// [`Frame::Screen`] and [`Frame::Output`]; an empty piece says that the next one is a screen again.
     pub fn attach(
         &self,
         id: i64,
         seen: Option<Mark>,
         sink: impl Fn(&[u8]) + Send + 'static,
     ) -> AppResult<u64> {
-        let map = self.map.lock().map_err(err)?;
-        let t = map
-            .get(&id)
-            .ok_or_else(|| AppError::NotFound(tr!(WhatRunningChannel)))?;
-        let mut s = t.shared.lock().map_err(err)?;
-        // The saved screen always comes as the first message, even if empty: that way the UI knows the rest is live and
-        // doesn't send the program terminal replies to old queries from that screen.
-        // After a full screen, the currently active modes: enabling them may have long dropped out of the `buf` tail.
-        let mark = Mark {
-            epoch: s.epoch,
-            end: s.total,
-        };
-        let start = s.total - s.buf.len() as u64;
-        let from = seen
-            .filter(|m| m.epoch == s.epoch && m.end >= start && m.end <= s.total)
-            .map(|m| (m.end - start) as usize);
-        let msg = match from {
-            Some(skip) => {
-                let tail: Vec<u8> = s.buf.range(skip..).copied().collect();
-                [&header(false, mark, s.size)[..], &tail].concat()
+        let mut first = true;
+        self.attach_as(id, Caller::Local, seen, move |f| {
+            match f {
+                Frame::Screen(b) => {
+                    if !std::mem::take(&mut first) {
+                        sink(&[]);
+                    }
+                    sink(b);
+                }
+                Frame::Output(b) => sink(b),
+                // The window sets the size itself.
+                Frame::Size(..) | Frame::End => {}
             }
-            None => {
-                let (a, b) = s.buf.as_slices();
-                let screen = s.modes.screen_before(start);
-                [
-                    &header(true, mark, s.size)[..],
-                    screen,
-                    a,
-                    b,
-                    &s.modes.restore(),
-                ]
-                .concat()
+            true
+        })
+    }
+
+    /// Add a viewer: first the saved screen, then live. The saved screen always comes, even if empty: that way the
+    /// client knows the rest is live and doesn't send the program terminal replies to old queries from that screen.
+    /// `seen` is the mark from the previous view of this channel (the client kept the screen).
+    ///
+    /// `sink` runs on a thread of its own and may take its time; `false` means the client is gone. The app's window is
+    /// one viewer: a new attach replaces its previous one, clears the channel's marks and brings back the window's size.
+    /// A remote attach changes nothing for the person at the computer.
+    pub fn attach_as(
+        &self,
+        id: i64,
+        caller: Caller,
+        seen: Option<Mark>,
+        sink: impl FnMut(Frame) -> bool + Send + 'static,
+    ) -> AppResult<u64> {
+        let (n, event) = self.term(id, |t| {
+            let n = ATTACHES.fetch_add(1, Ordering::Relaxed) + 1;
+            let mut s = t.shared.lock().map_err(err)?;
+            let first = s.screen(seen);
+            let viewer = Viewer {
+                id: n,
+                caller,
+                pos: s.total,
+                size: s.size,
+                stalled: false,
+            };
+            let ch = t.shared.clone();
+            std::thread::Builder::new()
+                .name(format!("flow-viewer-{n}"))
+                .spawn(move || ch.serve(n, first, sink))
+                .map_err(err)?;
+            let mut event = None;
+            let mut back = None;
+            if caller == Caller::Local {
+                s.leave(|v| v.caller == Caller::Local);
+                let before = s.marks();
+                s.unread = false;
+                s.att.seen();
+                event = s.cleared(before);
+                back = s.local_size.filter(|l| *l != s.size);
             }
-        };
-        sink(&msg);
-        s.sink = Some(Box::new(sink));
-        let n = ATTACHES.fetch_add(1, std::sync::atomic::Ordering::Relaxed) + 1;
-        s.sink_id = n;
-        s.unread = false;
-        s.att.seen();
+            s.viewers.push(viewer);
+            if let Some(size) = back {
+                s.set_size(size);
+            }
+            drop(s);
+            t.shared.changed.notify_all();
+            if let Some((cols, rows)) = back {
+                t.master.resize(size(cols, rows)).map_err(err)?;
+            }
+            Ok((n, event.map(|e| (t.on_event.clone(), e))))
+        })?;
+        if let Some((on_event, e)) = event {
+            on_event(e);
+        }
         Ok(n)
     }
 
     /// Append to the channel's screen (the tmux session's last screen after the agent exits).
     pub fn inject(&self, id: i64, data: &[u8]) {
-        if let Ok(map) = self.map.lock()
-            && let Some(t) = map.get(&id)
-            && let Ok(mut s) = t.shared.lock()
-        {
-            s.buf.extend(data);
-            s.total += data.len() as u64;
-            s.modes.feed(data);
-            s.trim();
-            if let Some(f) = &s.sink {
-                f(data);
-            }
-        }
+        let _ = self.term(id, |t| {
+            t.shared.lock().map_err(err)?.push(data);
+            t.shared.changed.notify_all();
+            Ok(())
+        });
     }
 
     /// Detach a viewer. `attach` is the number of the attach being detached: the UI reattaches to the channel before
-    /// the old detach arrives, and without the number a late detach would take away the new output.
+    /// the old detach arrives, and without the number a late detach would take away the new output. `None`: the app's
+    /// window, whatever its number.
     pub fn detach(&self, id: i64, attach: Option<u64>) {
-        if let Ok(map) = self.map.lock()
-            && let Some(t) = map.get(&id)
-            && let Ok(mut s) = t.shared.lock()
-            && attach.is_none_or(|n| n == s.sink_id)
-        {
-            s.sink = None;
-        }
+        let _ = self.term(id, |t| {
+            t.shared.lock().map_err(err)?.leave(|v| match attach {
+                Some(n) => v.id == n,
+                None => v.caller == Caller::Local,
+            });
+            t.shared.changed.notify_all();
+            Ok(())
+        });
     }
 
+    /// Input from the app's window.
     pub fn write(&self, id: i64, data: &[u8]) -> AppResult<()> {
-        let writer = {
-            let map = self.map.lock().map_err(err)?;
-            let t = map
-                .get(&id)
-                .ok_or_else(|| AppError::NotFound(tr!(WhatRunningChannel)))?;
-            if let Ok(mut s) = t.shared.lock() {
-                s.att.input(std::time::Instant::now());
-                s.act.input(crate::store::now_ms());
-            }
-            t.writer.clone()
-        };
-        // Write without the map lock: the write may block until the process reads the input.
-        let mut w = writer.lock().map_err(err)?;
-        w.write_all(data).and_then(|_| w.flush()).map_err(err)
+        self.write_as(id, Caller::Local, data)
     }
 
-    pub fn resize(&self, id: i64, cols: u16, rows: u16) -> AppResult<()> {
-        let map = self.map.lock().map_err(err)?;
-        let t = map
-            .get(&id)
-            .ok_or_else(|| AppError::NotFound(tr!(WhatRunningChannel)))?;
-        let new = size(cols, rows);
-        if let Ok(mut s) = t.shared.lock() {
-            if s.size == (new.cols, new.rows) {
-                return Ok(());
+    pub fn write_as(&self, id: i64, caller: Caller, data: &[u8]) -> AppResult<()> {
+        self.send(id, caller, |_| Ok(data.to_vec()), None)
+    }
+
+    /// A message for the program: pasted whole (`text` is already [`super::message::clean`]), then Enter. Nothing else
+    /// typed into the channel can get in between.
+    pub fn message(&self, id: i64, caller: Caller, text: &str) -> AppResult<()> {
+        let paste = |s: &mut Shared| {
+            s.running()?;
+            Ok(super::message::paste(text, s.modes.on(2004)))
+        };
+        self.send(id, caller, paste, Some(b"\r"))
+    }
+
+    /// Press a key on the screen the person saw. `seen` is that screen's [`Snapshot::hash`]; if the program shows
+    /// something else by now, the key is refused. Only a key that [`Key::interrupts`] can come without it.
+    pub fn press(&self, id: i64, caller: Caller, key: Key, seen: Option<&str>) -> AppResult<()> {
+        let bytes = |s: &mut Shared| {
+            s.running()?;
+            let same = match seen {
+                Some(h) => s.emulator().0.snapshot().hash == h,
+                None => key.interrupts(),
+            };
+            if !same {
+                return Err(AppError::Conflict(tr!(AgentScreenChanged)));
             }
-            s.act.quiet(crate::store::now_ms()); // a redraw for the new size isn't work
-            s.size = (new.cols, new.rows);
+            Ok(key.bytes(s.modes.on(1)).to_vec())
+        };
+        self.send(id, caller, bytes, None)
+    }
+
+    /// Write what `data` makes of the channel's current state, then, after a pause, `last`.
+    fn send(
+        &self,
+        id: i64,
+        caller: Caller,
+        data: impl FnOnce(&mut Shared) -> AppResult<Vec<u8>>,
+        last: Option<&[u8]>,
+    ) -> AppResult<()> {
+        let (writer, shared, on_event) = self.term(id, |t| {
+            Ok((t.writer.clone(), t.shared.clone(), t.on_event.clone()))
+        })?;
+        // Write without the map lock: the write may block until the process reads the input. The writer comes first, so
+        // the state `data` sees is the one the bytes meet.
+        let mut w = writer.lock().map_err(err)?;
+        let (data, event) = {
+            let mut s = shared.lock().map_err(err)?;
+            let data = data(&mut s)?;
+            (data, s.typed(caller))
+        };
+        if let Some(e) = event {
+            on_event(e);
         }
-        t.master.resize(new).map_err(err)
+        w.write_all(&data).and_then(|_| w.flush()).map_err(err)?;
+        if let Some(last) = last {
+            std::thread::sleep(PASTE_PAUSE);
+            w.write_all(last).and_then(|_| w.flush()).map_err(err)?;
+        }
+        Ok(())
+    }
+
+    /// The current screen as text. The flag: the emulator was just made from the saved tail, so a program that draws
+    /// only what changed may have left something out (tmux can be asked to redraw).
+    pub fn snapshot(&self, id: i64) -> AppResult<(Snapshot, bool)> {
+        self.term(id, |t| {
+            let mut s = t.shared.lock().map_err(err)?;
+            let (e, fresh) = s.emulator();
+            Ok((e.snapshot(), fresh))
+        })
+    }
+
+    /// The app's window has this size.
+    pub fn resize(&self, id: i64, cols: u16, rows: u16) -> AppResult<()> {
+        self.resize_as(id, Caller::Local, cols, rows).map(|_| ())
+    }
+
+    /// `false`: a remote viewer can't change the size while the app's window shows the channel.
+    pub fn resize_as(&self, id: i64, caller: Caller, cols: u16, rows: u16) -> AppResult<bool> {
+        self.term(id, |t| {
+            let new = size(cols, rows);
+            let mut s = t.shared.lock().map_err(err)?;
+            match caller {
+                Caller::Local => s.local_size = Some((new.cols, new.rows)),
+                Caller::Remote if s.has(Caller::Local) => return Ok(false),
+                Caller::Remote => {}
+            }
+            if s.size == (new.cols, new.rows) {
+                return Ok(true);
+            }
+            s.set_size((new.cols, new.rows));
+            drop(s);
+            t.shared.changed.notify_all();
+            t.master.resize(new).map_err(err)?;
+            Ok(true)
+        })
     }
 
     /// The program is about to redraw its screen at our request: that isn't work.
@@ -565,6 +957,11 @@ pub mod modes {
                     _ => i += 1,
                 }
             }
+        }
+
+        /// Whether the program turned the mode on.
+        pub fn on(&self, mode: u16) -> bool {
+            self.state.get(&mode) == Some(&true)
         }
 
         /// The output before `start` is no longer kept: only the last switch before it still matters.
@@ -1178,6 +1575,474 @@ mod tests {
         };
         assert_eq!(waited(true), (true, true), "agent with a bell: waiting");
         assert_eq!(waited(false), (false, false), "terminal: not waiting");
+    }
+
+    /// What a viewer got, in order.
+    #[derive(Debug, PartialEq)]
+    enum Got {
+        Screen(bool, Mark, String),
+        Output(String),
+        Size(u16, u16),
+        End,
+    }
+
+    fn view(
+        t: &Terminals,
+        id: i64,
+        caller: Caller,
+        seen: Option<Mark>,
+    ) -> (u64, mpsc::Receiver<Got>) {
+        let (tx, rx) = mpsc::channel();
+        let n = t
+            .attach_as(id, caller, seen, move |f| {
+                tx.send(match f {
+                    Frame::Screen(b) => {
+                        let (delta, mark, text) = split(b);
+                        Got::Screen(delta, mark, text)
+                    }
+                    Frame::Output(b) => Got::Output(String::from_utf8_lossy(b).into_owned()),
+                    Frame::Size(c, r) => Got::Size(c, r),
+                    Frame::End => Got::End,
+                })
+                .is_ok()
+            })
+            .unwrap();
+        (n, rx)
+    }
+
+    /// Everything a viewer gets until the text appears.
+    fn text_until(rx: &mpsc::Receiver<Got>, needle: &str) -> String {
+        let mut all = String::new();
+        while !all.contains(needle) {
+            match rx.recv_timeout(Duration::from_secs(10)).expect("output") {
+                Got::Screen(_, _, s) | Got::Output(s) => all.push_str(&s),
+                Got::Size(..) => {}
+                Got::End => panic!("the view ended before {needle}"),
+            }
+        }
+        all
+    }
+
+    fn wait_until(what: &str, f: impl Fn() -> bool) {
+        let deadline = Instant::now() + Duration::from_secs(10);
+        while !f() {
+            assert!(Instant::now() < deadline, "never: {what}");
+            std::thread::sleep(Duration::from_millis(20));
+        }
+    }
+
+    fn size_of(t: &Terminals, id: i64) -> (u16, u16) {
+        t.term(id, |t| Ok(t.shared.lock().unwrap().size)).unwrap()
+    }
+
+    fn viewers(t: &Terminals, id: i64) -> usize {
+        t.term(id, |t| Ok(t.shared.lock().unwrap().viewers.len()))
+            .unwrap()
+    }
+
+    #[test]
+    fn two_viewers_get_the_same_output_and_leave_independently() {
+        let t = Terminals::default();
+        t.start(
+            41,
+            &sh("while read x; do echo \"<$x>\"; done"),
+            (80, 24),
+            |_| {},
+            |_| {},
+        )
+        .unwrap();
+        let (_, pc) = view(&t, 41, Caller::Local, None);
+        let (phone_n, phone) = view(&t, 41, Caller::Remote, None);
+        t.write_as(41, Caller::Remote, b"one\r").unwrap();
+        text_until(&pc, "<one>");
+        text_until(&phone, "<one>");
+        t.detach(41, Some(phone_n));
+        assert_eq!(phone.recv_timeout(Duration::from_secs(5)), Ok(Got::End));
+        t.write(41, b"two\r").unwrap();
+        text_until(&pc, "<two>");
+        assert!(phone.try_recv().is_err(), "nothing after leaving");
+        t.close_all();
+        while pc.recv_timeout(Duration::from_secs(5)).expect("the end") != Got::End {}
+    }
+
+    #[test]
+    fn a_new_attach_of_the_window_replaces_its_old_one_but_not_a_remote_viewer() {
+        let t = Terminals::default();
+        t.start(42, &sh("cat"), (80, 24), |_| {}, |_| {}).unwrap();
+        let (_, remote) = view(&t, 42, Caller::Remote, None);
+        let (_, old) = view(&t, 42, Caller::Local, None);
+        let (_, new) = view(&t, 42, Caller::Local, None);
+        assert_eq!(viewers(&t, 42), 2);
+        t.write(42, b"hello\r").unwrap();
+        text_until(&new, "hello");
+        text_until(&remote, "hello");
+        assert!(matches!(
+            old.recv_timeout(Duration::from_secs(5)),
+            Ok(Got::Screen(..))
+        ));
+        assert_eq!(old.recv_timeout(Duration::from_secs(5)), Ok(Got::End));
+        // Without a number only the window is detached.
+        t.detach(42, None);
+        assert_eq!(viewers(&t, 42), 1);
+        t.close_all();
+    }
+
+    /// A viewer that never comes back from its sink, and one that is slow: the channel and the other viewer go on, and
+    /// the slow one gets the whole screen again once it has fallen out of the buffer.
+    #[test]
+    fn slow_and_dead_viewers_hold_back_nobody_and_the_slow_one_is_resynchronised() {
+        let t = Terminals::default();
+        let script = format!(
+            "read go; head -c {} /dev/zero | tr '\\0' x; printf КІНЕЦЬ; sleep 30",
+            BUFFER_BYTES * 4
+        );
+        t.start(43, &sh(&script), (80, 24), |_| {}, |_| {}).unwrap();
+        let (hold, held) = mpsc::channel::<()>();
+        t.attach_as(43, Caller::Remote, None, move |_| held.recv().is_ok())
+            .unwrap();
+        let (go, wait) = mpsc::channel::<()>();
+        let (tx, slow) = mpsc::channel();
+        t.attach_as(43, Caller::Remote, None, move |f| {
+            let _ = match f {
+                Frame::Screen(b) => tx.send(Some(split(b))),
+                _ => tx.send(None),
+            };
+            let _ = wait.recv(); // after `go` is dropped it no longer waits
+            true
+        })
+        .unwrap();
+        let (_, pc) = view(&t, 43, Caller::Local, None);
+        assert!(
+            !slow
+                .recv_timeout(Duration::from_secs(5))
+                .unwrap()
+                .unwrap()
+                .0
+        );
+        let began = Instant::now();
+        t.write(43, b"\r").unwrap();
+        text_until(&pc, "КІНЕЦЬ");
+        assert!(
+            began.elapsed() < Duration::from_secs(8),
+            "{:?}",
+            began.elapsed()
+        );
+        assert!(!t.statuses().is_empty());
+        let total = t.term(43, |t| Ok(t.shared.lock().unwrap().total)).unwrap();
+        drop(go);
+        let mut last = None;
+        while last.is_none() {
+            last = slow.recv_timeout(Duration::from_secs(5)).unwrap();
+        }
+        let (delta, mark, text) = last.unwrap();
+        assert!(!delta, "what it missed is gone: the whole screen");
+        assert_eq!(mark.end, total);
+        assert!(text.ends_with("КІНЕЦЬ"));
+        drop(hold);
+        t.close_all();
+    }
+
+    /// The window that does not answer is waited for once and briefly, not on every piece of output.
+    #[test]
+    fn a_dead_window_does_not_stop_the_channel() {
+        let t = Terminals::default();
+        let script = format!(
+            "head -c {} /dev/zero | tr '\\0' x; printf КІНЕЦЬ; sleep 30",
+            BUFFER_BYTES * 8
+        );
+        let (hold, held) = mpsc::channel::<()>();
+        t.start(
+            44,
+            &sh(&format!("read go; {script}")),
+            (80, 24),
+            |_| {},
+            |_| {},
+        )
+        .unwrap();
+        t.attach_as(44, Caller::Local, None, move |_| held.recv().is_ok())
+            .unwrap();
+        let (_, remote) = view(&t, 44, Caller::Remote, None);
+        let began = Instant::now();
+        t.write(44, b"\r").unwrap();
+        text_until(&remote, "КІНЕЦЬ");
+        assert!(
+            began.elapsed() < Duration::from_secs(8),
+            "{:?}",
+            began.elapsed()
+        );
+        drop(hold);
+        t.close_all();
+    }
+
+    #[test]
+    fn a_viewer_whose_client_is_gone_is_forgotten() {
+        let t = Terminals::default();
+        t.start(45, &sh("cat"), (80, 24), |_| {}, |_| {}).unwrap();
+        let (_, rx) = view(&t, 45, Caller::Remote, None);
+        drop(rx);
+        t.write(45, b"x\r").unwrap();
+        wait_until("the viewer left", || viewers(&t, 45) == 0);
+        t.close_all();
+    }
+
+    #[test]
+    fn a_new_run_ends_the_views_of_the_old_one() {
+        let t = Terminals::default();
+        t.start(46, &sh("exit 0"), (80, 24), |_| {}, |_| {})
+            .unwrap();
+        let (_, rx) = view(&t, 46, Caller::Remote, None);
+        wait_until("ended", || t.running().is_empty());
+        t.start(46, &sh("sleep 30"), (80, 24), |_| {}, |_| {})
+            .unwrap();
+        while rx.recv_timeout(Duration::from_secs(5)).expect("the end") != Got::End {}
+        t.close_all();
+    }
+
+    #[test]
+    fn the_window_owns_the_size_and_gets_it_back() {
+        let t = Terminals::default();
+        t.start(
+            47,
+            &sh("while read x; do stty size; done"),
+            (100, 30),
+            |_| {},
+            |_| {},
+        )
+        .unwrap();
+        let (pc, _pc_rx) = view(&t, 47, Caller::Local, None);
+        t.resize(47, 120, 40).unwrap();
+        let (_, phone) = view(&t, 47, Caller::Remote, None);
+        assert!(!t.resize_as(47, Caller::Remote, 50, 20).unwrap(), "refused");
+        assert_eq!(size_of(&t, 47), (120, 40));
+        t.detach(47, Some(pc));
+        assert!(t.resize_as(47, Caller::Remote, 50, 20).unwrap());
+        t.write_as(47, Caller::Remote, b"\r").unwrap();
+        let mut sized = false;
+        loop {
+            match phone.recv_timeout(Duration::from_secs(5)).unwrap() {
+                Got::Size(50, 20) => sized = true,
+                Got::Output(s) if s.contains("20 50") => break,
+                _ => {}
+            }
+        }
+        assert!(
+            sized,
+            "a viewer is told the size before the output drawn for it"
+        );
+        // The window shows the channel again: the saved screen says what it was drawn for, and the size is back.
+        let (_, pc) = view(&t, 47, Caller::Local, None);
+        assert!(matches!(
+            pc.recv_timeout(Duration::from_secs(5)),
+            Ok(Got::Screen(..))
+        ));
+        assert_eq!(
+            pc.recv_timeout(Duration::from_secs(5)),
+            Ok(Got::Size(120, 40))
+        );
+        t.write(47, b"\r").unwrap();
+        text_until(&phone, "40 120");
+        t.close_all();
+    }
+
+    #[test]
+    fn only_the_window_or_an_answer_clears_the_marks() {
+        let t = Terminals::default();
+        let (tx, rx) = mpsc::channel();
+        t.start(
+            48,
+            &sh("stty -echo; printf 'ask\\a'; while read x; do echo $x; done"),
+            (80, 24),
+            move |e| {
+                let _ = tx.send(e);
+            },
+            |_| {},
+        )
+        .unwrap();
+        let marks = || {
+            let s = t.statuses()[0];
+            (s.waiting, s.unread)
+        };
+        wait_until("waiting", || marks() == (true, true));
+        let (n, view_rx) = view(&t, 48, Caller::Remote, None);
+        text_until(&view_rx, "ask");
+        assert_eq!(marks(), (true, true), "a look from afar clears nothing");
+        t.write_as(48, Caller::Remote, b"yes\r").unwrap();
+        text_until(&view_rx, "yes");
+        assert_eq!(
+            marks(),
+            (false, false),
+            "an answer does, and its result is seen"
+        );
+        let events: Vec<Event> = rx.try_iter().collect();
+        assert_eq!(
+            events,
+            [Event::Unread, Event::Waiting(None), Event::Seen],
+            "one event when the marks go"
+        );
+        // Nobody is left: new output is new again.
+        t.detach(48, Some(n));
+        t.write(48, b"more\r").unwrap();
+        wait_until("unread", || marks() == (false, true));
+        assert_eq!(rx.recv_timeout(Duration::from_secs(5)), Ok(Event::Unread));
+        let _pc = view(&t, 48, Caller::Local, None);
+        assert_eq!(marks(), (false, false));
+        assert_eq!(rx.recv_timeout(Duration::from_secs(5)), Ok(Event::Seen));
+        t.close_all();
+    }
+
+    /// The page's channel carries only bytes: an empty piece announces another screen.
+    #[test]
+    fn the_window_is_told_when_the_screen_starts_over() {
+        let t = Terminals::default();
+        let script = format!(
+            "read go; head -c {} /dev/zero | tr '\\0' x; printf КІНЕЦЬ; sleep 30",
+            BUFFER_BYTES * 4
+        );
+        t.start(49, &sh(&script), (80, 24), |_| {}, |_| {}).unwrap();
+        let (go, wait) = mpsc::channel::<()>();
+        let (tx, rx) = mpsc::channel::<Vec<u8>>();
+        t.attach(49, None, move |b| {
+            let _ = tx.send(b.to_vec());
+            let _ = wait.recv();
+        })
+        .unwrap();
+        t.write(49, b"\r").unwrap();
+        wait_until("all output", || {
+            t.term(49, |t| Ok(t.shared.lock().unwrap().total)).unwrap() > (BUFFER_BYTES * 4) as u64
+        });
+        drop(go);
+        assert!(!rx.recv_timeout(Duration::from_secs(5)).unwrap().is_empty());
+        while !rx.recv_timeout(Duration::from_secs(5)).unwrap().is_empty() {}
+        let (delta, _, text) = split(&rx.recv_timeout(Duration::from_secs(5)).unwrap());
+        assert!(!delta && text.contains("xxx"));
+        t.close_all();
+    }
+
+    #[test]
+    fn a_message_is_pasted_whole_and_entered() {
+        let t = Terminals::default();
+        // Reads raw bytes: what exactly reached the program.
+        t.start(
+            51,
+            &sh("printf '\\033[?2004h'; stty raw -echo; printf READY; dd bs=1 count=17 2>/dev/null | od -An -w40 -c; sleep 30"),
+            (80, 24),
+            |_| {},
+            |_| {},
+        )
+        .unwrap();
+        let (_, rx) = view(&t, 51, Caller::Remote, None);
+        text_until(&rx, "READY");
+        t.message(51, Caller::Remote, "a\nb\n").unwrap();
+        let got = text_until(&rx, "~  \\r");
+        let bytes: Vec<&str> = got.split_whitespace().collect();
+        let bytes = bytes.join(" ");
+        assert!(
+            bytes.contains("033 [ 2 0 0 ~ a \\r b \\r 033 [ 2 0 1"),
+            "{bytes}"
+        );
+        t.close_all();
+        assert!(matches!(
+            t.message(51, Caller::Remote, "x"),
+            Err(AppError::NotFound(_))
+        ));
+    }
+
+    #[test]
+    fn a_key_is_pressed_only_on_the_screen_the_person_saw() {
+        let t = Terminals::default();
+        t.start(
+            52,
+            &sh("stty raw -echo; printf 'delete a?'; dd bs=1 count=1 2>/dev/null; printf '\\033[2J\\033[Hdelete b?'; dd bs=1 count=1 2>/dev/null | od -An -c; exit 0"),
+            (80, 24),
+            |_| {},
+            |_| {},
+        )
+        .unwrap();
+        let line = |text: &str| t.snapshot(52).unwrap().0.lines[0].starts_with(text);
+        wait_until("the first question", || line("delete a?"));
+        let first = t.snapshot(52).unwrap().0.hash;
+        t.press(52, Caller::Remote, Key::Y, Some(&first)).unwrap();
+        wait_until("the second question", || line("delete b?"));
+        let conflict = |r| assert!(matches!(r, Err(AppError::Conflict(_))), "{r:?}");
+        conflict(t.press(52, Caller::Remote, Key::Y, Some(&first))); // late
+        conflict(t.press(52, Caller::Remote, Key::Y, None));
+        conflict(t.press(52, Caller::Remote, Key::Enter, None));
+        conflict(t.press(52, Caller::Remote, Key::Esc, Some(&first)));
+        assert!(t.statuses()[0].running, "nothing reached the program");
+        t.press(52, Caller::Remote, Key::Esc, None).unwrap();
+        wait_until("ended", || !t.statuses()[0].running);
+        assert!(matches!(
+            t.press(52, Caller::Remote, Key::Esc, None),
+            Err(AppError::NotFound(_))
+        ));
+        t.close_all();
+    }
+
+    #[test]
+    fn the_screen_as_text_follows_the_output_and_the_size() {
+        let t = Terminals::default();
+        t.start(
+            53,
+            &sh("printf 'one\\r\\n'; read x; printf 'two'; sleep 30"),
+            (80, 24),
+            |_| {},
+            |_| {},
+        )
+        .unwrap();
+        wait_until("one", || t.snapshot(53).unwrap().0.lines[0] == "one");
+        assert!(
+            !t.snapshot(53).unwrap().1,
+            "kept up to date, not made again"
+        );
+        t.resize(53, 60, 10).unwrap();
+        t.write(53, b"\r").unwrap();
+        wait_until("two", || {
+            t.snapshot(53).unwrap().0.lines.iter().any(|l| l == "two")
+        });
+        let s = t.snapshot(53).unwrap().0;
+        assert_eq!((s.cols, s.rows), (60, 10));
+        t.close_all();
+        assert!(matches!(t.snapshot(53), Err(AppError::NotFound(_))));
+    }
+
+    /// Starting, stopping, watching and deleting at once must neither hang nor leave a process behind.
+    #[test]
+    fn concurrent_starts_and_stops_leave_at_most_one_process() {
+        let t = Arc::new(Terminals::default());
+        let jobs: Vec<_> = (0..6)
+            .map(|i| {
+                let t = t.clone();
+                std::thread::spawn(move || {
+                    for _ in 0..15 {
+                        match i % 3 {
+                            0 => {
+                                match t.start(54, &sh("exec sleep 30"), (80, 24), |_| {}, |_| {}) {
+                                    Ok(()) | Err(AppError::Conflict(_)) => {}
+                                    Err(e) => panic!("{e}"),
+                                }
+                            }
+                            1 => t.stop(54),
+                            _ => {
+                                if let Ok(n) = t.attach_as(54, Caller::Remote, None, |_| true) {
+                                    let _ = t.resize_as(54, Caller::Remote, 60, 20);
+                                    t.detach(54, Some(n));
+                                }
+                            }
+                        }
+                    }
+                })
+            })
+            .collect();
+        for j in jobs {
+            j.join().unwrap();
+        }
+        assert!(t.running().len() <= 1);
+        t.stop(54);
+        wait_until("stopped", || t.running().is_empty());
+        t.start(54, &sh("sleep 30"), (80, 24), |_| {}, |_| {})
+            .unwrap();
+        t.close_all();
+        assert!(t.statuses().is_empty());
     }
 
     #[test]

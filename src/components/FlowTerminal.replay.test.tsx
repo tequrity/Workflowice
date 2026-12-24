@@ -83,6 +83,27 @@ describe("drawing the saved screen", () => {
     unmount();
   });
 
+  it("after falling behind, the screen is drawn anew instead of being added to the old one", async () => {
+    let ch: Ch | null = null;
+    api.flowAttach.mockImplementation(async (_id: number, _m: unknown, c: Ch) => {
+      ch = c;
+      return 1;
+    });
+    const { unmount } = render(<FlowTerminal channel={channel(4)} session={0} />);
+    await waitFor(() => expect(ch).not.toBeNull());
+    act(() => ch!.onmessage(first(100, 30, "OLD")));
+    await waitFor(() => expect(channelText(4)).toContain("OLD"));
+    act(() => ch!.onmessage([]));
+    // The saved screen carries the program's old questions to the terminal; the answers must not be typed into it.
+    act(() => ch!.onmessage(first(100, 30, "NEW\x1b[c")));
+    await waitFor(() => expect(channelText(4)).toContain("NEW"));
+    expect(channelText(4)).not.toContain("OLD");
+    expect(api.flowInput).not.toHaveBeenCalled();
+    act(() => ch!.onmessage([...new TextEncoder().encode("\x1b[c")]));
+    await waitFor(() => expect(api.flowInput).toHaveBeenCalled());
+    unmount();
+  });
+
   it("a new font size reaches the program, but not while the saved screen is being drawn", async () => {
     let ch: Ch | null = null;
     api.flowAttach.mockImplementation(async (_id: number, _m: unknown, c: Ch) => {

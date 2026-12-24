@@ -8,6 +8,8 @@ pub mod agents;
 #[cfg(desktop)]
 pub mod attention;
 #[cfg(desktop)]
+pub mod caller;
+#[cfg(desktop)]
 pub mod claude_sync;
 #[cfg(desktop)]
 pub mod conpty;
@@ -15,11 +17,15 @@ pub mod detail;
 #[cfg(desktop)]
 pub mod drops;
 #[cfg(desktop)]
+pub mod events;
+#[cfg(desktop)]
 pub mod feed;
 #[cfg(desktop)]
 pub mod git;
 #[cfg(desktop)]
 pub mod logs;
+#[cfg(desktop)]
+pub mod message;
 #[cfg(desktop)]
 pub mod projects;
 #[cfg(desktop)]
@@ -28,6 +34,8 @@ pub mod pty;
 pub mod restore;
 #[cfg(desktop)]
 pub mod run;
+#[cfg(desktop)]
+pub mod screen;
 #[cfg(desktop)]
 pub mod search;
 #[cfg(desktop)]

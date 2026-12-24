@@ -40,8 +40,10 @@ export function useFlowBadge(): { waiting: number; failed: boolean } {
       if (e.payload.kind === "start") seenFailed.delete(e.payload.id);
       void refreshFlowBadge();
     });
+    const offList = listen("channels-changed", () => void refreshFlowBadge());
     return () => {
       void off.then((f) => f());
+      void offList.then((f) => f());
     };
   }, []);
   return useSyncExternalStore(

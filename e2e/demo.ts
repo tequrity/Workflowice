@@ -2166,6 +2166,11 @@ const handlers: Record<string, (a: Record<string, unknown>) => unknown> = {
     { id: "custom", name: "" },
   ],
   flow_channels: () => channels,
+  flow_channel_rename: (a) =>
+    Object.assign(
+      channels.find((c) => c.id === a.id)!,
+      { name: a.name as string },
+    ),
   flow_channel_save: (a) => {
     const c = {
       id: (a.id as number) ?? channels.length + 1,

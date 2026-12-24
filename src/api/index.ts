@@ -229,6 +229,10 @@ export type LocalEvent = { channel: number; conversation: string } & (
 export type LocalDecision = "allow" | "allowAll" | "deny";
 export type FlowChannel = {
   id: number;
+  /** The channel's identity for other devices; never changes. */
+  uid: string;
+  /** Grows with every edit; sent back when saving, so that a stale edit is refused instead of undoing a newer one. */
+  revision: number;
   name: string;
   dir: string;
   agent: string;
@@ -320,7 +324,8 @@ export type SessionDiff = {
 };
 export type FlowStatus = {
   id: number;
-  kind: "start" | "exit" | "unread" | "waiting";
+  /** "seen": no longer waiting for the user, though nobody opened the channel here (e.g. answered another way). */
+  kind: "start" | "exit" | "unread" | "waiting" | "seen";
   code: number | null;
   message?: string | null;
 };
@@ -503,8 +508,12 @@ export const api = {
   localAnswer: (id: number, decision: LocalDecision) => call<void>("local_answer", { id, decision }),
   flowAgents: () => call<FlowAgent[]>("flow_agents"),
   flowChannels: () => call<FlowChannel[]>("flow_channels"),
-  flowSaveChannel: (id: number | null, name: string, dir: string, agent: string, command: string) =>
-    call<FlowChannel>("flow_channel_save", { id, name, dir, agent, command }),
+  flowCreateChannel: (name: string, dir: string, agent: string, command: string) =>
+    call<FlowChannel>("flow_channel_save", { id: null, revision: null, name, dir, agent, command }),
+  /** `revision` is the one the person was editing: if the channel has changed since, the edit is refused. */
+  flowEditChannel: (id: number, revision: number, name: string, dir: string, agent: string, command: string) =>
+    call<FlowChannel>("flow_channel_save", { id, revision, name, dir, agent, command }),
+  flowRenameChannel: (id: number, name: string) => call<FlowChannel>("flow_channel_rename", { id, name }),
   flowDeleteChannel: (id: number) => call<void>("flow_channel_delete", { id }),
   /** New terminal in the home folder; `base` is "Terminal" in the UI language. */
   flowTerminalCreate: (base: string) => call<FlowChannel>("flow_terminal_create", { base }),

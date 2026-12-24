@@ -65,6 +65,12 @@ auto-launch = "=0.6.0"
 trash = "=5.4.0"
 # Flow terminals.
 portable-pty = "=0.9.0"
+# The current screen of a channel as text, for viewers without a terminal of their own (remote Flow).
+vt100 = "=0.18.1"
+# Files of the projects folder are opened relative to its handle, so a swapped symlink can't lead out of it. The second
+# crate, from the same project, adds opening without following links.
+cap-std = "=4.0.3"
+cap-fs-ext = "=4.0.3"
 # The own agent (local model): file search and listing in a project, previews of its edits.
 regex = "=1.13.2"
 walkdir = "=2.5.1"

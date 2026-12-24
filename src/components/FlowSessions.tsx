@@ -199,7 +199,7 @@ export function useSessionMenu(a: Actions): {
         ch.name,
         a.channels.map((c) => c.name),
       );
-      const c = await api.flowSaveChannel(null, name, ch.dir, ch.agent, ch.command);
+      const c = await api.flowCreateChannel(name, ch.dir, ch.agent, ch.command);
       await a.reload();
       a.select(c.id);
     },
