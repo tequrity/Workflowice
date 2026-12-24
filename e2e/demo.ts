@@ -2517,15 +2517,16 @@ if (q.get("layout")) {
             }
           }
           // Settings: the section menu shows names even when the app's section bar is collapsed to icons. A name is
-          // shown when it is drawn and not cut off; its width is no measure, a short name in a narrow font (Bengali in
-          // FreeSans) is under 20 px.
+          // shown when it is drawn and not squeezed below 20 px or below its own width, whichever is less: a short name
+          // in a narrow font (Bengali in FreeSans) is under 20 px, and a long one may end in an ellipsis.
           if (settingsPage)
             bad.push(
               ...[...feed.querySelectorAll<HTMLElement>(".settings-nav .nav-item")].filter(
                 (b) =>
                   b.offsetWidth &&
                   ![...b.querySelectorAll("span")].some(
-                    (x) => x.offsetWidth > 0 && x.textContent?.trim() && x.scrollWidth <= x.offsetWidth + 1,
+                    (x) =>
+                      x.offsetWidth > 0 && x.textContent?.trim() && x.offsetWidth + 1 >= Math.min(x.scrollWidth, 20),
                   ),
               ),
             );
