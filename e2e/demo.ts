@@ -250,11 +250,21 @@ const localConvs = [
   demoConv("dc2", "Знайди, де бот не перевіряє розмір файлу", Date.now() - 86_400_000),
   demoConv("dc3", "Знайди, де бот не перевіряє розмір файлу", Date.now() - 90_000_000, "dc2"),
 ];
-// ?peers=1: conversation sync with two own computers, one of them in a VPN; ?peerCode=1 also shows a join code.
+// ?peers=1: conversation sync with two own computers, one of them in a VPN, and a third asking to be let in;
+// ?peerCode=1 also shows a join code; ?peerNotes=1 shows a removed computer and a withdrawn code.
 const localPeers = {
   on: q.get("peers") === "1",
   discovery: true,
   addresses: ["192.168.1.24:51734", "10.8.0.3:51734"],
+  key: "5b1e 90c4 77ad 2f38",
+  requests:
+    q.get("peers") === "1"
+      ? [{ id: "k-studio", name: "studio", key: "c07d 41f2 9e6b 83a5", addr: "192.168.1.31", old: false }]
+      : [],
+  removed: q.get("peerNotes") === "1" ? [{ name: "old-laptop", by: "office-pc", at: Date.now() - 86_400_000 }] : [],
+  removedHere: null,
+  codeGuessed: q.get("peerNotes") === "1",
+  outdated: null,
   peers:
     q.get("peers") === "1"
       ? [
@@ -2153,6 +2163,8 @@ const handlers: Record<string, (a: Record<string, unknown>) => unknown> = {
   local_pair_start: () => "K7Q2M-X9DPA",
   local_pair_cancel: () => undefined,
   local_pair_join: () => "laptop",
+  local_peer_allow: () => undefined,
+  local_peer_refuse: () => undefined,
   local_peer_forget: () => undefined,
   local_peer_address: () => undefined,
   local_turn_stop: () => undefined,

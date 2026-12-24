@@ -1207,7 +1207,7 @@ export const id: Record<Key, string> = {
   "local.sync.hint":
     "Langsung antarkomputer Anda: tanpa server sinkronisasi dan tanpa perantara. Komputer saling menemukan di satu jaringan atau lewat alamat di VPN Anda; tidak lewat internet tanpa VPN.",
   "local.sync.none":
-    "Belum ada komputer lain. Komputer dalam satu sinkronisasi saling menemukan sendiri saat berada di satu jaringan; hubungkan komputer lain dengan kode.",
+    "Belum ada komputer lain. Komputer dalam satu sinkronisasi saling menemukan di satu jaringan dan meminta izin di sini; hubungkan yang lain dengan kode.",
   "local.sync.online": "di jaringan",
   "local.sync.away": "tidak di jaringan",
   "local.sync.synced": "disinkronkan {time}",
@@ -1216,7 +1216,7 @@ export const id: Record<Key, string> = {
   "local.sync.saveAddress": "Simpan alamat",
   "local.sync.forget": "Lupakan",
   "local.sync.forgetConfirm":
-    "Lupakan komputer “{name}”? Komputer itu tidak akan lagi menerima percakapan dari sini; percakapan yang sudah ada tetap di keduanya.",
+    "Lupakan komputer “{name}”? Komputer itu langsung diputus di sini, dan di komputer Anda yang lain begitu mereka mengetahuinya. Komputer itu hanya bisa kembali dengan kode baru. Percakapan yang sudah dimilikinya tetap ada di sana.",
   "local.sync.connect": "Hubungkan komputer",
   "local.sync.codeLabel": "Kode untuk komputer lain:",
   "local.sync.codeHint":
@@ -1231,6 +1231,22 @@ export const id: Record<Key, string> = {
   "local.sync.thisAddress": "Alamat komputer ini untuk VPN: {list}",
   "local.sync.noDiscovery":
     "Port penemuan 47621 dipakai program lain: komputer di jaringan tidak akan menemukan komputer ini sendiri, hanya alamat yang diketik yang berfungsi.",
+  "local.sync.requests": "Komputer yang meminta sinkronisasi",
+  "local.sync.requestHint":
+    "Izinkan hanya komputer Anda sendiri: bandingkan kunci ini dengan yang ditampilkan komputer itu di bagian yang sama. Lalu izinkan juga komputer ini di sana.",
+  "local.sync.requestKey": "Kunci {key} · alamat {addr}",
+  "local.sync.requestOld":
+    "Komputer itu memakai versi lama dan tidak bisa menampilkan kuncinya. Jika tidak yakin itu milik Anda, tolak dan hubungkan dengan kode.",
+  "local.sync.allow": "Izinkan",
+  "local.sync.refuse": "Tolak",
+  "local.sync.key": "Kunci komputer ini: {key}",
+  "local.sync.guessed":
+    "Kode ditarik setelah 5 percobaan salah. Jika bukan Anda, seseorang di jaringan sedang menebaknya. Tampilkan kode baru untuk mencoba lagi.",
+  "local.sync.outdated":
+    "“{name}” pernah dihapus dan memakai versi lama. Perbarui Workflowice di sana, lalu masukkan kode lagi.",
+  "local.sync.removed": "Dihapus: {name} (di “{by}”, {time})",
+  "local.sync.removedHere":
+    "Komputer ini dihapus dari sinkronisasi percakapan di “{by}”. Untuk menghubungkannya lagi, gunakan kode: komputer ini akan mendapat kunci baru.",
   "local.stopTurn": "Hentikan",
   "local.send": "Kirim",
   "agents.intro":

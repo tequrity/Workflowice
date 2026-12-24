@@ -210,12 +210,25 @@ export type LocalConversation = {
 export type LocalConversations = { project: string; auto: string; manual: boolean; list: LocalConversation[] };
 /** Conversation sync between the person's own computers (`local/peers.rs`). */
 export type LocalPeer = { id: string; name: string; addr: string; online: boolean; lastSync: number | null };
+/** A computer that asks to be let in; name and address are its own claim. `old` — a version that cannot show its key. */
+export type LocalPeerRequest = { id: string; name: string; key: string; addr: string; old: boolean };
 export type LocalPeers = {
   on: boolean;
   discovery: boolean;
   addresses: string[];
+  /** The beginning of this computer's key, for comparing with a request on another one. */
+  key: string;
   peers: LocalPeer[];
+  requests: LocalPeerRequest[];
+  /** Computers removed on any of the person's computers; `by` is that computer's own claim and may be empty. */
+  removed: { name: string; by: string; at: number }[];
+  /** This computer itself was removed, on the computer with this name (may be empty). */
+  removedHere: string | null;
   code: string | null;
+  /** The last code was withdrawn after too many wrong attempts. */
+  codeGuessed: boolean;
+  /** A removed computer that has to be updated before it can join again. */
+  outdated: string | null;
 };
 export type LocalEvent = { channel: number; conversation: string } & (
   | { kind: "text"; text: string }
@@ -508,6 +521,8 @@ export const api = {
   localPairStart: () => call<string>("local_pair_start"),
   localPairCancel: () => call<void>("local_pair_cancel"),
   localPairJoin: (code: string, address: string | null) => call<string>("local_pair_join", { code, address }),
+  localPeerAllow: (id: string) => call<void>("local_peer_allow", { id }),
+  localPeerRefuse: (id: string) => call<void>("local_peer_refuse", { id }),
   localPeerForget: (id: string) => call<void>("local_peer_forget", { id }),
   localPeerAddress: (id: string, address: string) => call<void>("local_peer_address", { id, address }),
   localTurnStop: (channel: number) => call<void>("local_turn_stop", { channel }),

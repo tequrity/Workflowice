@@ -286,6 +286,8 @@ const MIGRATIONS: &[&str] = &[
     CREATE TRIGGER flow_channels_uid_fixed BEFORE UPDATE OF uid ON flow_channels
     BEGIN SELECT RAISE(ABORT, 'uid is permanent'); END;
     "#,
+    // 22 (0.65.0): keys that are no longer let in, on any of the person's computers.
+    crate::revocations::MIGRATION,
 ];
 
 /// Extra steps for profiles that existed before the given schema version; a newly created profile skips them. 17:

@@ -129,13 +129,23 @@ pub fn proof_text(device: &str, key: &str) -> Vec<u8> {
 
 /// The device's signature over [`proof_text`], as hex.
 pub fn prove(secret: &[u8; 32], device: &str) -> String {
-    let sk = SecretKey::from_bytes(secret);
-    let sig = sk.sign(&proof_text(device, &sk.public().to_string()));
-    sig.to_bytes().iter().map(|b| format!("{b:02x}")).collect()
+    sign(secret, &proof_text(device, &public_id(secret)))
 }
 
 /// Whether `sig` (hex) was made by the secret of `key` for this device.
 pub fn proof_ok(key: &str, device: &str, sig: &str) -> bool {
+    key_id(key).is_ok_and(|id| signed(key, &proof_text(device, &id.to_string()), sig))
+}
+
+/// A signature over `text`, as hex. The text must start with a label of its own, so that a signature made for one
+/// purpose never fits another.
+pub fn sign(secret: &[u8; 32], text: &[u8]) -> String {
+    let sig = SecretKey::from_bytes(secret).sign(text);
+    sig.to_bytes().iter().map(|b| format!("{b:02x}")).collect()
+}
+
+/// Whether `sig` (hex) was made over `text` by the secret of `key`.
+pub fn signed(key: &str, text: &[u8], sig: &str) -> bool {
     let Ok(id) = key_id(key) else { return false };
     let bytes: Vec<u8> = (0..sig.len())
         .step_by(2)
@@ -147,13 +157,7 @@ pub fn proof_ok(key: &str, device: &str, sig: &str) -> bool {
     let Ok(arr) = <[u8; 64]>::try_from(bytes.as_slice()) else {
         return false;
     };
-    sig.len() == 128
-        && id
-            .verify(
-                &proof_text(device, &id.to_string()),
-                &iroh::Signature::from_bytes(&arr),
-            )
-            .is_ok()
+    sig.len() == 128 && id.verify(text, &iroh::Signature::from_bytes(&arr)).is_ok()
 }
 
 #[derive(Debug)]

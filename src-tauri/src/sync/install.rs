@@ -15,6 +15,7 @@ use rusqlite::Connection;
 use super::outbox;
 use crate::error::AppResult;
 use crate::fsutil;
+use crate::store::agent_keys;
 
 /// File with the `install-id` in the app's system config folder.
 pub const FILE: &str = "install-id";
@@ -66,6 +67,8 @@ pub fn check(conn: &Connection, profile_dir: &Path, install: &str) -> AppResult<
             // Order matters: the `install` mark goes last, so after a failure midway the next open repeats the check.
             outbox::forget_conn(conn, false)?;
             conn.execute("DELETE FROM sync_meta WHERE k = 'device'", [])?;
+            // Two computers with one key could not be told apart, and removing one would remove both.
+            agent_keys::set(conn, agent_keys::PEER_SECRET, None)?;
             outbox::set_meta(conn, COPIED, "1")?;
             remove_hub_db(profile_dir);
             outbox::set_meta(conn, KEY, install)?;
@@ -216,6 +219,18 @@ mod tests {
         assert_ne!(new_dev, old_dev);
         // Reopening with the same installation no longer unlinks anything.
         assert_eq!(check(&c, d.path(), HERE).unwrap(), Check::Same);
+    }
+
+    #[test]
+    fn a_copy_gets_its_own_key_for_talking_to_other_computers() {
+        for (install, kept) in [(HERE, true), (OTHER, false)] {
+            let (d, c) = connected(Some(install));
+            agent_keys::set(&c, agent_keys::PEER_SECRET, Some("aa")).unwrap();
+            agent_keys::set(&c, "claude", Some("sk-test-AAAA")).unwrap();
+            check(&c, d.path(), HERE).unwrap();
+            assert_eq!(agent_keys::has(&c, agent_keys::PEER_SECRET).unwrap(), kept);
+            assert!(agent_keys::has(&c, "claude").unwrap());
+        }
     }
 
     #[test]

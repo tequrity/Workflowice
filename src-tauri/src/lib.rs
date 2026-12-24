@@ -48,6 +48,7 @@ mod quit;
 #[cfg(desktop)]
 pub mod relaunch;
 mod reminders;
+pub mod revocations;
 pub mod state;
 pub mod store;
 pub mod sync;
@@ -601,6 +602,10 @@ pub fn run() {
             local_peers::local_pair_join,
             #[cfg(desktop)]
             local_peers::local_peer_forget,
+            #[cfg(desktop)]
+            local_peers::local_peer_allow,
+            #[cfg(desktop)]
+            local_peers::local_peer_refuse,
             #[cfg(desktop)]
             local_peers::local_peer_address,
             #[cfg(desktop)]

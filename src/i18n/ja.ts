@@ -1207,7 +1207,7 @@ export const ja: Record<Key, string> = {
   "local.sync.hint":
     "コンピューター同士で直接つながります。同期サーバーも中継もありません。コンピューターは同じネットワーク内、または VPN 内のアドレスで互いを見つけます。VPN なしのインターネット経由では見つかりません。",
   "local.sync.none":
-    "他のコンピューターはまだありません。同じ同期のコンピューターは、同じネットワークにいれば自動で互いを見つけます。それ以外はコードで接続してください。",
+    "他のコンピューターはまだありません。同じ同期のコンピューターは同じネットワークで互いを見つけ、ここで許可を求めます。それ以外はコードで接続してください。",
   "local.sync.online": "ネットワーク上",
   "local.sync.away": "ネットワーク外",
   "local.sync.synced": "{time} に同期",
@@ -1216,7 +1216,7 @@ export const ja: Record<Key, string> = {
   "local.sync.saveAddress": "アドレスを保存",
   "local.sync.forget": "登録解除",
   "local.sync.forgetConfirm":
-    "コンピューター「{name}」の登録を解除しますか？ここから会話が届かなくなります。すでにある会話は両方に残ります。",
+    "コンピューター「{name}」の登録を解除しますか？ここではすぐに切断され、他のコンピューターでも通知が届き次第切断されます。戻すには新しいコードが必要です。すでに受け取った会話はそのコンピューターに残ります。",
   "local.sync.connect": "コンピューターを接続",
   "local.sync.codeLabel": "他のコンピューター用のコード:",
   "local.sync.codeHint":
@@ -1231,6 +1231,22 @@ export const ja: Record<Key, string> = {
   "local.sync.thisAddress": "VPN 用のこのコンピューターのアドレス: {list}",
   "local.sync.noDiscovery":
     "検出ポート 47621 は他のプログラムが使用中です。ネットワーク上のコンピューターはこのコンピューターを自動で見つけられません。入力したアドレスだけが使えます。",
+  "local.sync.requests": "同期の許可を求めているコンピューター",
+  "local.sync.requestHint":
+    "自分のコンピューターだけを許可してください。このキーを、相手が同じセクションに表示しているキーと比べます。その後、相手側でもこのコンピューターを許可してください。",
+  "local.sync.requestKey": "キー {key} · アドレス {addr}",
+  "local.sync.requestOld":
+    "古いバージョンのため、自分のキーを表示できません。自分のものか確かでなければ、拒否してコードで接続してください。",
+  "local.sync.allow": "許可",
+  "local.sync.refuse": "拒否",
+  "local.sync.key": "このコンピューターのキー: {key}",
+  "local.sync.guessed":
+    "5 回間違えたため、コードは無効になりました。心当たりがなければ、ネットワーク上の誰かが推測していた可能性があります。やり直すには新しいコードを表示してください。",
+  "local.sync.outdated":
+    "「{name}」は以前に削除されており、古いバージョンです。そちらの Workflowice を更新してから、もう一度コードを入力してください。",
+  "local.sync.removed": "削除済み: {name}（「{by}」で、{time}）",
+  "local.sync.removedHere":
+    "このコンピューターは「{by}」で会話の同期から削除されました。もう一度接続するにはコードを使ってください。新しいキーが作られます。",
   "local.stopTurn": "停止",
   "local.send": "送信",
   "agents.intro":

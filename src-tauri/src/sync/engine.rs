@@ -485,11 +485,29 @@ pub struct Round {
     pub files_left: usize,
 }
 
+/// Queue the whole list of revoked keys once a day and after an update of the app. A device that still ran a version
+/// before 0.65 skipped the entries for good, and a snapshot made by one dropped them from the server.
+pub(crate) fn resend_revocations(c: &Connection, now: i64) -> AppResult<()> {
+    let stamp = format!("{}/{}", env!("CARGO_PKG_VERSION"), now / 86_400_000);
+    if get(c, "revocations_sent")?.as_deref() == Some(&stamp) {
+        return Ok(());
+    }
+    for e in crate::revocations::all(c)? {
+        outbox::touch(c, crate::revocations::TABLE, &e.id)?;
+    }
+    outbox::set_meta(c, "revocations_sent", &stamp)
+}
+
 /// One sync round. `pull` — whether to ask the server for new data (otherwise only send ours).
 pub async fn round<D: Db>(db: &D, conf: &Conf, pull: bool, prefetch: bool) -> AppResult<Round> {
     let key = key_of(conf)?;
     let n = net(conf)?;
     let mut r = Round::default();
+
+    db.with(|c, _, _| {
+        same(c, conf)?;
+        resend_revocations(c, crate::store::now_ms())
+    })?;
 
     // 1. Our changes.
     loop {

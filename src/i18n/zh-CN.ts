@@ -1145,7 +1145,7 @@ export const zhCN: Record<Key, string> = {
   "local.sync.on": "与我的其他电脑同步对话",
   "local.sync.hint":
     "在你的电脑之间直接连接：没有同步服务器，也没有中转。电脑在同一网络中或通过你 VPN 中的地址互相发现；没有 VPN 时无法通过互联网连接。",
-  "local.sync.none": "还没有其他电脑。同一同步中的电脑处于同一网络时会自动互相发现；其他电脑请用代码连接。",
+  "local.sync.none": "还没有其他电脑。同一同步中的电脑会在同一网络中互相发现，并在这里请求允许；其他电脑请用代码连接。",
   "local.sync.online": "在网络中",
   "local.sync.away": "不在网络中",
   "local.sync.synced": "已同步 {time}",
@@ -1153,7 +1153,8 @@ export const zhCN: Record<Key, string> = {
   "local.sync.addressHint": "IP 或 IP:端口，如果电脑不在此网络中",
   "local.sync.saveAddress": "保存地址",
   "local.sync.forget": "移除",
-  "local.sync.forgetConfirm": "移除电脑“{name}”？它将不再从这里接收对话；它已有的对话在两台电脑上都会保留。",
+  "local.sync.forgetConfirm":
+    "移除电脑“{name}”？它在这里会立即断开，在您的其他电脑上则在它们得知后断开。它只能凭新代码重新连接。它已有的对话会保留在那台电脑上。",
   "local.sync.connect": "连接电脑",
   "local.sync.codeLabel": "给另一台电脑的代码：",
   "local.sync.codeHint": "在另一台电脑上输入：设置 → 自有智能体 → 输入代码。代码 10 分钟内有效，且只能使用一次。",
@@ -1167,6 +1168,18 @@ export const zhCN: Record<Key, string> = {
   "local.sync.thisAddress": "此电脑用于 VPN 的地址：{list}",
   "local.sync.noDiscovery":
     "发现端口 47621 已被其他程序占用：网络中的电脑无法自动找到这台电脑，只能使用手动输入的地址。",
+  "local.sync.requests": "请求同步的电脑",
+  "local.sync.requestHint":
+    "只允许您自己的电脑：将此密钥与那台电脑在同一部分显示的密钥进行比较。然后在那台电脑上也允许这台电脑。",
+  "local.sync.requestKey": "密钥 {key} · 地址 {addr}",
+  "local.sync.requestOld": "它运行的是旧版本，无法显示自己的密钥。如果不确定它是您的，请拒绝，并用代码连接它。",
+  "local.sync.allow": "允许",
+  "local.sync.refuse": "拒绝",
+  "local.sync.key": "这台电脑的密钥：{key}",
+  "local.sync.guessed": "输错 5 次后代码已作废。如果不是您输入的，说明网络中有人在猜。请显示新代码后重试。",
+  "local.sync.outdated": "“{name}”之前已被移除，并且运行的是旧版本。请先更新那台电脑上的 Workflowice，再重新输入代码。",
+  "local.sync.removed": "已移除：{name}（在“{by}”上，{time}）",
+  "local.sync.removedHere": "这台电脑已在“{by}”上从对话同步中移除。要重新连接，请使用代码：它会获得新的密钥。",
   "local.stopTurn": "停止",
   "local.send": "发送",
   "agents.intro": "应用只在 Flow 通道中运行智能体。你在通道终端里登录智能体本身；应用从不查看或保存订阅密码和令牌。",

@@ -2,12 +2,12 @@ use super::*;
 use crate::sync::test_dev::Dev;
 use std::sync::atomic::{AtomicUsize, Ordering};
 
-struct Pc {
-    dev: Dev,
-    peers: Peers<Dev>,
+pub(super) struct Pc {
+    pub dev: Dev,
+    pub peers: Peers<Dev>,
     busy: Arc<StdMutex<HashSet<String>>>,
     changed: Arc<AtomicUsize>,
-    discovery: u16,
+    pub discovery: u16,
 }
 
 fn free_udp_port() -> u16 {
@@ -18,7 +18,7 @@ fn free_udp_port() -> u16 {
         .port()
 }
 
-async fn pc(name: &str) -> Pc {
+pub(super) async fn pc(name: &str) -> Pc {
     let dev = Dev::new();
     let busy: Arc<StdMutex<HashSet<String>>> = Arc::default();
     let changed = Arc::new(AtomicUsize::new(0));
@@ -43,7 +43,7 @@ async fn pc(name: &str) -> Pc {
     }
 }
 
-fn say(pc: &Pc, project: &str, text: &str) -> String {
+pub(super) fn say(pc: &Pc, project: &str, text: &str) -> String {
     pc.dev.c(|c| {
         let id = conv::create(c, project).unwrap();
         conv::add(c, &id, &json!({"role": "user", "content": text})).unwrap();
@@ -51,7 +51,7 @@ fn say(pc: &Pc, project: &str, text: &str) -> String {
     })
 }
 
-fn titles(pc: &Pc, project: &str) -> Vec<String> {
+pub(super) fn titles(pc: &Pc, project: &str) -> Vec<String> {
     let mut t: Vec<String> = pc
         .dev
         .c(|c| conv::conversations(c, project).unwrap())
@@ -60,6 +60,20 @@ fn titles(pc: &Pc, project: &str) -> Vec<String> {
         .collect();
     t.sort();
     t
+}
+
+/// `b` joins `a` with the code `a` shows.
+pub(super) async fn join(a: &Pc, b: &Pc) {
+    let code = a.peers.pair_start().await.unwrap();
+    b.peers
+        .pair_join(&code, Some(&format!("127.0.0.1:{}", a.discovery)))
+        .await
+        .unwrap();
+}
+
+pub(super) fn shared_group(a: &Pc, b: &Pc) -> bool {
+    let theirs = b.peers.groups().unwrap();
+    a.peers.groups().unwrap().iter().any(|g| theirs.contains(g))
 }
 
 async fn tick_both(a: &Pc, b: &Pc) {
@@ -165,16 +179,8 @@ async fn computers_of_one_sync_vault_share_the_group_without_a_code() {
 #[test]
 fn a_beacon_opens_only_with_the_group_key() {
     let g = [1u8; 32];
-    let pkt = pack(
-        BEACON,
-        &g,
-        &Hello {
-            id: "k".into(),
-            port: 5,
-            name: "n".into(),
-        },
-    )
-    .unwrap();
+    let hello = Hello::new("k".into(), 5, "n".into());
+    let pkt = pack(BEACON, &g, &hello).unwrap();
     assert!(unpack::<Hello>(BEACON, &g, &pkt).is_some());
     assert!(unpack::<Hello>(BEACON, &[2u8; 32], &pkt).is_none());
     assert!(!String::from_utf8_lossy(&pkt).contains("\"n\""));
@@ -191,109 +197,80 @@ fn a_typed_address_may_leave_out_the_port() {
         "10.0.0.5:5000".parse::<SocketAddr>().unwrap()
     );
     assert!(parse_addr("not an address at all", 1).is_err());
-}
-
-#[test]
-fn a_join_code_reads_the_same_in_any_case_and_with_any_dashes() {
-    let c = new_code();
-    assert_eq!(c.len(), 11);
-    assert_eq!(
-        *code_key(&c).unwrap(),
-        *code_key(&c.to_lowercase().replace('-', " ")).unwrap()
-    );
-}
-
-#[tokio::test(flavor = "multi_thread")]
-async fn a_forgotten_computer_is_not_let_back_by_its_beacon_only_by_a_new_code() {
-    let (a, b) = (pc("desk").await, pc("laptop").await);
-    let code = a.peers.pair_start().await.unwrap();
-    b.peers
-        .pair_join(&code, Some(&format!("127.0.0.1:{}", a.discovery)))
-        .await
-        .unwrap();
-    let b_id = public_id(&b.peers.keys().unwrap().0);
-    a.peers.forget(&b_id).await.unwrap();
-    assert!(a.peers.view().await.unwrap().peers.is_empty());
-    // B's beacon still opens with the group key, but A keeps B out.
-    let (_, group, _) = b.peers.keys().unwrap();
-    let beacon = pack(
-        BEACON,
-        &group,
-        &Hello {
-            id: b_id.clone(),
-            port: 1,
-            name: "laptop".into(),
-        },
-    )
-    .unwrap();
-    a.peers
-        .on_beacon(&beacon, SocketAddr::from(([127, 0, 0, 1], 9)))
-        .await;
-    assert!(a.peers.view().await.unwrap().peers.is_empty());
-    assert!(
-        !a.peers
-            .allowed()
-            .unwrap()
-            .iter()
-            .any(|k| k.to_string() == b_id)
-    );
-    // A new code lets it back.
-    let code = a.peers.pair_start().await.unwrap();
-    b.peers
-        .pair_join(&code, Some(&format!("127.0.0.1:{}", a.discovery)))
-        .await
-        .unwrap();
-    assert_eq!(a.peers.view().await.unwrap().peers.len(), 1);
+    assert!(parse_addr("100.101.102.103", 5).is_ok(), "Tailscale");
+    assert!(parse_addr("8.8.8.8:5000", 1).is_err(), "a public address");
 }
 
 /// Two real computers on one network (run by `tests/peers/lan.sh` in two containers): of one sync vault, they find each
-/// other by their beacons alone, with no code and no typed address, and end up with each other's conversation.
+/// other by their beacons alone, with no code and no typed address. Neither gives anything until it is allowed on both;
+/// then they end up with each other's conversation. Once `a` forgets `b`, `b` gets nothing more.
 #[tokio::test(flavor = "multi_thread")]
 #[ignore = "needs two machines on one network: tests/peers/lan.sh"]
 async fn two_computers_of_one_vault_find_each_other_on_the_network_and_sync() {
+    const PROJECT: &str = "github.com/me/app";
     let role = std::env::var("WF_PEER_ROLE").unwrap();
     let dev = Dev::new();
     dev.c(|c| {
         crate::sync::outbox::set_meta(c, "vault", "lan-test").unwrap();
         crate::sync::outbox::set_meta(c, "vkey", &crate::sync::link::encode_b64(&[5u8; 32]))
             .unwrap();
-        let id = conv::create(c, "github.com/me/app").unwrap();
-        conv::add(
-            c,
-            &id,
-            &json!({"role": "user", "content": format!("from {role}")}),
-        )
-        .unwrap();
     });
     let hooks = Hooks {
         busy: Arc::new(HashSet::new),
         changed: Arc::new(|| {}),
         name: role.clone(),
     };
-    let p = Peers::new(dev.clone(), hooks);
-    p.set_on(true).unwrap();
+    let me = Pc {
+        peers: Peers::new(dev.clone(), hooks),
+        dev,
+        busy: Arc::default(),
+        changed: Arc::default(),
+        discovery: DISCOVERY_PORT,
+    };
+    say(&me, PROJECT, &format!("from {role}"));
+    me.peers.set_on(true).unwrap();
     let other = if role == "a" { "from b" } else { "from a" };
     let deadline = Instant::now() + Duration::from_secs(90);
-    loop {
-        p.tick().await;
-        let titles: Vec<String> = dev
-            .c(|c| conv::conversations(c, "github.com/me/app").unwrap())
-            .into_iter()
-            .map(|c| c.title)
-            .collect();
-        if titles.iter().any(|t| t == other) {
-            println!("PEER-OK {role}: {titles:?}");
-            // Keep answering a little longer, so the other side gets its round too.
-            for _ in 0..6 {
-                p.tick().await;
-                tokio::time::sleep(Duration::from_secs(2)).await;
-            }
-            return;
+    let asks = loop {
+        me.peers.tick().await;
+        let v = me.peers.view().await.unwrap();
+        if let Some(r) = v.requests.first() {
+            break r.clone();
         }
+        assert!(Instant::now() < deadline, "{role}: no request appeared");
+        tokio::time::sleep(Duration::from_secs(1)).await;
+    };
+    assert!(!asks.old && asks.name != role);
+    // Nothing is given or taken while the person has not answered.
+    for _ in 0..3 {
+        me.peers.tick().await;
+        tokio::time::sleep(Duration::from_secs(2)).await;
+    }
+    assert_eq!(titles(&me, PROJECT), [format!("from {role}")]);
+    me.peers.allow(&asks.id).await.unwrap();
+    while !titles(&me, PROJECT).iter().any(|t| t == other) {
         assert!(
             Instant::now() < deadline,
             "{role}: never got the other computer's conversation"
         );
+        me.peers.tick().await;
         tokio::time::sleep(Duration::from_secs(2)).await;
     }
+    // Keep answering a little longer, so the other side gets its round too.
+    let rounds = if role == "a" { 6 } else { 16 };
+    for _ in 0..rounds {
+        me.peers.tick().await;
+        tokio::time::sleep(Duration::from_secs(2)).await;
+    }
+    if role == "a" {
+        me.peers.forget(&asks.id).await.unwrap();
+        say(&me, PROJECT, "after forgetting b");
+        for _ in 0..8 {
+            me.peers.tick().await;
+            tokio::time::sleep(Duration::from_secs(2)).await;
+        }
+    } else {
+        assert_eq!(titles(&me, PROJECT), ["from a", "from b"]);
+    }
+    println!("PEER-OK {role}");
 }

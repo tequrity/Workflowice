@@ -1200,7 +1200,7 @@ export const en: Record<Key, string> = {
   "local.sync.hint":
     "Directly between your computers: no sync server and no relay. Computers find each other on one network or at an address in your VPN; not over the internet without a VPN.",
   "local.sync.none":
-    "No other computers yet. Computers of one sync find each other by themselves when they are on one network; connect any other with a code.",
+    "No other computers yet. Computers of one sync find each other on one network and ask here to be let in; connect any other with a code.",
   "local.sync.online": "on the network",
   "local.sync.away": "not on the network",
   "local.sync.synced": "synced {time}",
@@ -1209,7 +1209,7 @@ export const en: Record<Key, string> = {
   "local.sync.saveAddress": "Save address",
   "local.sync.forget": "Forget",
   "local.sync.forgetConfirm":
-    "Forget the computer “{name}”? It will no longer get conversations from here; conversations it already has stay on both.",
+    "Forget the computer “{name}”? It is cut off at once here, and on your other computers as soon as they learn of it. It can come back only with a new code. Conversations it already has stay on it.",
   "local.sync.connect": "Connect a computer",
   "local.sync.codeLabel": "Code for the other computer:",
   "local.sync.codeHint":
@@ -1224,6 +1224,22 @@ export const en: Record<Key, string> = {
   "local.sync.thisAddress": "This computer's address for a VPN: {list}",
   "local.sync.noDiscovery":
     "The discovery port 47621 is taken by another program: computers on the network will not find this one by themselves, only typed addresses work.",
+  "local.sync.requests": "Computers asking to sync",
+  "local.sync.requestHint":
+    "Allow only a computer of yours: compare this key with the one it shows in the same section. Then allow this computer there too.",
+  "local.sync.requestKey": "Key {key} · address {addr}",
+  "local.sync.requestOld":
+    "It runs an older version and cannot show its key. If you are not sure it is yours, refuse and connect it with a code.",
+  "local.sync.allow": "Allow",
+  "local.sync.refuse": "Refuse",
+  "local.sync.key": "This computer's key: {key}",
+  "local.sync.guessed":
+    "The code was withdrawn after 5 wrong attempts. If it was not you, someone on the network was guessing. Show a new code to try again.",
+  "local.sync.outdated":
+    "“{name}” was removed earlier and runs an older version. Update Workflowice on it, then enter a code again.",
+  "local.sync.removed": "Removed: {name} (on “{by}”, {time})",
+  "local.sync.removedHere":
+    "This computer was removed from conversation sync on “{by}”. To connect it again, use a code: it will get a new key.",
   "local.stopTurn": "Stop",
   "local.send": "Send",
   "agents.intro":

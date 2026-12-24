@@ -1,10 +1,14 @@
 //! Peer talk: a person's own computers exchange small requests directly, with no relay and no address lookup, so no
 //! third machine ever takes part. A computer is found on the local network or at an address the person typed (their
-//! own VPN). Only keys on the allow list get past the handshake; everyone else is turned away before a byte is read.
-//! Each request is one QUIC stream: the request, then the answer, each ending with the stream.
+//! own VPN). Three doors, as in [`crate::remote::host`]: the source address before any handshake work, the key right
+//! after the handshake, the limits. Each request is one QUIC stream: the request, then the answer, each ending with the
+//! stream. A key that leaves the allow list loses its connections at once, with the requests being answered on them.
 
 use super::*;
+use crate::remote::{AddrPolicy, Seats, forbidden_path};
+use iroh::endpoint::IncomingAddr;
 use std::future::Future;
+use tokio::task::JoinSet;
 
 /// The protocol name: requests between a person's own computers, version 1.
 pub const TALK_ALPN: &[u8] = b"workflowice/peer-talk/1";
@@ -14,6 +18,11 @@ pub const MAX_MESSAGE: usize = 64 << 20;
 const TALK_STREAMS: u32 = 8;
 /// How long one request may take, connecting included.
 const ASK_TIMEOUT: Duration = Duration::from_secs(30);
+/// How long a handshake may take.
+const HANDSHAKE: Duration = Duration::from_secs(10);
+/// Handshakes at once, and how many of them from one address: a stranger cannot take them all.
+const HANDSHAKES: usize = 16;
+const HANDSHAKES_PER_ADDRESS: usize = 4;
 
 /// An endpoint for peer talk on `port` (0 for any free one) of every local address. No relay: only addresses that are
 /// directly reachable.
@@ -46,34 +55,81 @@ pub fn talk_port(ep: &Endpoint) -> u16 {
         .unwrap_or(0)
 }
 
-/// Answer requests of allowed keys with `handler(key, request)` until the endpoint is closed.
-pub async fn serve_talk<F, Fut>(ep: Endpoint, allow: Allow, handler: F)
+/// Answer requests of allowed keys with `handler(key, request)` until the endpoint is closed. `policy` says which source
+/// addresses may take part at all.
+pub async fn serve_talk<F, Fut>(ep: Endpoint, allow: Allow, policy: AddrPolicy, handler: F)
 where
     F: Fn(EndpointId, Vec<u8>) -> Fut + Clone + Send + Sync + 'static,
     Fut: Future<Output = Vec<u8>> + Send + 'static,
 {
-    let slots = Arc::new(Semaphore::new(MAX_CONNECTIONS));
+    let handshakes = Seats::new(HANDSHAKES, HANDSHAKES_PER_ADDRESS);
+    let connections = Arc::new(Seats::new(MAX_CONNECTIONS, PER_DEVICE));
     while let Some(incoming) = ep.accept().await {
+        // No handshake and no answer for an address that has no business here.
+        let IncomingAddr::Ip(from) = incoming.remote_addr() else {
+            incoming.ignore();
+            continue;
+        };
+        let ip = from.ip().to_canonical();
+        if !policy(ip) {
+            incoming.ignore();
+            continue;
+        }
         if !incoming.remote_addr_validated() {
             let _ = incoming.retry();
             continue;
         }
-        let Ok(slot) = slots.clone().try_acquire_owned() else {
+        let Some(handshake) = handshakes.take(ip) else {
             incoming.refuse();
             continue;
         };
-        let (allow, handler) = (allow.clone(), handler.clone());
+        let (allow, policy, handler) = (allow.clone(), policy.clone(), handler.clone());
+        let connections = connections.clone();
         tokio::spawn(async move {
-            let _slot = slot;
-            let Ok(conn) = incoming.await else { return };
-            let id = conn.remote_id();
-            while let Ok((mut send, mut recv)) = conn.accept_bi().await {
-                if !allow.contains(&id) {
-                    conn.close(0u32.into(), b"");
-                    return;
+            let Ok(Ok(conn)) = tokio::time::timeout(HANDSHAKE, incoming.into_future()).await else {
+                return;
+            };
+            drop(handshake);
+            let Some(_seat) = connections.take(conn.remote_id()) else {
+                conn.close(0u32.into(), b"");
+                return;
+            };
+            tokio::select! {
+                () = requests(&conn, &allow, handler) => {}
+                () = forbidden_path(&conn, &policy) => {}
+            }
+            conn.close(0u32.into(), b"");
+        });
+    }
+}
+
+/// Answer one connection until it closes or its key leaves the list. Dropping this stops the answers in progress.
+async fn requests<F, Fut>(conn: &Connection, allow: &Allow, handler: F)
+where
+    F: Fn(EndpointId, Vec<u8>) -> Fut + Clone + Send + Sync + 'static,
+    Fut: Future<Output = Vec<u8>> + Send + 'static,
+{
+    let id = conn.remote_id();
+    let mut answers = JoinSet::new();
+    loop {
+        // Armed before the check, so a change between the check and the wait is not missed.
+        let changed = allow.0.changed.notified();
+        tokio::pin!(changed);
+        changed.as_mut().enable();
+        if !allow.contains(&id) {
+            return;
+        }
+        tokio::select! {
+            () = &mut changed => {}
+            Some(_) = answers.join_next() => {}
+            s = conn.accept_bi() => {
+                let Ok((mut send, mut recv)) = s else { return };
+                // QUIC counts open streams; an answer may outlive its stream, so tasks are counted too.
+                if answers.len() >= TALK_STREAMS as usize {
+                    continue;
                 }
                 let handler = handler.clone();
-                tokio::spawn(async move {
+                answers.spawn(async move {
                     let Ok(req) = recv.read_to_end(MAX_MESSAGE).await else {
                         return;
                     };
@@ -85,21 +141,23 @@ where
                     }
                 });
             }
-        });
+        }
     }
 }
 
-/// Asks one peer: keeps one connection per peer and connects again when it was closed.
+/// Asks one peer: keeps one connection per peer and connects again when it was closed. Only keys on `allow` are asked.
 #[derive(Clone)]
 pub struct Talker {
     ep: Endpoint,
-    conns: Arc<Mutex<HashMap<EndpointId, Connection>>>,
+    allow: Allow,
+    conns: Arc<std::sync::Mutex<HashMap<EndpointId, Connection>>>,
 }
 
 impl Talker {
-    pub fn new(ep: Endpoint) -> Self {
+    pub fn new(ep: Endpoint, allow: Allow) -> Self {
         Self {
             ep,
+            allow,
             conns: Arc::default(),
         }
     }
@@ -126,7 +184,6 @@ impl Talker {
             Ok(s) => s,
             Err(_) => {
                 // A connection the other side has just closed: once more with a fresh one.
-                self.conns.lock().await.remove(&peer);
                 self.connection(peer, addrs)
                     .await?
                     .open_bi()
@@ -139,25 +196,46 @@ impl Talker {
         recv.read_to_end(MAX_MESSAGE).await.map_err(err)
     }
 
+    pub(crate) fn open(&self, peer: &EndpointId) -> Option<Connection> {
+        crate::remote::lock(&self.conns)
+            .get(peer)
+            .filter(|c| c.close_reason().is_none())
+            .cloned()
+    }
+
     async fn connection(&self, peer: EndpointId, addrs: &[SocketAddr]) -> Result<Connection> {
-        let mut conns = self.conns.lock().await;
-        if let Some(c) = conns.get(&peer).filter(|c| c.close_reason().is_none()) {
-            return Ok(c.clone());
+        if let Some(c) = self.open(&peer) {
+            return Ok(c);
         }
         let mut a = EndpointAddr::new(peer);
         for d in addrs {
             a = a.with_ip_addr(*d);
         }
+        // The list of connections is not locked meanwhile: forgetting a peer must not wait for a computer that is off.
         let c = self.ep.connect(a, TALK_ALPN).await.map_err(err)?;
+        let mut conns = crate::remote::lock(&self.conns);
+        // Checked under the lock `prune` takes, so a peer removed while connecting is not kept.
+        if !self.allow.contains(&peer) {
+            c.close(0u32.into(), b"");
+            return Err("this computer was removed".into());
+        }
+        if let Some(first) = conns.get(&peer).filter(|c| c.close_reason().is_none()) {
+            c.close(0u32.into(), b"");
+            return Ok(first.clone());
+        }
         conns.insert(peer, c.clone());
         Ok(c)
     }
 
-    /// Forget the connection of a peer (it was removed).
-    pub async fn forget(&self, peer: &EndpointId) {
-        if let Some(c) = self.conns.lock().await.remove(peer) {
-            c.close(0u32.into(), b"");
-        }
+    /// Close the connections to peers that are no longer on the list; call it after changing the list.
+    pub fn prune(&self) {
+        crate::remote::lock(&self.conns).retain(|peer, c| {
+            let keep = self.allow.contains(peer);
+            if !keep {
+                c.close(0u32.into(), b"");
+            }
+            keep
+        });
     }
 }
 

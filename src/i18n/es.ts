@@ -1217,7 +1217,7 @@ export const es: Record<Key, string> = {
   "local.sync.hint":
     "Directamente entre tus ordenadores: sin servidor de sincronización y sin intermediarios. Los ordenadores se encuentran en una misma red o mediante una dirección en tu VPN; no por internet sin VPN.",
   "local.sync.none":
-    "Aún no hay otros ordenadores. Los ordenadores de una misma sincronización se encuentran solos cuando están en una misma red; conecta cualquier otro con un código.",
+    "Todavía no hay otros ordenadores. Los de una misma sincronización se encuentran en la misma red y piden permiso aquí; conecta cualquier otro con un código.",
   "local.sync.online": "en la red",
   "local.sync.away": "fuera de la red",
   "local.sync.synced": "sincronizado {time}",
@@ -1226,7 +1226,7 @@ export const es: Record<Key, string> = {
   "local.sync.saveAddress": "Guardar dirección",
   "local.sync.forget": "Olvidar",
   "local.sync.forgetConfirm":
-    "¿Olvidar el ordenador «{name}»? Ya no recibirá conversaciones desde aquí; las que ya tiene se quedan en ambos.",
+    "¿Olvidar el ordenador «{name}»? Se desconecta al momento aquí, y en tus otros ordenadores en cuanto lo sepan. Solo podrá volver con un código nuevo. Las conversaciones que ya tiene se quedan en él.",
   "local.sync.connect": "Conectar un ordenador",
   "local.sync.codeLabel": "Código para el otro ordenador:",
   "local.sync.codeHint":
@@ -1241,6 +1241,22 @@ export const es: Record<Key, string> = {
   "local.sync.thisAddress": "Dirección de este ordenador para una VPN: {list}",
   "local.sync.noDiscovery":
     "El puerto de búsqueda 47621 lo usa otro programa: los ordenadores de la red no encontrarán este por sí solos, solo funcionan las direcciones escritas.",
+  "local.sync.requests": "Ordenadores que piden sincronizar",
+  "local.sync.requestHint":
+    "Permite solo un ordenador tuyo: compara esta clave con la que muestra él en esta misma sección. Después permite también este ordenador en aquel.",
+  "local.sync.requestKey": "Clave {key} · dirección {addr}",
+  "local.sync.requestOld":
+    "Tiene una versión anterior y no puede mostrar su clave. Si no estás seguro de que sea tuyo, recházalo y conéctalo con un código.",
+  "local.sync.allow": "Permitir",
+  "local.sync.refuse": "Rechazar",
+  "local.sync.key": "Clave de este ordenador: {key}",
+  "local.sync.guessed":
+    "El código se retiró tras 5 intentos erróneos. Si no fuiste tú, alguien en la red intentaba adivinarlo. Muestra un código nuevo para volver a intentarlo.",
+  "local.sync.outdated":
+    "«{name}» se quitó antes y tiene una versión anterior. Actualiza Workflowice en él y vuelve a introducir un código.",
+  "local.sync.removed": "Quitado: {name} (en «{by}», {time})",
+  "local.sync.removedHere":
+    "Este ordenador se quitó de la sincronización de conversaciones en «{by}». Para conectarlo de nuevo usa un código: recibirá una clave nueva.",
   "local.stopTurn": "Detener",
   "local.send": "Enviar",
   "agents.intro":
