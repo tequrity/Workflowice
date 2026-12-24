@@ -6,6 +6,7 @@ Di sinilah agen AI bekerja: Claude Code, OpenCode, Gemini CLI, Codex, atau perin
 
 ## Yang dapat Anda lakukan di sini
 
+- berbicara dengan agen di jendela obrolan bergaya aplikasi, atau beralih ke terminalnya (<kbd>Obrolan</kbd> / <kbd>Terminal</kbd> di atas agen);
 - memulai agen di folder proyek dengan ▶ dan menghentikannya dengan ■;
 - menjalankan beberapa kanal sekaligus dan berpindah dengan <kbd>Ctrl+1</kbd>…<kbd>Ctrl+9</kbd>;
 - menutup kanal dengan tanda silangnya, klik tengah, atau menu klik kanan; mengganti nama kanal;
@@ -75,6 +76,22 @@ Tanda git ada di bawah nama kanal dan di judul terminal. Arahkan kursor untuk me
 - <kbd>forgejo ⚠</kbd> (putus-putus) — server tidak merespons dalam 10 detik (mati atau tidak ada jaringan).
 
 Proyek di sebelah kanan hanya memiliki satu tanda: yang paling penting di antaranya. Server diperiksa setiap 5 menit, saat Anda kembali ke jendela, setelah agen keluar, dan dengan tombol ↻ di samping tanda. Aplikasi hanya membaca status server dan tidak pernah mengubah repositori Anda.
+
+## Cara berbicara dengan agen di obrolan
+
+Kanal Claude Code, Codex, Gemini CLI, dan OpenCode terbuka sebagai obrolan: pesan Anda di sebelah kanan, jawaban agen sebagai teks, dan apa yang dilakukannya (membaca, mengubah, menjalankan) sebagai baris pendek. Klik sebuah baris untuk melihat perubahan di file atau keluaran perintah.
+
+1. Tulis pesan di bawah dan tekan <kbd>Enter</kbd> (<kbd>Shift+Enter</kbd> untuk baris baru).
+2. File: ikon klip kertas, <kbd>Ctrl+V</kbd>, atau seret ke obrolan.
+3. Selama agen bekerja, apa yang sedang dilakukannya tampil di atas kotak input; <kbd>Hentikan jawaban</kbd> menghentikannya.
+4. Saat agen meminta izin atau menawarkan pilihan, muncul kartu <kbd>Agen menunggu Anda</kbd> dengan layarnya dan tombol tuts (1, 2, 3, panah, <kbd>Enter</kbd>, <kbd>Esc</kbd>). Untuk hal lain, pilih <kbd>Buka terminal</kbd>.
+5. Sakelar <kbd>Obrolan</kbd> / <kbd>Terminal</kbd> di atas agen menampilkan agen yang sama dan percakapan yang sama; aplikasi mengingat pilihan untuk setiap kanal.
+
+![Obrolan dengan agen](../../img/flow-chat.png)
+
+Agen bekerja persis seperti di terminal, dengan login Anda dan pengaturannya sendiri: obrolan membaca catatan percakapan milik agen sendiri dan mengetikkan pesan Anda ke terminalnya.
+
+![Agen menunggu Anda](../../img/flow-chat-waiting.png)
 
 ## Saat agen menunggu Anda
 
@@ -257,6 +274,8 @@ Baris panjang di teks ini tidak terpotong oleh lebar layar, dan tabel dari agen 
 - **Agen sendiri menjawab sangat lambat.** Model tidak muat di kartu grafis dan sebagian berjalan di prosesor. Kurangi memori percakapan, tutup program lain yang memakai kartu grafis, atau pilih model yang lebih kecil.
 - **Pencarian tidak menemukan apa pun.** Untuk saat ini hanya percakapan dengan Claude Code yang dicari. Periksa apakah kata dieja seperti di percakapan.
 - **Timer agen berjalan padahal saya tidak bekerja.** Agen sedang mencetak sesuatu (misalnya build yang lama) — itu adalah pekerjaannya. Hentikan agen ■ atau nonaktifkan pencatatan di pengaturan.
+- **Obrolan menampilkan “Percakapan agen ini tidak dapat dibaca”.** Agen mengubah cara menyimpan percakapannya. Beralihlah ke <kbd>Terminal</kbd>: di sana semuanya berfungsi.
+- **Obrolan tidak menampilkan jawaban yang ada di terminal.** Beberapa agen menulis jawaban hanya di akhir sebuah langkah; tunggu beberapa detik. Jika beberapa kanal dengan agen yang sama bekerja di satu folder, obrolan menampilkan percakapan terbaru; pilih yang Anda inginkan di menu ⋯ → <kbd>Lanjutkan sesi…</kbd>.
 - **“Lanjutkan sesi…” menampilkan daftar kosong.** Belum pernah ada percakapan dengan agen ini di folder ini, atau agen mengubah cara menyimpan sesinya. “Sesi baru” dan “Lanjutkan yang terakhir” tetap berfungsi.
 - **Tangkapan layar tidak tertempel.** Klik dulu di terminal agen. Jika di papan klip ada gambar tetapi tidak ada yang tertempel, simpan tangkapan layar sebagai file dan seret ke jendela.
 - **Video masuk tanpa bingkai.** Sistem tidak punya codec untuk format ini. Agen tetap menerima jalur videonya; ubah ke MP4 atau WebM jika Anda memerlukan bingkainya.

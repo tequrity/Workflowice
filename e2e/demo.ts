@@ -310,6 +310,7 @@ const screens: Record<number, string> = {
     `${E}38;5;114m●${E}0m ${E}1mUpdate${E}0m(src/pages/Orders.tsx)\r\n  ⎿  Додано 18 рядків, прибрано 2\r\n` +
     `${E}38;5;114m●${E}0m ${E}1mBash${E}0m(npm test)\r\n  ⎿  ${E}32m✓ 86 тестів пройдено${E}0m\r\n\r\n` +
     `Готово: кнопка є біля кожного минулого замовлення.\r\nОдне натискання — і кошик повний.\r\n\r\n` +
+    `${E}38;5;174m✻${E}0m Дивлюся стилі таблиці… (12s · esc to interrupt)\r\n\r\n` +
     agentBox,
   2: `${E}1mOpenAI Codex${E}0m — продовжено останню сесію\r\n\r\n> Додай відповідь про графік роботи у вихідні\r\n\r\n${E}36mthinking${E}0m Перевіряю src/replies.ts…\r\n${E}32mapplied patch${E}0m src/replies.ts (+24 −6)\r\n\r\nГотово. Бот відповідає й на запитання про свята.\r\n`,
   3: `${E}2m$ npm run dev${E}0m\r\n\r\n> bakery@1.4.0 dev\r\n> vite\r\n\r\n${E}31merror${E}0m Port 5173 is already in use\r\n`,
@@ -1205,6 +1206,131 @@ const handlers: Record<string, (a: Record<string, unknown>) => unknown> = {
     patch:
       "diff --git a/src/cart.ts b/src/cart.ts\nindex 1..2 100644\n--- a/src/cart.ts\n+++ b/src/cart.ts\n@@ -10,6 +10,15 @@ export function total(rows: Row[]) {\n   const sum = rows.reduce((s, r) => s + r.amount, 0);\n-  return sum;\n+  // Округлення до копійок — як у чеку.\n+  return Math.round(sum * 100) / 100;\n }\n",
   }),
+  // The channel's chat (made up): what the agent's session file would show.
+  flow_feed: (a) => {
+    const now = Date.now();
+    const m = 60_000;
+    const items =
+      a.id === 1
+        ? [
+            {
+              kind: "person",
+              text: "Додай на сайт сторінку з цінами на торти, як у меню на вітрині.",
+              at: now - 9 * m,
+              images: [],
+            },
+            { kind: "thinking", text: "Спершу подивлюся, як зроблені інші сторінки сайту." },
+            { kind: "agent", text: "Подивлюся, як зроблені інші сторінки.", at: now - 9 * m },
+            {
+              kind: "action",
+              id: "a1",
+              tool: "read",
+              name: "Read",
+              detail: "src/pages/menu.html",
+              output: '<main class="menu">…</main>',
+              diff: null,
+              failed: false,
+              at: now - 9 * m,
+            },
+            {
+              kind: "action",
+              id: "a2",
+              tool: "search",
+              name: "Grep",
+              detail: 'class="price"',
+              output: "src/pages/menu.html:14\nsrc/styles/menu.css:3",
+              diff: null,
+              failed: false,
+              at: now - 8 * m,
+            },
+            {
+              kind: "action",
+              id: "a3",
+              tool: "write",
+              name: "Write",
+              detail: "src/pages/prices.html",
+              output: "File created.",
+              diff: '--- \n+++ \n@@ -0,0 +1,6 @@\n+<main class="menu">\n+  <h1>Ціни на торти</h1>\n+  <ul class="price">\n+    <li>Медовик — 620 ₴/кг</li>\n+    <li>Наполеон — 580 ₴/кг</li>\n+  </ul>',
+              failed: false,
+              at: now - 7 * m,
+            },
+            {
+              kind: "action",
+              id: "a4",
+              tool: "edit",
+              name: "Edit",
+              detail: "src/nav.html",
+              output: "The file has been updated.",
+              diff: '@@ -3,3 +3,4 @@\n   <a href="/menu">Меню</a>\n+  <a href="/prices">Ціни</a>\n   <a href="/contacts">Контакти</a>',
+              failed: false,
+              at: now - 6 * m,
+            },
+            {
+              kind: "action",
+              id: "a5",
+              tool: "run",
+              name: "Bash",
+              detail: "npm run build",
+              output: "✓ built in 1.4s",
+              diff: null,
+              failed: false,
+              at: now - 5 * m,
+            },
+            {
+              kind: "agent",
+              text: "Готово: сторінка **«Ціни»** є в меню сайту.\n\n- `src/pages/prices.html` — нова сторінка, у тому ж стилі, що й меню;\n- `src/nav.html` — посилання «Ціни».\n\nЦіни взяв із меню на вітрині. Перевірте, будь ласка, гарбузовий пиріг — його ціни там немає.",
+              at: now - 5 * m,
+            },
+            {
+              kind: "person",
+              text: "Чудово. Зроби ще, щоб на телефоні таблиця не вилазила за край.",
+              at: now - 2 * m,
+              images: [],
+            },
+            {
+              kind: "action",
+              id: "a6",
+              tool: "read",
+              name: "Read",
+              detail: "src/styles/menu.css",
+              output: null,
+              diff: null,
+              failed: false,
+              at: now - m,
+            },
+          ]
+        : a.id === 2
+          ? [
+              { kind: "person", text: "Перевір, чи бот не пише токен у журнал.", at: now - 4 * m, images: [] },
+              {
+                kind: "action",
+                id: "b1",
+                tool: "search",
+                name: "shell",
+                detail: "rg -n token bot.py",
+                output: '12:    log.info(f"start with {TOKEN}")',
+                diff: null,
+                failed: false,
+                at: now - 3 * m,
+              },
+              {
+                kind: "agent",
+                text: "Так, `bot.py:12` пише токен у журнал під час запуску. Пропоную прибрати токен із повідомлення.",
+                at: now - 3 * m,
+              },
+            ]
+          : [];
+    const have = Number(a.have ?? 0);
+    const same = a.stamp === "demo" && have === items.length;
+    return {
+      supported: true,
+      session: `demo-${a.id}`,
+      stamp: "demo",
+      total: items.length,
+      start: 0,
+      items: same ? null : items,
+    };
+  },
   // Sessions of the channel's agent (made up): the channel menu's "Resume a session…" list.
   flow_sessions: () => {
     const h = 3600_000;
@@ -3003,6 +3129,12 @@ if (q.get("chanmenu")) {
     },
   );
 }
+// ?view=terminal — agent channels open as their terminal, not as a chat (the terminal screenshots).
+// "Channel text" is a terminal-view button: the chat shows the conversation itself.
+if (q.get("view") || q.get("chanText")) {
+  const v = q.get("view") ?? "terminal";
+  localStorage.setItem("flowView", JSON.stringify(Object.fromEntries(channels.map((c) => [c.id, v]))));
+} else localStorage.removeItem("flowView");
 // ?sesspick=1 — the channel menu's "Resume a session…" list (its second item).
 if (q.get("sesspick")) {
   later(

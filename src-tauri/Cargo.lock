@@ -8129,7 +8129,7 @@ dependencies = [
 
 [[package]]
 name = "workflowice"
-version = "0.63.0"
+version = "0.64.0"
 dependencies = [
  "arboard",
  "argon2",
@@ -8199,7 +8199,7 @@ dependencies = [
 
 [[package]]
 name = "workflowice-sync"
-version = "0.63.0"
+version = "0.64.0"
 dependencies = [
  "axum",
  "data-encoding",

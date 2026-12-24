@@ -8,11 +8,11 @@
 
 pub mod chats;
 mod claude;
-mod codex;
+pub(crate) mod codex;
 mod gemini;
-mod gemini_cli;
+pub(crate) mod gemini_cli;
 pub mod local;
-mod opencode;
+pub(crate) mod opencode;
 pub mod pack;
 
 use std::collections::HashMap;
@@ -20,7 +20,16 @@ use std::path::{Path, PathBuf};
 
 use serde::Serialize;
 
+use super::feed::Item;
 use super::transcripts::Conversation;
+
+/// A session's chat, as of `stamp` (what the session's file looked like when it was read).
+#[derive(Debug, Clone, PartialEq)]
+pub struct Chat {
+    pub stamp: String,
+    /// `None` when the session hasn't changed since the `known` stamp the caller already has.
+    pub items: Option<Vec<Item>>,
+}
 
 /// One session of the agent in the folder.
 #[derive(Debug, Clone, Serialize, PartialEq)]
@@ -59,6 +68,17 @@ pub trait Store: Sync {
     ) -> Option<u64> {
         None
     }
+    /// The session's conversation as a chat; `known` is the stamp of what the caller already has, so an unchanged
+    /// session isn't read again. `None` if the app can't show this agent's sessions as a chat.
+    fn chat(
+        &self,
+        _cwd: &Path,
+        _env: &HashMap<String, String>,
+        _id: &str,
+        _known: Option<&str>,
+    ) -> Option<Chat> {
+        None
+    }
     /// Adds a session file exported from this agent (e.g. on another computer) to the folder's sessions and returns its
     /// id; `Err("exists")` if it is already there.
     fn import(
@@ -85,6 +105,20 @@ pub fn store(agent: &str) -> Option<&'static dyn Store> {
 /// The session the channel continues: the most recently updated one.
 pub fn latest(agent: &str, cwd: &Path, env: &HashMap<String, String>) -> Option<Session> {
     store(agent)?.list(cwd, env).into_iter().next()
+}
+
+/// The chat of a session kept in one file, read with `parse` unless the file is as the caller last saw it.
+fn file_chat(file: &Path, known: Option<&str>, parse: fn(&str) -> Vec<Item>) -> Option<Chat> {
+    let meta = std::fs::metadata(file).ok()?;
+    let stamp = format!("{}:{}", meta.len(), modified_ms(&meta).unwrap_or(0));
+    if known == Some(stamp.as_str()) {
+        return Some(Chat { stamp, items: None });
+    }
+    let text = std::fs::read_to_string(file).ok()?;
+    Some(Chat {
+        stamp,
+        items: Some(parse(&text)),
+    })
 }
 
 /// A session id the agent could have made: letters, digits, `-` and `_` only, starting with a letter or digit, so it never reaches the CLI or a path as

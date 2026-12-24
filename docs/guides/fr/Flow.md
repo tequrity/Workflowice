@@ -6,6 +6,7 @@ C'est ici que travaillent les agents IA : Claude Code, OpenCode, Gemini CLI, Co
 
 ## Ce que vous pouvez faire ici
 
+- parler à l'agent dans une fenêtre de discussion au style de l'application, ou passer à son terminal (<kbd>Discussion</kbd> / <kbd>Terminal</kbd> au-dessus de l'agent) ;
 - lancer un agent dans un dossier de projet avec ▶ et l'arrêter avec ■ ;
 - garder plusieurs canaux actifs et passer de l'un à l'autre avec <kbd>Ctrl+1</kbd>…<kbd>Ctrl+9</kbd> ;
 - fermer un canal avec sa croix, un clic du milieu ou le menu du clic droit ; renommer un canal ;
@@ -75,6 +76,22 @@ Les marques git sont sous le nom du canal et dans l'en-tête du terminal. Survol
 - <kbd>forgejo ⚠</kbd> (en pointillés) — le serveur n'a pas répondu en 10 secondes (éteint ou pas de réseau).
 
 Le projet à droite n'a qu'une seule marque : la plus importante d'entre elles. Les serveurs sont vérifiés toutes les 5 minutes, quand vous revenez à la fenêtre, après la fin d'un agent et avec le bouton ↻ à côté des marques. L'application ne fait que lire l'état des serveurs et ne modifie jamais vos dépôts.
+
+## Comment parler à l'agent dans la discussion
+
+Les canaux Claude Code, Codex, Gemini CLI et OpenCode s'ouvrent sous forme de discussion : vos messages à droite, les réponses de l'agent en texte, et ce qu'il a fait (lu, modifié, exécuté) en lignes courtes. Cliquez sur une ligne pour voir la modification dans le fichier ou la sortie de la commande.
+
+1. Écrivez un message en bas et appuyez sur <kbd>Entrée</kbd> (<kbd>Maj+Entrée</kbd> pour une nouvelle ligne).
+2. Un fichier : le trombone, <kbd>Ctrl+V</kbd>, ou déposez-le sur la discussion.
+3. Pendant que l'agent travaille, ce qu'il fait s'affiche au-dessus de la zone de saisie ; <kbd>Arrêter la réponse</kbd> l'interrompt.
+4. Quand l'agent demande une autorisation ou propose un choix, la carte <kbd>L'agent vous attend</kbd> apparaît avec son écran et des boutons de touches (1, 2, 3, flèches, <kbd>Entrée</kbd>, <kbd>Échap</kbd>). Pour tout le reste, <kbd>Ouvrir le terminal</kbd>.
+5. Le sélecteur <kbd>Discussion</kbd> / <kbd>Terminal</kbd> au-dessus de l'agent montre le même agent et la même conversation ; l'application retient le choix pour chaque canal.
+
+![Discussion avec un agent](../../img/flow-chat.png)
+
+L'agent travaille exactement comme dans le terminal, avec votre connexion et ses propres réglages : la discussion lit l'historique de conversation que l'agent tient lui-même et tape vos messages dans son terminal.
+
+![L'agent vous attend](../../img/flow-chat-waiting.png)
 
 ## Quand un agent vous attend
 
@@ -257,6 +274,8 @@ Les longues lignes de ce texte ne sont pas coupées par la largeur de l'écran, 
 - **L'agent personnel répond très lentement.** Le modèle ne tient pas sur la carte graphique et tourne en partie sur le processeur. Réduisez la mémoire de la conversation, fermez les autres programmes qui utilisent la carte graphique ou choisissez un modèle plus petit.
 - **La recherche ne trouve rien.** Pour l'instant, seules les conversations avec Claude Code sont parcourues. Vérifiez que le mot est écrit comme dans la conversation.
 - **Le minuteur de l'agent tourne alors que je ne travaille pas.** L'agent affiche quelque chose (par ex. une longue compilation) — c'est son travail. Arrêtez l'agent ■ ou désactivez le suivi dans les paramètres.
+- **La discussion affiche « La conversation de cet agent n'a pas pu être lue ».** L'agent a changé sa façon de conserver les conversations. Passez à <kbd>Terminal</kbd> : tout y fonctionne.
+- **La discussion n'affiche pas une réponse visible dans le terminal.** Certains agents n'écrivent la réponse qu'à la fin d'une étape ; attendez quelques secondes. Si plusieurs canaux avec le même agent travaillent dans un même dossier, la discussion montre la conversation la plus récente ; choisissez celle que vous voulez dans le menu ⋯ → <kbd>Reprendre une session…</kbd>.
 - **« Reprendre une session… » affiche une liste vide.** Il n'y a pas encore eu de conversation avec cet agent dans ce dossier, ou l'agent a changé sa façon de conserver les sessions. « Nouvelle session » et « Continuer la dernière » fonctionnent dans tous les cas.
 - **Une capture d'écran ne se colle pas.** Cliquez d'abord dans le terminal de l'agent. Si le presse-papiers contient une image mais que rien n'est collé, enregistrez la capture dans un fichier et glissez-le sur la fenêtre.
 - **Une vidéo est arrivée sans images.** Il manque au système un codec pour ce format. L'agent a quand même reçu le chemin de la vidéo ; convertissez-la en MP4 ou WebM si vous avez besoin des images.

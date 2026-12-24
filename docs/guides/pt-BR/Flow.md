@@ -6,6 +6,7 @@
 
 ## O que você pode fazer aqui
 
+- conversar com o agente em uma janela de chat no estilo do app, ou alternar para o terminal dele (<kbd>Chat</kbd> / <kbd>Terminal</kbd> acima do agente);
 - iniciar um agente em uma pasta de projeto com ▶ e pará-lo com ■;
 - manter vários canais rodando e alternar entre eles com <kbd>Ctrl+1</kbd>…<kbd>Ctrl+9</kbd>;
 - fechar um canal pelo X dele, com um clique do botão do meio ou pelo menu do botão direito; renomear um canal;
@@ -75,6 +76,22 @@ As marcas do git ficam abaixo do nome do canal e no cabeçalho do terminal. Pass
 - <kbd>forgejo ⚠</kbd> (tracejado) — o servidor não respondeu em 10 segundos (desligado ou sem rede).
 
 O projeto à direita tem uma única marca: a mais importante delas. Os servidores são verificados a cada 5 minutos, quando você volta à janela, depois que um agente termina e com o botão ↻ ao lado das marcas. O app só lê o estado dos servidores e nunca altera seus repositórios.
+
+## Como conversar com o agente no chat
+
+Os canais do Claude Code, Codex, Gemini CLI e OpenCode abrem como um chat: suas mensagens à direita, as respostas do agente como texto e o que ele fez (leu, alterou, executou) como linhas curtas. Clique em uma linha para ver a alteração no arquivo ou a saída do comando.
+
+1. Escreva uma mensagem embaixo e pressione <kbd>Enter</kbd> (<kbd>Shift+Enter</kbd> para uma nova linha).
+2. Um arquivo: o clipe, <kbd>Ctrl+V</kbd> ou arraste-o para o chat.
+3. Enquanto o agente trabalha, o que ele está fazendo aparece acima da caixa; <kbd>Parar a resposta</kbd> o interrompe.
+4. Quando o agente pede permissão ou oferece uma escolha, aparece o cartão <kbd>O agente está esperando por você</kbd> com a tela dele e botões de teclas (1, 2, 3, setas, <kbd>Enter</kbd>, <kbd>Esc</kbd>). Para qualquer outra coisa, <kbd>Abrir o terminal</kbd>.
+5. O seletor <kbd>Chat</kbd> / <kbd>Terminal</kbd> acima do agente mostra o mesmo agente e a mesma conversa; o app lembra a escolha de cada canal.
+
+![Chat com um agente](../../img/flow-chat.png)
+
+O agente trabalha exatamente como no terminal, com o seu login e as configurações dele: o chat lê o registro da conversa que o próprio agente guarda e digita suas mensagens no terminal dele.
+
+![O agente está esperando por você](../../img/flow-chat-waiting.png)
 
 ## Quando um agente está esperando você
 
@@ -257,6 +274,8 @@ Linhas longas nesse texto não ficam quebradas pela largura da tela, e as tabela
 - **O agente próprio responde muito devagar.** O modelo não cabe na placa de vídeo e roda em parte no processador. Diminua a memória da conversa, feche outros programas que usam a placa de vídeo ou escolha um modelo menor.
 - **A pesquisa não encontra nada.** Por enquanto, só as conversas com o Claude Code são pesquisadas. Confira se a palavra está escrita como na conversa.
 - **O cronômetro do agente corre, embora eu não esteja trabalhando.** O agente está imprimindo algo (por exemplo, uma compilação longa) — esse é o trabalho dele. Pare o agente com ■ ou desative o registro nas configurações.
+- **O chat diz “Não foi possível ler a conversa deste agente”.** O agente mudou a forma de guardar as conversas. Mude para <kbd>Terminal</kbd>: lá tudo funciona.
+- **O chat não mostra uma resposta que está no terminal.** Alguns agentes só escrevem a resposta no fim de uma etapa; espere alguns segundos. Se vários canais com o mesmo agente trabalham em uma pasta, o chat mostra a conversa mais recente; escolha a que você quer no menu ⋯ → <kbd>Retomar uma sessão…</kbd>.
 - **“Retomar uma sessão…” mostra uma lista vazia.** Ainda não houve conversas com este agente nesta pasta, ou o agente mudou a forma de guardar as sessões. “Nova sessão” e “Continuar a última” funcionam de qualquer forma.
 - **Uma captura de tela não é colada.** Clique primeiro no terminal do agente. Se há uma imagem na área de transferência, mas nada é colado, salve a captura como arquivo e arraste-a para a janela.
 - **Um vídeo chegou sem quadros.** Falta ao sistema um codec para esse formato. O agente recebeu mesmo assim o caminho do vídeo; converta-o para MP4 ou WebM se precisar dos quadros.

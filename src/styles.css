@@ -778,6 +778,57 @@ body > .popover.raised.date-pop { position: fixed; z-index: 55; background: var(
 .flow-term { flex: 1; min-height: 120px; border-radius: 12px; overflow: hidden; background: var(--card); border: 1px solid var(--line); padding: 6px 4px 4px 8px; }
 .flow-term { display: flex; flex-direction: column; }
 .flow-term-box { flex: 1; min-height: 0; min-width: 0; position: relative; }
+/* Channel chat (components/FlowChat): it lies over the channel terminal, which stays laid out at its size and hidden. */
+.flow-stage { flex: 1; min-height: 120px; position: relative; display: flex; flex-direction: column; }
+.flow-stage > .flow-term { flex: 1; }
+.flow-stage.chat > .flow-term { visibility: hidden; }
+.flow-chat { position: absolute; inset: 0; gap: 0; border-radius: 12px; overflow: hidden; background: var(--card); border: 1px solid var(--line); }
+/* One centred column, as in chat apps: on a wide window answers and the person's bubbles keep together. */
+.flow-chat-feed { flex: 1; min-height: 0; overflow: auto; padding: 16px max(20px, calc((100% - 960px) / 2)); gap: 10px; }
+.chat-empty { margin: auto; max-width: 52ch; text-align: center; }
+.chat-earlier { align-self: center; }
+.chat-msg { max-width: 92ch; line-height: 1.55; overflow-wrap: anywhere; }
+.chat-person-text { white-space: pre-wrap; }
+.chat-images { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 6px; }
+.chat-images img { max-width: 220px; max-height: 160px; border-radius: 8px; object-fit: cover; }
+.chat-msg.agent { align-self: stretch; }
+.chat-msg.agent .local-md > :first-child { margin-top: 0; }
+.chat-msg.agent .local-md > :last-child { margin-bottom: 0; }
+.chat-act { max-width: 92ch; border-radius: 10px; font-size: 0.92em; color: var(--muted); }
+.chat-act > summary, div.chat-act { display: flex; align-items: center; gap: 8px; padding: 4px 8px; cursor: default; list-style: none; }
+.chat-act > summary { cursor: pointer; }
+.chat-act > summary::-webkit-details-marker { display: none; }
+.chat-act > summary:hover, .chat-act[open] > summary { background: color-mix(in srgb, var(--ink) 5%, transparent); border-radius: 8px; }
+.chat-act .icon { flex: none; }
+.chat-act-what { flex: none; color: var(--ink); }
+.chat-act-detail { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; color: color-mix(in srgb, var(--ink) 78%, transparent); }
+.chat-think-text { margin: 4px 0 6px 31px; }
+.chat-act-failed { flex: none; color: var(--danger); font-weight: 600; }
+.chat-act.failed .icon { color: var(--danger); }
+/* Solid, so a style's background ornament doesn't run through the code. */
+.chat-act[open] { max-width: none; }
+.chat-act > .local-diff, .chat-act > .local-out { margin: 4px 0 6px 31px; max-height: 360px; overflow: auto; background: color-mix(in srgb, var(--ink) 4%, var(--card)); border-radius: 8px; }
+.chat-think { max-width: 92ch; }
+.chat-think > summary { cursor: pointer; }
+.chat-note { align-self: center; margin: 4px 0; }
+.chat-status { align-items: center; gap: 10px; padding: 6px 10px; border-radius: 10px; background: color-mix(in srgb, var(--ink) 4%, transparent); color: var(--muted); }
+.chat-spin { width: 10px; height: 10px; flex: none; border-radius: 50%; background: var(--accent); animation: chat-pulse 1.4s ease-in-out infinite; }
+.chat-spin.sm { width: 8px; height: 8px; }
+@keyframes chat-pulse { 50% { opacity: 0.35; } }
+@media (prefers-reduced-motion: reduce) { .chat-spin { animation: none; } }
+/* A card of the style, marked "waiting" in amber whatever the style does with cards. */
+[data-style="grimoire"][data-mode="light"] .chat-msg.person { background: color-mix(in srgb, var(--accent) 8%, var(--base)); border: 1px solid var(--line); }
+.chat-ask { gap: 10px; padding: 12px 14px; max-width: 92ch; outline: 2px solid var(--warn); outline-offset: -1px; }
+.chat-screen { margin: 0; padding: 8px 10px; border-radius: 8px; background: color-mix(in srgb, var(--ink) 5%, var(--card)); color: var(--ink); font-family: 'JetBrains Mono', 'DejaVu Sans Mono', Consolas, monospace; font-size: 0.85em; max-height: 280px; overflow: auto; white-space: pre; }
+.chat-keys { gap: 6px; align-items: center; }
+.flow-chat-input { gap: 6px; padding: 10px max(14px, calc((100% - 960px) / 2)) 12px; border-top: 1px solid var(--line); }
+.flow-chat-input textarea { resize: none; max-height: 40vh; }
+.chat-input-bar { gap: 8px; align-items: center; }
+.chat-input-bar > .muted { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+.flow-view { flex: none; padding: 3px; }
+.flow-view button { display: inline-flex; align-items: center; gap: 6px; min-height: 28px; padding: 4px 10px; }
+/* A full header: the switch shows only its icons (their names are in the tooltip). */
+@media (max-width: 1600px) { .flow-head-label { display: none; } .flow-view button { padding: 4px 8px; } }
 /* Session and conversation pickers (channel menu): one line per item, title and when, newest first. */
 .sess-list { list-style: none; margin: 8px 0 0; padding: 0; display: flex; flex-direction: column; gap: 2px; max-height: min(60vh, 520px); overflow: auto; }
 .sess-item { width: 100%; display: flex; align-items: baseline; justify-content: space-between; gap: 16px; text-align: start; padding: 8px 10px; border: 0; border-radius: 10px; background: transparent; color: var(--ink); cursor: pointer; font: inherit; }
@@ -964,8 +1015,9 @@ span.ink-wrap, span.ink-in { display: inline-block; }
 .local-feed { flex: 1; min-height: 0; overflow: auto; padding: 14px 18px; gap: 12px; }
 .local-empty { max-width: 60ch; }
 .local-msg { max-width: 92ch; line-height: 1.5; overflow-wrap: anywhere; }
-.local-msg.user { align-self: flex-end; white-space: pre-wrap; padding: 8px 12px; border-radius: 12px;
-  background: color-mix(in srgb, var(--accent) 10%, transparent); border: 1px solid var(--line); }
+/* The person's words are a message card, as on the Chat page: each style draws its own (shape, frame, glass…). */
+.local-msg.user, .chat-msg.person { align-self: flex-end; max-width: min(72ch, 85%); cursor: auto; }
+.local-msg.user { white-space: pre-wrap; }
 .local-md > :first-child { margin-top: 0; }
 .local-md > :last-child { margin-bottom: 0; }
 .local-md pre, .local-out, .local-diff { font-family: 'JetBrains Mono', 'DejaVu Sans Mono', Consolas, monospace;
@@ -974,14 +1026,15 @@ span.ink-wrap, span.ink-in { display: inline-block; }
 .local-pre { white-space: pre-wrap; }
 .local-tool summary, .local-think summary { cursor: pointer; }
 .local-tool code { overflow-wrap: anywhere; }
-.local-diff .add { color: var(--ok); background: color-mix(in srgb, var(--ok) 10%, transparent); }
-.local-diff .del { color: var(--danger); background: color-mix(in srgb, var(--danger) 10%, transparent); }
+.local-diff .add { color: var(--ok); background: color-mix(in srgb, var(--ok) 16%, transparent); }
+.local-diff .del { color: var(--danger); background: color-mix(in srgb, var(--danger) 16%, transparent); }
 .local-diff { padding: 8px 0; }
 .local-diff > div { padding: 0 10px; min-width: 100%; width: max-content; box-sizing: border-box; }
 .local-diff .hunk { color: var(--ink); font-weight: 600; }
-.local-ask { padding: 12px 14px; border: 1px solid var(--warn); max-width: 92ch; }
+/* Marked "waiting" in amber whatever a style does with raised cards; no corner ornament over its title. */
+.local-ask { padding: 12px 14px; outline: 2px solid var(--warn); outline-offset: -1px; max-width: 92ch; --fil: 0px; }
 .local-input { padding: 10px 18px 14px; border-top: 1px solid var(--line); }
-.local-input textarea { resize: vertical; min-height: 64px; }
+.local-input textarea { resize: none; min-height: 64px; }
 /* Conversation switcher above the feed, and conversation sync in the settings. */
 .local-convs { padding: 10px 18px; border-bottom: 1px solid var(--line); align-items: center; }
 .local-convs select { min-width: 0; }

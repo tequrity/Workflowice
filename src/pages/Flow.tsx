@@ -17,6 +17,7 @@ import {
   type StartFrom,
 } from "../api";
 import { ActionMenu, type MenuItem } from "../components/ActionMenu";
+import { FlowChat } from "../components/FlowChat";
 import { FlowMetrics } from "../components/FlowMetrics";
 import { LongSessionHint, useSessionMenu } from "../components/FlowSessions";
 import {
@@ -59,6 +60,8 @@ import {
   agentThemeStale,
 } from "../lib/flow";
 import { refreshGit, useGit } from "../lib/gitStore";
+import { setPin, setViewOf, viewOf, type ChannelView } from "../lib/flowChat";
+import { isAgentCli } from "../lib/flowSessions";
 import { useApp } from "../state/app";
 
 /** Slot for the projects folder in the window's right column (see Shell). */
@@ -823,12 +826,28 @@ export default function Flow() {
   const launch = useCallback(
     async (ch: FlowChannel, from: StartFrom) => {
       select(ch.id);
+      // The chat follows the session being started: the chosen one, or (after "New session") the one the agent is
+      // about to write — not the folder's latest, which is still the old one until then.
+      if (from.kind === "session") setPin(ch.id, { session: from.id });
+      else if (from.kind === "new" && isAgentCli(ch)) {
+        const old = await api.flowSessions(ch.id).then(
+          (v) => v.sessions[0]?.id ?? null,
+          () => null,
+        );
+        setPin(ch.id, { fresh: true, old });
+      } else setPin(ch.id, undefined);
       if (ch.running) await restart(ch.id, from);
       else await start(ch.id, from);
     },
     [restart, select, start],
   );
   const sessionMenu = useSessionMenu({ channels, select, launch, reload });
+  // Chat or terminal per channel (remembered); a change re-renders.
+  const [, setViewTick] = useState(0);
+  const chooseView = useCallback((id: number, v: ChannelView) => {
+    setViewOf(id, v);
+    setViewTick((n) => n + 1);
+  }, []);
   // A pasted file that couldn't be kept (too big, disk full) is reported like other errors.
   useEffect(() => onFileError(fail), [fail]);
 
@@ -1103,7 +1122,7 @@ export default function Flow() {
                     onClick={() => setPanel({ id: ch.id, kind: "diff" })}
                   >
                     <Icon name="history" size={15} />
-                    {t("diff.button")}
+                    <span className="flow-head-label">{t("diff.button")}</span>
                   </button>
                 )}
                 <button
@@ -1130,6 +1149,22 @@ export default function Flow() {
                 <span className={`flow-dot ${state}`} aria-label={t(`flow.state.${state}` as Key)} />
                 {!isTerminal(ch) && <GitLine dir={ch.dir} full />}
                 <span className="grow" />
+                {isAgentCli(ch) && (
+                  <div className="seg flow-view" role="group" aria-label={t("flow.chat.view.hint")}>
+                    {(["chat", "terminal"] as const).map((v) => (
+                      <button
+                        key={v}
+                        type="button"
+                        aria-pressed={viewOf(ch) === v}
+                        title={t(`flow.chat.view.${v}`)}
+                        onClick={() => chooseView(ch.id, v)}
+                      >
+                        <Icon name={v === "chat" ? "chat" : "terminal"} size={15} />
+                        <span className="flow-head-label">{t(`flow.chat.view.${v}`)}</span>
+                      </button>
+                    ))}
+                  </div>
+                )}
                 {ch.dir && !isTerminal(ch) && (
                   <button
                     className="btn sm"
@@ -1137,7 +1172,7 @@ export default function Flow() {
                     onClick={() => setPanel({ id: ch.id, kind: "diff" })}
                   >
                     <Icon name="history" size={15} />
-                    {t("diff.button")}
+                    <span className="flow-head-label">{t("diff.button")}</span>
                   </button>
                 )}
                 {!isTerminal(ch) && (
@@ -1151,7 +1186,8 @@ export default function Flow() {
                   </button>
                 )}
                 {/* The whole history as plain text, because terminal selection can't extend past the screen. */}
-                {(ch.running || ch.exit !== null) && (
+                {/* The chat already shows the whole conversation as text. */}
+                {(ch.running || ch.exit !== null) && viewOf(ch) === "terminal" && (
                   <button
                     className="icon-btn sm"
                     title={t("flow.textHint")}
@@ -1187,7 +1223,7 @@ export default function Flow() {
                     }}
                   >
                     <Icon name="send" size={15} />
-                    {t("snip.button")}
+                    <span className="flow-head-label">{t("snip.button")}</span>
                   </button>
                 )}
                 {!isTerminal(ch) && (
@@ -1279,8 +1315,17 @@ export default function Flow() {
                       })}
                 </p>
               )}
-              <FlowTerminal channel={ch} session={sessions[ch.id] ?? 0} />
-              <p className="muted small flow-hint">{t(ch.tmux ? "flow.copyHintTmux" : "flow.copyHint")}</p>
+              {/* The chat lies over the terminal, which stays laid out at its size (the agent's screen doesn't reflow)
+                  and hidden, so it can't take focus or keys. */}
+              <div className={`flow-stage${viewOf(ch) === "chat" ? " chat" : ""}`}>
+                <FlowTerminal channel={ch} session={sessions[ch.id] ?? 0} />
+                {viewOf(ch) === "chat" && (
+                  <FlowChat key={ch.id} channel={ch} onTerminal={() => chooseView(ch.id, "terminal")} />
+                )}
+              </div>
+              {viewOf(ch) === "terminal" && (
+                <p className="muted small flow-hint">{t(ch.tmux ? "flow.copyHintTmux" : "flow.copyHint")}</p>
+              )}
             </>
           ) : (
             <p className="muted" style={{ padding: 22 }}>

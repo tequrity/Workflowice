@@ -652,6 +652,8 @@ pub fn run() {
             #[cfg(desktop)]
             flow_sessions::flow_sessions,
             #[cfg(desktop)]
+            flow_sessions::flow_feed,
+            #[cfg(desktop)]
             flow_sessions::flow_session_export,
             #[cfg(desktop)]
             flow_sessions::flow_session_import,

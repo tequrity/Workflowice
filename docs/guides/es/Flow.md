@@ -6,6 +6,7 @@ Aquí trabajan los agentes de IA: Claude Code, OpenCode, Gemini CLI, Codex o cua
 
 ## Qué puedes hacer aquí
 
+- hablar con el agente en una ventana de chat con el estilo de la app, o cambiar a su terminal (<kbd>Chat</kbd> / <kbd>Terminal</kbd> encima del agente);
 - iniciar un agente en una carpeta de proyecto con ▶ y detenerlo con ■;
 - tener varios canales en marcha y cambiar entre ellos con <kbd>Ctrl+1</kbd>…<kbd>Ctrl+9</kbd>;
 - cerrar un canal con su cruz, con clic central o con el menú del clic derecho; cambiar el nombre de un canal;
@@ -75,6 +76,22 @@ Las marcas de git están bajo el nombre del canal y en la cabecera del terminal.
 - <kbd>forgejo ⚠</kbd> (discontinua) — el servidor no respondió en 10 segundos (apagado o sin red).
 
 El proyecto de la derecha tiene una sola marca: la más importante de estas. Los servidores se comprueban cada 5 minutos, al volver a la ventana, cuando termina un agente y con el botón ↻ junto a las marcas. La app solo lee el estado de los servidores y nunca cambia tus repositorios.
+
+## Cómo hablar con el agente en el chat
+
+Los canales de Claude Code, Codex, Gemini CLI y OpenCode se abren como un chat: tus mensajes a la derecha, las respuestas del agente como texto y lo que hizo (leer, cambiar, ejecutar) como líneas cortas. Haz clic en una línea para ver el cambio en el archivo o la salida del comando.
+
+1. Escribe un mensaje abajo y pulsa <kbd>Enter</kbd> (<kbd>Shift+Enter</kbd> para una línea nueva).
+2. Un archivo: el clip, <kbd>Ctrl+V</kbd> o arrástralo al chat.
+3. Mientras el agente trabaja, encima del cuadro se ve lo que está haciendo; <kbd>Detener la respuesta</kbd> lo interrumpe.
+4. Cuando el agente pide permiso u ofrece elegir, aparece la tarjeta <kbd>El agente te está esperando</kbd> con su pantalla y botones de teclas (1, 2, 3, flechas, <kbd>Enter</kbd>, <kbd>Esc</kbd>). Para cualquier otra cosa, <kbd>Abrir el terminal</kbd>.
+5. El selector <kbd>Chat</kbd> / <kbd>Terminal</kbd> encima del agente muestra el mismo agente y la misma conversación; la app recuerda la elección de cada canal.
+
+![Chat con un agente](../../img/flow-chat.png)
+
+El agente trabaja igual que en el terminal, con tu cuenta y sus propios ajustes: el chat lee el registro de la conversación que guarda el propio agente y escribe tus mensajes en su terminal.
+
+![El agente te está esperando](../../img/flow-chat-waiting.png)
 
 ## Cuando un agente te espera
 
@@ -257,6 +274,8 @@ Las líneas largas de este texto no están cortadas por el ancho de la pantalla,
 - **El agente propio responde muy despacio.** El modelo no cabe en la tarjeta gráfica y en parte funciona en el procesador. Reduce la memoria de la conversación, cierra otros programas que usen la tarjeta gráfica o elige un modelo más pequeño.
 - **La búsqueda no encuentra nada.** De momento solo se busca en las conversaciones con Claude Code. Comprueba que la palabra está escrita como en la conversación.
 - **El temporizador del agente corre aunque no estoy trabajando.** El agente está imprimiendo algo (p. ej., una compilación larga): ese es su trabajo. Detén el agente ■ o desactiva la medición en los ajustes.
+- **El chat dice «No se pudo leer la conversación de este agente».** El agente cambió la forma de guardar las conversaciones. Cambia a <kbd>Terminal</kbd>: allí todo funciona.
+- **El chat no muestra una respuesta que sí está en el terminal.** Algunos agentes escriben la respuesta solo al final de un paso; espera unos segundos. Si varios canales con el mismo agente trabajan en una carpeta, el chat muestra la conversación más reciente; elige la que quieras en el menú ⋯ → <kbd>Reanudar una sesión…</kbd>.
 - **«Reanudar una sesión…» muestra una lista vacía.** Todavía no hubo conversaciones con este agente en esta carpeta, o el agente cambió la forma de guardar las sesiones. «Nueva sesión» y «Continuar la última» funcionan igualmente.
 - **Una captura de pantalla no se pega.** Haz clic primero en el terminal del agente. Si en el portapapeles hay una imagen pero no se pega nada, guarda la captura como archivo y arrástrala a la ventana.
 - **Un vídeo llegó sin fotogramas.** Al sistema le falta un códec para ese formato. El agente recibió igualmente la ruta del vídeo; conviértelo a MP4 o WebM si necesitas los fotogramas.

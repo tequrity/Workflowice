@@ -85,7 +85,7 @@ fn sessions(conn: &Connection, cwd: &Path) -> Option<Vec<Session>> {
 }
 
 /// Messages with their parts, in order: (role, time, part JSON).
-fn parts(conn: &Connection, id: &str) -> Vec<(String, Option<i64>, Value)> {
+pub(crate) fn parts(conn: &Connection, id: &str) -> Vec<(String, Option<i64>, Value)> {
     let Ok(mut st) = conn.prepare(
         "SELECT m.data, m.time_created, p.data FROM part p JOIN message m ON m.id = p.message_id \
          WHERE p.session_id = ?1 ORDER BY m.time_created, m.id, p.time_created, p.id",
@@ -184,6 +184,34 @@ impl Store for OpenCode {
             .unwrap_or_default()
     }
 
+    fn chat(
+        &self,
+        _cwd: &Path,
+        env: &HashMap<String, String>,
+        id: &str,
+        known: Option<&str>,
+    ) -> Option<super::Chat> {
+        if !valid_id(id) {
+            return None;
+        }
+        let conn = open(env)?;
+        // The session's last change and how many parts it has: what the chat last saw, without reading the parts.
+        let stamp: String = conn
+            .query_row(
+                "SELECT s.time_updated || ':' || (SELECT count(*) FROM part WHERE session_id = s.id) \
+                 FROM session s WHERE s.id = ?1",
+                [id],
+                |r| r.get(0),
+            )
+            .ok()?;
+        if known == Some(stamp.as_str()) {
+            return Some(super::Chat { stamp, items: None });
+        }
+        Some(super::Chat {
+            stamp,
+            items: Some(crate::flow::feed::opencode(&parts(&conn, id))),
+        })
+    }
     fn resume_args(&self, id: &str) -> Vec<String> {
         vec!["-s".into(), id.into()]
     }

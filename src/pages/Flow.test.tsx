@@ -2,6 +2,7 @@
 // because only the page itself is tested here.
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { setViewOf } from "../lib/flowChat";
 import type { AgentStatus, FlowChannel } from "../api";
 
 const app = {
@@ -86,6 +87,7 @@ const ch = (o: Partial<FlowChannel> = {}): FlowChannel =>
   }) as FlowChannel;
 
 beforeEach(() => {
+  localStorage.removeItem("flowView");
   channels = [];
   status = [];
   flowStart.mockReset();
@@ -275,6 +277,7 @@ describe("Flow page", () => {
   // Selection in the terminal can't extend past the visible screen (the agent runs in tmux; the app's terminal holds
   // only the current screen), so "Channel text" shows the whole history as plain text.
   it("'Channel text' shows the agent's whole tmux history, 'Copy all' puts it on the clipboard", async () => {
+    setViewOf(ch().id, "terminal"); // the chat shows the conversation itself, without this button
     const writeText = vi.fn(async () => {});
     Object.assign(navigator, { clipboard: { writeText } });
     flowText.mockResolvedValueOnce(HISTORY);
@@ -289,6 +292,7 @@ describe("Flow page", () => {
   });
 
   it("a channel without tmux takes the text from the app's own terminal", async () => {
+    setViewOf(ch().id, "terminal"); // the chat shows the conversation itself, without this button
     flowText.mockResolvedValueOnce(null);
     channels = [ch({ tmux: false })];
     render(<Flow />);

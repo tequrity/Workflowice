@@ -6,6 +6,7 @@ Hier arbeiten KI-Agenten: Claude Code, OpenCode, Gemini CLI, Codex oder ein beli
 
 ## Was Sie hier tun können
 
+- mit dem Agenten in einem Chatfenster im Stil der App sprechen oder zu seinem Terminal wechseln (<kbd>Chat</kbd> / <kbd>Terminal</kbd> über dem Agenten);
 - einen Agenten mit ▶ in einem Projektordner starten und mit ■ stoppen;
 - mehrere Kanäle laufen lassen und mit <kbd>Strg+1</kbd>…<kbd>Strg+9</kbd> wechseln;
 - einen Kanal mit seinem Kreuz, per Mittelklick oder über das Kontextmenü schließen; einen Kanal umbenennen;
@@ -75,6 +76,22 @@ Die git-Markierungen stehen unter dem Kanalnamen und im Terminal-Kopf. Bewegen S
 - <kbd>forgejo ⚠</kbd> (gestrichelt) — der Server hat nicht innerhalb von 10 Sekunden geantwortet (aus oder kein Netz).
 
 Das Projekt rechts hat eine einzige Markierung: die wichtigste davon. Server werden alle 5 Minuten geprüft, wenn Sie zum Fenster zurückkehren, nachdem ein Agent beendet wurde und mit der Schaltfläche ↻ neben den Markierungen. Die App liest nur den Zustand der Server und ändert nie Ihre Repositorys.
+
+## So sprechen Sie im Chat mit dem Agenten
+
+Kanäle mit Claude Code, Codex, Gemini CLI und OpenCode öffnen sich als Chat: Ihre Nachrichten rechts, die Antworten des Agenten als Text und was er getan hat (gelesen, geändert, ausgeführt) als kurze Zeilen. Klicken Sie auf eine Zeile, um die Änderung in der Datei oder die Ausgabe des Befehls zu sehen.
+
+1. Schreiben Sie unten eine Nachricht und drücken Sie <kbd>Enter</kbd> (<kbd>Shift+Enter</kbd> für eine neue Zeile).
+2. Eine Datei: die Büroklammer, <kbd>Strg+V</kbd> oder einfach in den Chat ziehen.
+3. Während der Agent arbeitet, steht über dem Eingabefeld, was er gerade tut; <kbd>Antwort anhalten</kbd> unterbricht ihn.
+4. Bittet der Agent um Erlaubnis oder bietet er eine Auswahl an, erscheint die Karte <kbd>Der Agent wartet auf Sie</kbd> mit seinem Bildschirm und Tasten-Schaltflächen (1, 2, 3, Pfeile, <kbd>Enter</kbd>, <kbd>Esc</kbd>). Für alles Weitere: <kbd>Terminal öffnen</kbd>.
+5. Der Umschalter <kbd>Chat</kbd> / <kbd>Terminal</kbd> über dem Agenten zeigt denselben Agenten und dieselbe Unterhaltung; die App merkt sich die Wahl für jeden Kanal.
+
+![Chat mit einem Agenten](../../img/flow-chat.png)
+
+Der Agent arbeitet genauso wie im Terminal, mit Ihrer Anmeldung und seinen eigenen Einstellungen: Der Chat liest die Aufzeichnung der Unterhaltung, die der Agent selbst führt, und tippt Ihre Nachrichten in sein Terminal.
+
+![Der Agent wartet auf Sie](../../img/flow-chat-waiting.png)
 
 ## Wenn ein Agent auf Sie wartet
 
@@ -257,6 +274,8 @@ Lange Zeilen sind in diesem Text nicht durch den Bildschirmumbruch zerteilt, und
 - **Der eigene Agent antwortet sehr langsam.** Das Modell passt nicht auf die Grafikkarte und läuft teilweise auf dem Prozessor. Verkleinern Sie das Gesprächsgedächtnis, schließen Sie andere Programme, die die Grafikkarte nutzen, oder wählen Sie ein kleineres Modell.
 - **Die Suche findet nichts.** Vorerst werden nur Unterhaltungen mit Claude Code durchsucht. Prüfen Sie, ob das Wort so geschrieben ist wie in der Unterhaltung.
 - **Der Timer des Agenten läuft, obwohl ich nicht arbeite.** Der Agent gibt etwas aus (z. B. einen langen Build) — das ist seine Arbeit. Stoppen Sie den Agenten ■ oder schalten Sie die Erfassung in den Einstellungen aus.
+- **Der Chat zeigt „Das Gespräch dieses Agenten ließ sich nicht lesen“.** Der Agent speichert seine Unterhaltungen inzwischen anders. Wechseln Sie zu <kbd>Terminal</kbd>: Dort funktioniert alles.
+- **Der Chat zeigt eine Antwort nicht, die im Terminal steht.** Manche Agenten schreiben die Antwort erst am Ende eines Schritts; warten Sie ein paar Sekunden. Arbeiten mehrere Kanäle mit demselben Agenten in einem Ordner, zeigt der Chat die neueste Unterhaltung; wählen Sie die gewünschte im Menü ⋯ → <kbd>Sitzung fortsetzen…</kbd>.
 - **„Sitzung fortsetzen…“ zeigt eine leere Liste.** In diesem Ordner gab es noch keine Unterhaltungen mit diesem Agenten, oder der Agent speichert seine Sitzungen inzwischen anders. „Neue Sitzung“ und „Letzte fortsetzen“ funktionieren trotzdem.
 - **Ein Screenshot lässt sich nicht einfügen.** Klicken Sie zuerst in das Terminal des Agenten. Ist ein Bild in der Zwischenablage, aber es wird nichts eingefügt, speichern Sie den Screenshot als Datei und ziehen Sie ihn ins Fenster.
 - **Ein Video kam ohne Einzelbilder an.** Dem System fehlt ein Codec für dieses Format. Der Agent hat den Pfad zum Video trotzdem bekommen; wandeln Sie es in MP4 oder WebM um, wenn Sie die Einzelbilder brauchen.

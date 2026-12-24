@@ -94,7 +94,7 @@ fn text_of(content: Option<&Value>) -> String {
 }
 
 /// What the person typed: the CLI's own context and its commands (`/…`, `?`) are not.
-fn is_person_text(t: &str) -> bool {
+pub(crate) fn is_person_text(t: &str) -> bool {
     !t.is_empty()
         && !t.starts_with("<session_context>")
         && !t.starts_with('/')
@@ -124,6 +124,22 @@ fn first_message(text: &str) -> Option<String> {
         let t = text_of(v.get("content"));
         is_person_text(&t).then_some(t)
     })
+}
+
+/// [`find`], remembered: a session's file doesn't move, and finding it reads the heads of all the agent's files (the
+/// chat asks every second).
+fn found(cwd: &Path, env: &HashMap<String, String>, id: &str) -> Option<PathBuf> {
+    use std::sync::{LazyLock, Mutex};
+    static FOUND: LazyLock<Mutex<HashMap<(PathBuf, String), PathBuf>>> =
+        LazyLock::new(Default::default);
+    let key = (cwd.to_path_buf(), id.to_string());
+    let mut memo = FOUND.lock().unwrap_or_else(|e| e.into_inner());
+    if let Some(p) = memo.get(&key).filter(|p| p.is_file()) {
+        return Some(p.clone());
+    }
+    let p = find(cwd, env, id)?;
+    memo.insert(key, p.clone());
+    Some(p)
 }
 
 fn find(cwd: &Path, env: &HashMap<String, String>, id: &str) -> Option<PathBuf> {
@@ -220,6 +236,15 @@ impl Store for GeminiCli {
         out
     }
 
+    fn chat(
+        &self,
+        cwd: &Path,
+        env: &HashMap<String, String>,
+        id: &str,
+        known: Option<&str>,
+    ) -> Option<super::Chat> {
+        super::file_chat(&found(cwd, env, id)?, known, crate::flow::feed::gemini)
+    }
     fn resume_args(&self, id: &str) -> Vec<String> {
         vec!["--resume".into(), id.into()]
     }

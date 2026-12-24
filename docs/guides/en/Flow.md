@@ -6,6 +6,7 @@ This is where AI agents work: Claude Code, OpenCode, Gemini CLI, Codex or any co
 
 ## What you can do here
 
+- talk to the agent in a chat window in the app's style, or switch to its terminal (<kbd>Chat</kbd> / <kbd>Terminal</kbd> above the agent);
 - start an agent in a project folder with ▶ and stop it with ■;
 - keep several channels running and switch with <kbd>Ctrl+1</kbd>…<kbd>Ctrl+9</kbd>;
 - close a channel with its cross, a middle click or the right-click menu; rename a channel;
@@ -75,6 +76,22 @@ Git marks are under the channel name and in the terminal header. Hover to see th
 - <kbd>forgejo ⚠</kbd> (dashed) — the server did not answer within 10 seconds (off or no network).
 
 The project on the right has a single mark: the most important of these. Servers are checked every 5 minutes, when you return to the window, after an agent exits and with the ↻ button next to the marks. The app only reads the servers' state and never changes your repositories.
+
+## How to talk to the agent in the chat
+
+Claude Code, Codex, Gemini CLI and OpenCode channels open as a chat: your messages on the right, the agent's answers as text, and what it did (read, changed, ran) as short lines. Click a line to see the change in the file or the command's output.
+
+1. Write a message at the bottom and press <kbd>Enter</kbd> (<kbd>Shift+Enter</kbd> for a new line).
+2. A file: the paper clip, <kbd>Ctrl+V</kbd>, or drop it on the chat.
+3. While the agent works, what it is doing shows above the box; <kbd>Stop the answer</kbd> interrupts it.
+4. When the agent asks for permission or offers a choice, the <kbd>The agent is waiting for you</kbd> card appears with its screen and key buttons (1, 2, 3, arrows, <kbd>Enter</kbd>, <kbd>Esc</kbd>). For anything more, <kbd>Open the terminal</kbd>.
+5. The <kbd>Chat</kbd> / <kbd>Terminal</kbd> switch above the agent shows the same agent and the same conversation; the app remembers the choice for each channel.
+
+![Chat with an agent](../../img/flow-chat.png)
+
+The agent works just as it does in the terminal, with your sign-in and its own settings: the chat reads the agent's own record of the conversation and types your messages into its terminal.
+
+![The agent is waiting for you](../../img/flow-chat-waiting.png)
 
 ## When an agent is waiting for you
 
@@ -257,6 +274,8 @@ Long lines in this text are not broken by screen wrapping, and an agent's tables
 - **The own agent answers very slowly.** The model doesn't fit on the graphics card and partly runs on the processor. Lower the conversation memory, close other programs that use the graphics card, or choose a smaller model.
 - **Search finds nothing.** Only conversations with Claude Code are searched for now. Check the word is spelled as in the conversation.
 - **The agent's timer runs although I'm not working.** The agent is printing something (e.g. a long build) — that is its work. Stop the agent ■ or turn tracking off in settings.
+- **The chat says "This agent's conversation couldn't be read".** The agent changed how it stores conversations. Switch to <kbd>Terminal</kbd>: everything works there.
+- **The chat doesn't show an answer the terminal has.** Some agents write the answer only at the end of a step; wait a few seconds. If several channels with the same agent work in one folder, the chat shows the latest conversation; pick the one you want in the ⋯ menu → <kbd>Resume a session…</kbd>.
 - **"Resume a session…" shows an empty list.** There were no conversations with this agent in this folder yet, or the agent changed how it keeps sessions. "New session" and "Continue the last one" work either way.
 - **A screenshot doesn't paste.** Click into the agent's terminal first. If the clipboard has a picture but nothing is pasted, save the screenshot as a file and drag it onto the window.
 - **A video came without frames.** The system lacks a codec for this format. The agent still got the video's path; convert it to MP4 or WebM if you need the frames.

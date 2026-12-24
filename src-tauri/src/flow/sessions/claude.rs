@@ -118,6 +118,15 @@ impl Store for Claude {
         out
     }
 
+    fn chat(
+        &self,
+        cwd: &Path,
+        env: &HashMap<String, String>,
+        id: &str,
+        known: Option<&str>,
+    ) -> Option<super::Chat> {
+        super::file_chat(&file(cwd, env, id)?, known, crate::flow::feed::claude)
+    }
     fn resume_args(&self, id: &str) -> Vec<String> {
         vec!["--resume".into(), id.into()]
     }

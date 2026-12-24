@@ -434,6 +434,35 @@ export function saveExportOnPhone(path: string): string | null {
 export type StartFrom = { kind: "continue" } | { kind: "new" } | { kind: "session"; id: string };
 export type AgentSession = { id: string; title: string; started: number | null; updated: number | null; bytes: number };
 export type SessionsView = { supported: boolean; sessions: AgentSession[]; contextTokens: number | null };
+/** What kind of action an agent's tool call is (its icon and wording in the channel chat). */
+export type FeedTool = "run" | "read" | "edit" | "write" | "search" | "web" | "task" | "plan" | "other";
+/** One piece of a channel's chat, read from the agent's own session file. */
+export type FeedItem =
+  | { kind: "person"; text: string; at: number | null; images: string[] }
+  | { kind: "agent"; text: string; at: number | null }
+  | { kind: "thinking"; text: string }
+  | {
+      kind: "action";
+      id: string;
+      tool: FeedTool;
+      name: string;
+      detail: string;
+      /** `null` while it still runs. */
+      output: string | null;
+      diff: string | null;
+      failed: boolean;
+      at: number | null;
+    }
+  | { kind: "note"; note: "compacted" | "interrupted" };
+export type FeedView = {
+  supported: boolean;
+  session: string | null;
+  stamp: string | null;
+  total: number;
+  /** `items` replace the page's items from this index on; `items: null` — nothing changed. */
+  start: number;
+  items: FeedItem[] | null;
+};
 export type ChatSource = "chatGpt" | "claudeAi" | "gemini";
 export type ChatListing = {
   source: ChatSource;
@@ -487,6 +516,8 @@ export const api = {
     call<void>("flow_start", { id, cols, rows, from: from ?? null }),
   /** The agent's sessions in the channel folder, the latest first. */
   flowSessions: (id: number) => call<SessionsView>("flow_sessions", { id }),
+  flowFeed: (id: number, session: string | null, stamp: string | null, have: number, all = false) =>
+    call<FeedView>("flow_feed", { id, session, stamp, have, all }),
   /** Export a session as a folder (conversation.md, media/, original/) inside `dest`; returns the folder. */
   flowSessionExport: (id: number, session: string, dest: string) =>
     call<string>("flow_session_export", { id, session, dest }),

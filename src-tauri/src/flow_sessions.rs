@@ -2,7 +2,9 @@
 //! pack, a `.md`, a web chat's export archive) into the channel, and keep files pasted into the channel. Starting a
 //! new or a chosen session is `flow_start` with `from` (see `flow_commands`).
 
+use std::collections::HashMap;
 use std::path::{Path, PathBuf};
+use std::sync::{Arc, LazyLock, Mutex};
 
 use serde::Serialize;
 use tauri::State;
@@ -10,7 +12,7 @@ use tauri::State;
 use crate::error::{AppError, AppResult};
 use crate::flow::sessions::{self, chats, pack};
 use crate::flow::transcripts::{Conversation, Meta};
-use crate::flow::{agents, drops};
+use crate::flow::{agents, drops, feed};
 use crate::state::AppState;
 use crate::store::{channels, local_messages};
 use crate::tr;
@@ -68,6 +70,107 @@ pub async fn flow_sessions(state: S<'_>, id: i64) -> AppResult<SessionsView> {
             supported: true,
             sessions: list,
             context_tokens,
+        })
+    })
+    .await
+}
+
+/// The part of a channel's chat the page doesn't have yet.
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct FeedView {
+    /// Whether the app can show this agent's conversation as a chat.
+    pub supported: bool,
+    /// The session shown: the one asked for, or the folder's latest.
+    pub session: Option<String>,
+    /// What the session looked like when read; the page sends it back so an unchanged session costs nothing.
+    pub stamp: Option<String>,
+    /// All the items the chat has.
+    pub total: usize,
+    /// `items` replace the page's items from this index on; `None` when nothing changed.
+    pub start: usize,
+    pub items: Option<Vec<feed::Item>>,
+}
+
+/// Items a page gets again from the end of what it has: a call's result lands on an item it already has.
+const FEED_AGAIN: usize = 30;
+/// Items a page gets at first; earlier ones on request (`all`).
+const FEED_FIRST: usize = 400;
+
+type FeedCache = HashMap<(String, String), (String, Arc<Vec<feed::Item>>)>;
+
+/// The channel's conversation as a chat: the session `session` (or the folder's latest), from item `have` on. `stamp`
+/// is what the page got last time for this session.
+#[tauri::command]
+pub async fn flow_feed(
+    state: S<'_>,
+    id: i64,
+    session: Option<String>,
+    stamp: Option<String>,
+    have: usize,
+    all: bool,
+) -> AppResult<FeedView> {
+    static CACHE: LazyLock<Mutex<FeedCache>> = LazyLock::new(Default::default);
+    let ch = channel(&state, id)?;
+    blocking(move || {
+        let env = agents::shell_env();
+        let none = |supported| FeedView {
+            supported,
+            session: None,
+            stamp: None,
+            total: 0,
+            start: 0,
+            items: None,
+        };
+        let Some(store) = sessions::store(&ch.agent) else {
+            return Ok(none(false));
+        };
+        let cwd = Path::new(&ch.dir);
+        let session = match session.filter(|s| sessions::valid_id(s)) {
+            Some(s) => s,
+            None => match sessions::latest(&ch.agent, cwd, &env) {
+                Some(s) => s.id,
+                None => return Ok(none(true)),
+            },
+        };
+        let key = (ch.agent.clone(), session.clone());
+        let cached = CACHE
+            .lock()
+            .unwrap_or_else(|e| e.into_inner())
+            .get(&key)
+            .cloned();
+        let Some(chat) = store.chat(cwd, &env, &session, cached.as_ref().map(|c| c.0.as_str()))
+        else {
+            return Ok(none(true));
+        };
+        let items = match (chat.items, cached) {
+            (Some(items), _) => {
+                let items = Arc::new(items);
+                CACHE
+                    .lock()
+                    .unwrap_or_else(|e| e.into_inner())
+                    .insert(key, (chat.stamp.clone(), items.clone()));
+                items
+            }
+            (None, Some((_, items))) => items,
+            (None, None) => return Ok(none(true)),
+        };
+        let total = items.len();
+        let unchanged = stamp.as_deref() == Some(chat.stamp.as_str()) && have == total;
+        let start = if have == 0 && !all {
+            total.saturating_sub(FEED_FIRST)
+        } else if all {
+            0
+        } else {
+            have.min(total).saturating_sub(FEED_AGAIN)
+        };
+        Ok(FeedView {
+            supported: true,
+            session: Some(session),
+            stamp: Some(chat.stamp),
+            total,
+            start,
+            items: (!unchanged).then(|| items[start..].to_vec()),
         })
     })
     .await

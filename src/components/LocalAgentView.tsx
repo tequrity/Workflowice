@@ -14,10 +14,19 @@ import {
   type LocalUsage,
 } from "../api";
 import { useLang, useT, type Key } from "../i18n";
-import { renderMarkdown } from "../lib/markdown";
 import { useApp } from "../state/app";
-import { Icon } from "./Icon";
+import { ActionRow, Diff, Markdown } from "./ChatParts";
+import { Icon, type IconName } from "./Icon";
 import { Confirm } from "./ui";
+
+const LOCAL_TOOL_ICON: Partial<Record<Key, IconName>> = {
+  "local.tool.list": "folder",
+  "local.tool.read": "file",
+  "local.tool.search": "search",
+  "local.tool.write": "filePlus",
+  "local.tool.edit": "edit",
+  "local.tool.run": "terminal",
+};
 
 /** What a tool call did, in one short line. */
 export function toolLine(name: string, rawArgs: string): { key: Key; detail: string } {
@@ -46,59 +55,34 @@ export function toolLine(name: string, rawArgs: string): { key: Key; detail: str
   }
 }
 
-/** A diff line's look: added, removed, a hunk header or context. */
-function diffClass(line: string): string {
-  if (line.startsWith("+++") || line.startsWith("---")) return "hunk";
-  if (line.startsWith("+")) return "add";
-  if (line.startsWith("-")) return "del";
-  if (line.startsWith("@@")) return "hunk";
-  return "";
-}
-
-function Diff({ text }: { text: string }) {
-  return (
-    <pre className="local-diff">
-      {text.split("\n").map((l, i) => (
-        <div key={i} className={diffClass(l)}>
-          {l || " "}
-        </div>
-      ))}
-    </pre>
-  );
-}
-
-function Markdown({ text }: { text: string }) {
-  const html = useMemo(() => renderMarkdown(text), [text]);
-  return <div className="local-md" dangerouslySetInnerHTML={{ __html: html }} />;
-}
-
 /** One message of the conversation. Tool results are shown under the call that asked for them. */
 function Message({ m, results }: { m: LocalMessage; results: Map<string, string> }) {
   const t = useT();
   if (m.role === "user") {
-    return <div className="local-msg user">{m.content}</div>;
+    return <div className="local-msg user content-card msg-card">{m.content}</div>;
   }
   if (m.role !== "assistant") return null;
   return (
     <div className="local-msg agent stack" style={{ gap: 6 }}>
       {m.reasoning_content && (
-        <details className="local-think">
-          <summary className="muted small">{t("local.thinking")}</summary>
-          <div className="small muted local-pre">{m.reasoning_content}</div>
-        </details>
+        <ActionRow icon="info" what={t("local.thinking")}>
+          <div className="small muted local-pre chat-think-text">{m.reasoning_content}</div>
+        </ActionRow>
       )}
       {m.content && <Markdown text={m.content} />}
       {(m.tool_calls ?? []).map((c) => {
         const l = toolLine(c.function.name, c.function.arguments);
         const out = results.get(c.id);
         return (
-          <details key={c.id} className="local-tool">
-            <summary className="small">
-              <span className="muted">{t(l.key)}</span> <code>{l.detail}</code>
-              {out === undefined && <span className="muted"> …</span>}
-            </summary>
-            {out !== undefined && <pre className="local-out small">{out}</pre>}
-          </details>
+          <ActionRow
+            key={c.id}
+            icon={LOCAL_TOOL_ICON[l.key] ?? "steps"}
+            what={t(l.key)}
+            detail={l.detail}
+            running={out === undefined}
+          >
+            {out !== undefined && out !== "" ? <pre className="local-out small">{out}</pre> : null}
+          </ActionRow>
         );
       })}
     </div>

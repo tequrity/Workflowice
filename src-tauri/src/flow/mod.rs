@@ -15,6 +15,8 @@ pub mod detail;
 #[cfg(desktop)]
 pub mod drops;
 #[cfg(desktop)]
+pub mod feed;
+#[cfg(desktop)]
 pub mod git;
 #[cfg(desktop)]
 pub mod logs;

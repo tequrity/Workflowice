@@ -103,6 +103,37 @@ export function channelText(id: number): string {
   return e ? bufferText(e.t.buffer.active) : "";
 }
 
+/** The rows on the channel's screen now (what the agent shows), as text; empty if the channel has no terminal yet. */
+export function screenLines(id: number): string[] {
+  const e = cache.get(id);
+  if (!e) return [];
+  const b = e.t.buffer.active;
+  const out: string[] = [];
+  for (let y = 0; y < e.t.rows; y++) out.push(b.getLine(b.viewportY + y)?.translateToString(true) ?? "");
+  return out;
+}
+
+/** Type a message into the agent as a paste (it arrives whole, line breaks included) and press Enter, without moving
+ *  focus to the terminal (the chat keeps it). `false` if the channel has no terminal. */
+export function typeIntoAgent(id: number, text: string): boolean {
+  const e = cache.get(id);
+  if (!e) return false;
+  e.t.paste(text);
+  setTimeout(() => sendInput(id, "\r"), 80);
+  return true;
+}
+
+/** Send keys to the agent as typed (a menu choice, Esc, an arrow). */
+export function sendKeys(id: number, data: string): void {
+  sendInput(id, data);
+}
+
+/** Keep pasted or dropped files for the channel and return their paths, quoted, ready to type. */
+export async function keepForChannel(id: number, files: File[]): Promise<string> {
+  const paths = await keepFiles(files, (name, bytes) => api.flowFileSave(id, name, bytes));
+  return promptText(paths);
+}
+
 /** Return focus to the on-screen channel terminal (after the split menu, renaming). One frame later, because
  *  closing menus and dialogs still hand focus back to the button that opened them. */
 export function focusTerminal(id: number): void {

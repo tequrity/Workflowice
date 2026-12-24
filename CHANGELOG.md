@@ -4,6 +4,25 @@ All notable changes to Workflowice are documented in this file. The format is ba
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project follows
 [Semantic Versioning](https://semver.org/).
 
+## [0.64.0] — 2026-12-24
+
+### Added
+
+- **A chat window for agents in Flow** — Claude Code, Codex, Gemini CLI and OpenCode channels now open as a chat in the
+  app's style instead of a bare terminal: your messages on the right, the agent's answers as formatted text, and what
+  it did (read, edited, ran, searched) as short lines that open to the diff or the command's output. Write at the
+  bottom (Enter sends, Shift+Enter for a new line), attach or paste files, stop an answer. When the agent asks for
+  permission or offers a choice, a card shows its screen with key buttons (1, 2, 3, arrows, Enter, Esc) and **Open the
+  terminal**. The **Chat / Terminal** switch above the agent shows the same agent and conversation and is remembered per
+  channel.
+- The agent still runs as its own unmodified program in the terminal, with your sign-in: the chat reads the agent's own
+  record of the conversation and types your messages into the terminal, so nothing about how you sign in or what you
+  pay changes.
+
+### Changed
+
+- Your own agent's chat uses the same action lines and message cards as the agent chat.
+
 ## [0.63.0] — 2026-12-24
 
 ### Added
