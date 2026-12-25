@@ -1694,6 +1694,7 @@ export const ptBR: Record<Key, string> = {
     "Escreva aos agentes, responda às perguntas deles, veja o terminal e os arquivos. Os agentes rodam no computador.",
   "remote.firstWhere": "O código para conectar aparece no PC: Configurações → Acesso ao Flow → Conectar dispositivo.",
   "remote.noChannels": "Este computador ainda não tem canais.",
+  "remote.choose": "Este canal não existe mais. Escolha outro.",
   "remote.newChannel": "Novo canal em “{name}”",
   "remote.projectsRoot": "Pasta de projetos",
   "remote.folderUp": "Subir uma pasta",

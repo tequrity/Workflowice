@@ -1625,6 +1625,7 @@ export const ar: Record<Key, string> = {
   "remote.firstBody": "اكتب للوكلاء، وأجب عن أسئلتهم، وشاهد الطرفية والملفات. الوكلاء أنفسهم يعملون على الحاسوب.",
   "remote.firstWhere": "رمز التوصيل يعرضه الحاسوب: الإعدادات ← الوصول إلى Flow ← توصيل جهاز.",
   "remote.noChannels": "لا توجد قنوات على هذا الحاسوب بعد.",
+  "remote.choose": "لم تعد هذه القناة موجودة. اختر قناة أخرى.",
   "remote.newChannel": "قناة جديدة على «{name}»",
   "remote.projectsRoot": "مجلد المشاريع",
   "remote.folderUp": "المجلد الأعلى",

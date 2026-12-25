@@ -64,10 +64,10 @@ import { refreshGit, useGit } from "../lib/gitStore";
 import { setPin, setViewOf, viewOf, type ChannelView } from "../lib/flowChat";
 import { isAgentCli } from "../lib/flowSessions";
 import { isAndroid } from "../lib/platform";
-import { pickChannel } from "../lib/remoteFlow";
 import { foldedOf, setWatched, toggleFold, type RemotePick } from "../lib/remotePick";
 import { refreshComputers, useStations, type Station } from "../lib/remoteStore";
 import { recall, remember } from "../lib/snapshot";
+import { useHeldChannel } from "../lib/useHeld";
 import type { RemoteChannel } from "../api/remote";
 import { AddComputer } from "../components/remote/pair/AddComputer";
 import { NewRemoteChannel } from "../components/remote/NewRemoteChannel";
@@ -650,7 +650,7 @@ function DesktopFlow() {
   const [farMenu, setFarMenu] = useState<{ ch: RemoteChannel; x: number; y: number } | null>(null);
   const [farMenuOf, setFarMenuOf] = useState<string | null>(null);
   const farAt = stations?.find((s) => s.computer.id === far?.computer) ?? null;
-  const farChannel = farAt?.channels ? pickChannel(farAt.channels, far?.uid) : null;
+  const farChannel = useHeldChannel(far?.computer ?? "", farAt?.channels ?? null, far?.uid);
   // The menu of the list may be of another computer than the one on the screen: each has its own actions.
   const farActions = useRemoteActions(farAt, (uid) => farAt && setFar({ computer: farAt.computer.id, uid }));
   const menuAt = stations?.find((s) => s.computer.id === farMenuOf) ?? null;
@@ -1421,7 +1421,14 @@ function DesktopFlow() {
         />
       )}
       {adding && (
-        <Modal title={t("remote.add")} onClose={() => setAdding(false)}>
+        <Modal
+          title={t("remote.add")}
+          onClose={() => {
+            setAdding(false);
+            // It may be connected already.
+            void refreshComputers().catch(fail);
+          }}
+        >
           <AddComputer
             dark={dark}
             onCancel={() => setAdding(false)}

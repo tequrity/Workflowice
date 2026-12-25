@@ -1671,6 +1671,7 @@ export const en: Record<Key, string> = {
     "Write to agents, answer their questions, see the terminal and files. The agents themselves run on the computer.",
   "remote.firstWhere": "The PC shows the code to connect: Settings → Access to Flow → Connect a device.",
   "remote.noChannels": "This computer has no channels yet.",
+  "remote.choose": "This channel is gone. Choose another one.",
   "remote.newChannel": "New channel on “{name}”",
   "remote.projectsRoot": "Projects folder",
   "remote.folderUp": "Up one folder",

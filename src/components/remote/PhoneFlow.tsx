@@ -4,10 +4,11 @@
 import { useEffect, useState } from "react";
 import type { RemoteChannel } from "../../api/remote";
 import { useT, type Key } from "../../i18n";
-import { hasChat, pickChannel, remoteState, waitingFirst, type RemoteViewKind } from "../../lib/remoteFlow";
+import { hasChat, remoteState, waitingFirst, type RemoteViewKind } from "../../lib/remoteFlow";
 import { setWatched } from "../../lib/remotePick";
-import { confirmed, refreshComputers, useStations, type Station } from "../../lib/remoteStore";
+import { confirmed, isOpen, refreshComputers, useStations, type Station } from "../../lib/remoteStore";
 import { useSecureScreen } from "../../lib/secureScreen";
+import { useHeldChannel } from "../../lib/useHeld";
 import { useSaved } from "../../lib/useSaved";
 import { useApp } from "../../state/app";
 import type { MenuItem } from "../ActionMenu";
@@ -50,11 +51,17 @@ function Unlocked() {
   const [making, setMaking] = useState(false);
   const word = useContactWord();
 
-  const station = pickStation(stations ?? [], saved?.computer);
+  // The computer on the screen stays there when another one answers first.
+  const [held, setHeld] = useState<string>();
+  const station = pickStation(
+    stations ?? [],
+    stations?.some((s) => s.computer.id === saved?.computer) ? saved?.computer : held,
+  );
   const computer = station?.computer.id ?? "";
-  const shown = station?.contact === "online" || station?.contact === "waiting";
+  const shown = isOpen(station);
+  if (station && (shown || station.contact === "confirm") && held !== computer) setHeld(computer);
   const list = station?.channels ?? null;
-  const channel = shown && list ? pickChannel(list, saved?.channels[computer]) : null;
+  const channel = useHeldChannel(computer, shown ? list : null, saved?.channels[computer]);
   const panels = useRemotePanels(station, channel);
   const open = (id: string, uid?: string) => {
     const next: Saved = { computer: id, channels: { ...saved?.channels, ...(uid ? { [id]: uid } : {}) } };
@@ -235,8 +242,10 @@ function Unlocked() {
             </div>
           ) : !channel ? (
             <div className="remote-stage center">
-              <p className="muted">{t(list ? "remote.noChannels" : "common.loading")}</p>
-              {list && station.level === "control" && (
+              <p className="muted">
+                {t(!list ? "common.loading" : list.length ? "remote.choose" : "remote.noChannels")}
+              </p>
+              {list?.length === 0 && station.level === "control" && (
                 <button className="btn primary" onClick={() => setMaking(true)}>
                   <Icon name="plus" size={18} />
                   {t("flow.newChannel")}
@@ -288,7 +297,7 @@ function Unlocked() {
           </div>
         </Modal>
       )}
-      {sheet === "chans" && (
+      {sheet === "chans" && shown && (
         <Modal sheet title={`${t("flow.channels")} · ${name}`} onClose={() => setSheet(null)}>
           <div>
             {waitingFirst(list ?? []).map((c: RemoteChannel) => (
@@ -339,7 +348,7 @@ function Unlocked() {
           </div>
         </Modal>
       )}
-      {making && (
+      {making && shown && (
         <NewRemoteChannel
           station={station}
           onClose={() => setMaking(false)}

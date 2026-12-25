@@ -227,14 +227,17 @@ pub fn key(s: &str) -> TextResult<EndpointId> {
 
 /// A few seats shared by many: at most `total` at once and at most `each` for one key. A seat is given back on drop.
 pub(crate) struct Seats<K: Eq + Hash + Copy> {
-    taken: Arc<Mutex<HashMap<K, usize>>>,
+    taken: Arc<Mutex<Taken<K>>>,
     total: usize,
     each: usize,
 }
 
+/// By whether the key is proven: somebody who forges a key must not use up what belongs to its real owner.
+type Taken<K> = HashMap<(K, bool), usize>;
+
 pub(crate) struct Seat<K: Eq + Hash + Copy> {
-    taken: Arc<Mutex<HashMap<K, usize>>>,
-    key: K,
+    taken: Arc<Mutex<Taken<K>>>,
+    key: (K, bool),
 }
 
 impl<K: Eq + Hash + Copy> Seats<K> {
@@ -247,21 +250,26 @@ impl<K: Eq + Hash + Copy> Seats<K> {
     }
 
     pub fn take(&self, key: K) -> Option<Seat<K>> {
-        self.take_of(self.total, key)
+        self.take_as((key, true))
     }
 
-    /// A seat for an address that hasn't proved it receives our packets, while at least half of them are free. After
-    /// that such an address has to prove itself first, so forged ones can never take the other half.
+    /// A seat for an address that hasn't proved it receives our packets. Such ones get at most half of the seats and are
+    /// counted apart, so forged addresses keep nobody out who has a proof, not even the owner of the address they forge.
     ///
     /// Asking everybody for the proof would be simpler, but it is good for one address only, and a device with two ways
     /// here (Wi-Fi and a VPN) sends its answer over both: the one that doesn't fit ends the attempt.
     pub fn take_unproven(&self, key: K) -> Option<Seat<K>> {
-        self.take_of(self.total / 2, key)
+        self.take_as((key, false))
     }
 
-    fn take_of(&self, total: usize, key: K) -> Option<Seat<K>> {
+    fn take_as(&self, key: (K, bool)) -> Option<Seat<K>> {
         let mut m = lock(&self.taken);
-        if m.values().sum::<usize>() >= total || m.get(&key).copied().unwrap_or(0) >= self.each {
+        let all: usize = m.values().sum();
+        let unproven: usize = m.iter().filter(|(k, _)| !k.1).map(|(_, n)| n).sum();
+        if all >= self.total
+            || (!key.1 && unproven >= self.total / 2)
+            || m.get(&key).copied().unwrap_or(0) >= self.each
+        {
             return None;
         }
         *m.entry(key).or_default() += 1;

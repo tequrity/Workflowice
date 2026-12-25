@@ -218,29 +218,32 @@ done
 styles=(a b c cyber diesel matrix glass cathedral heraldic grimoire citadel winter)
 for style in "${styles[@]}"; do
   for theme in light dark; do
-    for variant in "rch=shop&rview=chat" "rch=shop&rview=term" "rch=shop&rview=git" "rch=api&rview=menu"; do
-      check "remote on a phone $style $theme $variant" "360,780" "layout=1&page=flow&ua=android&remote=1&style=$style&theme=$theme&$variant"
+    for variant in "rch=shop&rview=chat" "rch=shop&rview=term" "rch=shop&rview=git" "rch=api&rview=menu" "rview=words" "remote=confirm"; do
+      # The last `remote` would be ignored after another one.
+      [[ "$variant" == remote=* ]] && mode="" || mode="remote=1&"
+      check "remote on a phone $style $theme $variant" "360,780" "layout=1&page=flow&ua=android&${mode}style=$style&theme=$theme&$variant"
     done
     check "remote on a PC $style $theme" "1100,800" "layout=1&page=flow&remote=1&rview=shop&style=$style&theme=$theme"
   done
 done
 for size in 360,640 390,844 412,915; do
   for variant in "remote=1&rch=shop&rview=chat" "remote=unclear&rch=shop&rview=chat" "remote=1&rch=api&rview=chat" "remote=1&rch=shop&rview=files" \
-    "remote=1&rview=pcs" "remote=1&rview=chans" "remote=1&rview=more" "remote=1&rpc=studio" "remote=1&rpc=home" "remote=broken" "remote=empty"; do
+    "remote=confirm" "remote=1&rview=add" "remote=1&rview=hand" "remote=1&rview=words" "remote=1&rview=pcs" "remote=1&rview=chans" "remote=1&rview=more" "remote=1&rpc=studio" "remote=1&rpc=home" "remote=broken" "remote=empty"; do
     check "remote $size $variant" "$size" "layout=1&page=flow&ua=android&$variant"
     check "remote large text $size $variant" "$size" "layout=1&page=flow&ua=android&rfs=130%25&$variant"
   done
 done
 for lang in en id de es fr pt-BR hi bn ar ja zh-CN; do
-  for variant in "remote=1&rch=shop&rview=chat" "remote=1&rch=shop&rview=term" "remote=1&rview=menu" "remote=1&rpc=home" "remote=1&rpc=studio" "remote=empty"; do
+  for variant in "remote=1&rch=shop&rview=chat" "remote=1&rch=shop&rview=term" "remote=1&rview=menu" "remote=1&rpc=home" "remote=1&rpc=studio" "remote=empty" \
+    "remote=confirm" "remote=1&rview=hand" "remote=1&rview=words"; do
     check "remote $lang $variant" "360,780" "layout=1&page=flow&ua=android&lang=$lang&$variant"
   done
-  for variant in "remote=1&rview=shop" "remote=1&rview=off"; do
+  for variant in "remote=1&rview=shop" "remote=1&rview=off" "remote=1&rview=words"; do
     check "remote on a PC $lang $variant" "1100,800" "layout=1&page=flow&lang=$lang&$variant"
   done
 done
 for size in 900,700 1280,800 1920,1080; do
-  for variant in "remote=1&rview=here" "remote=1&rview=shop" "remote=1&rview=term" "remote=1&rview=off" "remote=broken&rview=shop"; do
+  for variant in "remote=1&rview=here" "remote=1&rview=add" "remote=1&rview=words" "remote=1&rview=shop" "remote=1&rview=term" "remote=1&rview=off" "remote=broken&rview=shop"; do
     check "remote on a PC $size $variant" "$size" "layout=1&page=flow&$variant"
   done
 done

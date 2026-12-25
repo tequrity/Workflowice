@@ -1,6 +1,6 @@
 // The own agent: Settings (start/stop, the two "without asking" switches, conversation sync between own computers) and
 // the conversation in Flow (a list per project; a request to change a file is answered with the user's decision).
-import { fireEvent, render, screen, within } from "@testing-library/react";
+import { fireEvent, render, screen, within, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { LocalConfig, LocalInfo, LocalPeers } from "../api";
 
@@ -154,7 +154,13 @@ describe("The own agent's conversation", () => {
     });
     render(<LocalAgentView channel={channel} onSettings={() => {}} />);
     expect(await screen.findByText(/хоче змінити a\.py/)).toBeTruthy();
-    fireEvent.click(screen.getByRole("button", { name: /^Дозволити$/ }));
+    const allow = screen.getByRole<HTMLButtonElement>("button", { name: /^Дозволити$/ });
+    // It came while the person was typing or tapping: the next key or tap isn't an answer.
+    expect(document.activeElement).not.toBe(allow);
+    fireEvent.click(allow);
+    expect(api.localAnswer).not.toHaveBeenCalled();
+    await waitFor(() => expect(allow.disabled).toBe(false));
+    fireEvent.click(allow);
     expect(api.localAnswer).toHaveBeenCalledWith(3, "allow");
   });
 

@@ -1705,6 +1705,7 @@ export const de: Record<Key, string> = {
     "Schreiben Sie Agenten, beantworten Sie ihre Fragen, sehen Sie Terminal und Dateien. Die Agenten selbst laufen auf dem Computer.",
   "remote.firstWhere": "Den Code zum Verbinden zeigt der PC: Einstellungen → Zugriff auf Flow → Gerät verbinden.",
   "remote.noChannels": "Auf diesem Computer gibt es noch keine Kanäle.",
+  "remote.choose": "Diesen Kanal gibt es nicht mehr. Wählen Sie einen anderen.",
   "remote.newChannel": "Neuer Kanal auf „{name}“",
   "remote.projectsRoot": "Projektordner",
   "remote.folderUp": "Einen Ordner höher",

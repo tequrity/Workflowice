@@ -124,6 +124,17 @@ fn offline() -> AppError {
     AppError::Remote("remote_offline", Msg::RemoteOffline.into())
 }
 
+/// No terminal is larger than this (the same limit as `host::dispatch`). The page takes memory for every cell, so a size
+/// made up by the other computer could bring the app down.
+const LARGEST: (u16, u16) = (500, 200);
+
+/// Cut a size inside a frame down to [`LARGEST`].
+fn limit(size: &mut [u8]) -> Result<(), Code> {
+    let (c, r) = term::parse_size(size).ok_or(Code::Malformed)?;
+    size.copy_from_slice(&term::size(c.min(LARGEST.0), r.min(LARGEST.1)));
+    Ok(())
+}
+
 struct View {
     computer: String,
     channel: String,
@@ -166,6 +177,8 @@ impl Track {
                     return Err(Code::Malformed);
                 }
                 frame.drain(1..5);
+                // Now: the kind, then the header with the size at its end.
+                limit(&mut frame[HEADER - 3..=HEADER])?;
                 Ok(frame)
             }
             term::OUTPUT => {
@@ -177,7 +190,11 @@ impl Track {
                 }
                 Ok(frame)
             }
-            term::SIZE | term::REFUSED | term::END => Ok(frame),
+            term::SIZE => {
+                limit(&mut frame[1..])?;
+                Ok(frame)
+            }
+            term::REFUSED | term::END => Ok(frame),
             // The kinds the app itself sends to the page.
             _ => Err(Code::Malformed),
         }
@@ -357,6 +374,19 @@ mod tests {
         t.take(output(b"12345")).unwrap();
         t.take(vec![term::SIZE, 80, 0, 24, 0]).unwrap();
         assert_eq!(t.seen().unwrap().end, 105);
+    }
+
+    #[test]
+    fn a_huge_size_is_cut_down() {
+        let mut t = Track::default();
+        let mut f = screen(0, 1, b"");
+        let at = f.len() - 4;
+        f[at..].copy_from_slice(&[0xFF; 4]);
+        let got = t.take(f).unwrap();
+        assert_eq!(term::parse_size(&got[18..22]), Some(LARGEST));
+        let got = t.take(vec![term::SIZE, 0xFF, 0xFF, 24, 0]).unwrap();
+        assert_eq!(term::parse_size(&got[1..]), Some((LARGEST.0, 24)));
+        assert!(t.take(vec![term::SIZE, 1]).is_err());
     }
 
     #[test]

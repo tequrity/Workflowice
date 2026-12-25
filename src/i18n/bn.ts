@@ -1631,6 +1631,7 @@ export const bn: Record<Key, string> = {
   "remote.firstBody": "এজেন্টকে লিখুন, তাদের প্রশ্নের উত্তর দিন, টার্মিনাল ও ফাইল দেখুন। এজেন্টরা কম্পিউটারেই চলে।",
   "remote.firstWhere": "যুক্ত করার কোড PC দেখায়: সেটিংস → Flow-এ অ্যাক্সেস → ডিভাইস যুক্ত করুন।",
   "remote.noChannels": "এই কম্পিউটারে এখনও কোনো চ্যানেল নেই।",
+  "remote.choose": "এই চ্যানেলটি আর নেই। অন্য একটি বেছে নিন।",
   "remote.newChannel": "“{name}”-এ নতুন চ্যানেল",
   "remote.projectsRoot": "প্রজেক্ট ফোল্ডার",
   "remote.folderUp": "এক ফোল্ডার ওপরে",

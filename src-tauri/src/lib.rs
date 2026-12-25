@@ -51,6 +51,7 @@ mod reminders;
 pub mod remote;
 pub mod revocations;
 pub mod state;
+mod stay;
 pub mod store;
 pub mod sync;
 pub mod sync_commands;
@@ -379,6 +380,7 @@ pub fn run() {
     #[cfg(target_os = "android")]
     let builder = builder.plugin(remote::presence::plugin());
     builder
+        .plugin(stay::plugin())
         .plugin(log_plugin())
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_opener::init())

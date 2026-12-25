@@ -3,7 +3,7 @@ import { useCallback, useEffect, useState, type ReactNode } from "react";
 import { remote, type RemoteChannel } from "../../../api/remote";
 import { useT } from "../../../i18n";
 import { readRemoteConversation } from "../../../lib/remoteFiles";
-import type { Station } from "../../../lib/remoteStore";
+import { isOpen, type Station } from "../../../lib/remoteStore";
 import { useApp } from "../../../state/app";
 import { ChannelCosts } from "../../ChannelCosts";
 import { ConversationSearch, type FoundHit } from "../../ConversationSearch";
@@ -49,7 +49,7 @@ export function useRemotePanels(station: Station | null, channel: RemoteChannel 
   }, [panel, close]);
 
   let node: ReactNode = null;
-  if (station && panel) {
+  if (station && panel && isOpen(station)) {
     if (panel.kind === "file") node = <RemoteFile station={station} path={panel.path} onClose={close} />;
     else if (panel.kind === "conv")
       node = <ConversationView key={panel.id} read={readConv} turn={panel.turn} query={panel.query} onClose={close} />;
@@ -67,7 +67,7 @@ export function useRemotePanels(station: Station | null, channel: RemoteChannel 
       );
   }
   const name = station?.computer.name ?? "";
-  const dialog = searching && station && (
+  const dialog = searching && station && isOpen(station) && (
     <ConversationSearch
       search={search}
       title={t("remote.searchTitle", { name })}

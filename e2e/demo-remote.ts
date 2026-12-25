@@ -280,6 +280,11 @@ export function demoRemote(mode: string | null, uk: boolean) {
     },
     remote_probe: () => ({ ms: 4, level: "control", confirm: false }),
     remote_wake: () => undefined,
+    remote_presence_state: () => ({ problem: null, code: true }),
+    remote_presence: () => "cancelled",
+    remote_pair_start: () => ({ name: say("Ноутбук", "Laptop"), words: ["orbit", "velvet", "canyon", "maple"] }),
+    remote_pair_confirm: () => new Promise(() => {}),
+    remote_pair_cancel: () => undefined,
     remote_call: (a: Args) => {
       const [[name, args]] = Object.entries(a.op as Record<string, Args>);
       return op(a.computer as string, name, args);

@@ -633,6 +633,11 @@ check(box && box.y > vh * 0.8, "sections are at the bottom of the screen");
 if (phase !== "fresh") {
   await section("Flow");
   await page.getByRole("button", { name: "Додати комп'ютер" }).waitFor();
+  // Whatever a text of another computer managed to do, the window never leaves the app (src-tauri/src/stay.rs).
+  await page.evaluate(() => location.assign("https://example.invalid/"));
+  await page.waitForTimeout(1500);
+  await page.getByRole("button", { name: "Додати комп'ютер" }).waitFor();
+  check(/^https?:\/\/tauri\.localhost\//.test(page.url()), "the window does not go to another site");
   check(true, "Flow offers to add a computer");
   await section("Чат");
 }

@@ -1708,6 +1708,7 @@ export const fr: Record<Key, string> = {
     "Écrivez aux agents, répondez à leurs questions, voyez le terminal et les fichiers. Les agents, eux, tournent sur l'ordinateur.",
   "remote.firstWhere": "Le PC affiche le code de connexion : Paramètres → Accès à Flow → Connecter un appareil.",
   "remote.noChannels": "Cet ordinateur n'a pas encore de canaux.",
+  "remote.choose": "Ce canal n'existe plus. Choisissez-en un autre.",
   "remote.newChannel": "Nouveau canal sur « {name} »",
   "remote.projectsRoot": "Dossier des projets",
   "remote.folderUp": "Dossier parent",

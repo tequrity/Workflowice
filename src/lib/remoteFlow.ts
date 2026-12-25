@@ -22,7 +22,7 @@ export function waitingFirst<C extends Pick<RemoteChannel, "waiting">>(list: C[]
   return [...list.filter((c) => c.waiting), ...list.filter((c) => !c.waiting)];
 }
 
-/** The channel to open: the one chosen before, else one that waits, else the first. */
+/** The channel to open first: the one chosen before, else one that waits, else the first. Pages use `useHeldChannel`. */
 export function pickChannel(list: RemoteChannel[], uid: string | null | undefined): RemoteChannel | null {
   return list.find((c) => c.uid === uid) ?? waitingFirst(list)[0] ?? null;
 }
@@ -46,69 +46,90 @@ export type Question = {
   /** The options that surely mean "yes, once" and "no". `null`: unclear, the person has to choose by number. */
   yes: AskOption | null;
   no: AskOption | null;
+  /** Lines of the screen the options take, the second not included. */
+  from: number;
+  to: number;
 };
 
 const FRAME = /^[\s│┃|║]+|[\s│┃|║]+$/g;
 const OPTION = /^(?:[❯›>▶●◉→]\s*)?([1-9])[.)]\s+(\S.*)$/;
 const CHOSEN = /^[❯›>▶●◉→]/;
+/** The bottom of a frame. */
+const EDGE = /^[╰└┗╚─━═╯┘┛╝\s]+$/;
 const YES = /^(yes|allow|approve|accept|proceed|continue)\b/i;
-const NO = /^(no|deny|reject|decline|cancel|don['’]t)\b/i;
-/** A "yes" to more than this one question. */
+const NO = /^(no|deny|reject|decline|cancel)\b/i;
+/** An answer to more than this one question. */
 const FOREVER = /always|all\b|don['’]t ask|session|every|auto|remember|trust/i;
 const YES_NO = /[[(](?:y\/n|yes\/no)(?:\/a)?[\])]\s*[:?]?\s*$/i;
 
+/** How far a line is from the left edge or the frame. */
+const indentOf = (line: string): number => /^(?:\s*[│┃|║])?(\s*)/.exec(line)![1].length;
+
+type Row = { n: number; label: string; marked: boolean; from: number; to: number; indent: number };
+
 /**
  * The question on the agent's screen. Options are recognised only as a numbered menu from 1 with one of them marked, or
- * `[y/N]` on the last line; anything else is `null`, and the page offers plain keys instead of guessing.
+ * `[y/N]` on the last line; anything else is `null`, and the page offers plain keys instead of guessing. An option that
+ * goes on in the next lines is read whole: "for all future sessions" may be there.
  */
 export function questionOf(lines: string[]): Question | null {
   const rows = lines.map((l) => l.replace(FRAME, ""));
-  let run: { n: number; label: string; marked: boolean }[] = [];
-  let menu: typeof run = [];
-  for (const row of rows) {
+  let run: Row[] = [];
+  let menu: Row[] = [];
+  rows.forEach((row, i) => {
     const m = OPTION.exec(row);
+    const last = run.at(-1);
     if (!m) {
-      // Something else is chosen further down: the menu above is an old one. Otherwise a long option wraps, or an
-      // explanation stands between the options.
+      // Something else is chosen further down: the menu above is an old one.
       if (CHOSEN.test(row) && row.length > 1) run = menu = [];
-      continue;
+      else if (row && last && last.to === i && !EDGE.test(row) && indentOf(lines[i]) >= last.indent) {
+        last.label += ` ${row}`;
+        last.to = i + 1;
+      }
+      return;
     }
-    const o = { n: Number(m[1]), label: m[2].trim(), marked: CHOSEN.test(row) };
+    const marked = CHOSEN.test(row);
+    const indent = indentOf(lines[i]) + row.search(/\d/);
+    const o = { n: Number(m[1]), label: m[2].trim(), marked, from: i, to: i + 1, indent };
     if (o.n === 1) run = [o];
-    else if (o.n === run.length + 1) run.push(o);
-    else run = [];
+    else if (last && o.n === run.length + 1) {
+      // Whatever stands between two options says something about the first of them.
+      last.label = [last.label, ...rows.slice(last.to, i).filter(Boolean)].join(" ");
+      run.push(o);
+    } else run = [];
     // The last menu on the screen is the open one; numbered lists of an answer have no marked line.
     if (run.length > 1 && run.some((x) => x.marked)) menu = run;
-  }
+  });
   if (menu.length) {
     const options = menu.map((o) => ({ key: String(o.n), label: o.label }));
-    const yes = options.filter((o) => YES.test(o.label) && !FOREVER.test(o.label));
-    const no = options.filter((o) => NO.test(o.label));
-    return { options, yes: yes.length === 1 ? yes[0] : null, no: no.length === 1 ? no[0] : null };
+    const once = options.filter((o) => !FOREVER.test(o.label));
+    const yes = once.filter((o) => YES.test(o.label));
+    const no = once.filter((o) => NO.test(o.label));
+    return {
+      options,
+      yes: yes.length === 1 ? yes[0] : null,
+      no: no.length === 1 ? no[0] : null,
+      from: menu[0].from,
+      to: menu.at(-1)!.to,
+    };
   }
-  const last = [...rows].reverse().find((r) => r);
-  if (last && YES_NO.test(last)) {
+  let end = rows.length - 1;
+  while (end >= 0 && !rows[end]) end--;
+  if (end >= 0 && YES_NO.test(rows[end])) {
     const [yes, no] = [
       { key: "y", label: "y" },
       { key: "n", label: "n" },
     ];
-    return { options: [yes, no], yes, no };
+    return { options: [yes, no], yes, no, from: lines.length, to: lines.length };
   }
   return null;
 }
 
-/** The screen above the open menu: its options are buttons already. The whole screen if nothing is left above. */
+/** The screen without the open menu: its options are buttons already. The whole screen if nothing is left. */
 export function aboveOptions(lines: string[], q: Question | null): string[] {
   if (!q) return lines;
-  const first = q.options[0].label;
-  for (let i = lines.length - 1; i > 0; i--) {
-    const m = OPTION.exec(lines[i].replace(FRAME, ""));
-    if (m && m[1] === "1" && m[2].trim() === first) {
-      const above = lines.slice(0, i);
-      return above.some((l) => l.replace(FRAME, "")) ? above : lines;
-    }
-  }
-  return lines;
+  const rest = [...lines.slice(0, q.from), ...lines.slice(q.to)];
+  return rest.some((l) => l.replace(FRAME, "")) ? rest : lines;
 }
 
 // ── Long texts ──────────────────────────────────────────────────────────────

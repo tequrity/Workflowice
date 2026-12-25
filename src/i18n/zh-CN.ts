@@ -1576,6 +1576,7 @@ export const zhCN: Record<Key, string> = {
   "remote.firstBody": "给智能体写消息、回答它们的问题、查看终端和文件。智能体本身在电脑上运行。",
   "remote.firstWhere": "连接代码由电脑显示：设置 → 访问 Flow → 连接设备。",
   "remote.noChannels": "这台电脑上还没有通道。",
+  "remote.choose": "此频道已不存在。请选择其他频道。",
   "remote.newChannel": "在“{name}”上新建通道",
   "remote.projectsRoot": "项目文件夹",
   "remote.folderUp": "上一级文件夹",

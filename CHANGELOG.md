@@ -4,7 +4,7 @@ All notable changes to Workflowice are documented in this file. The format is ba
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project follows
 [Semantic Versioning](https://semver.org/).
 
-## [Unreleased]
+## [0.65.0] — 2026-12-25
 
 ### Added
 
@@ -32,6 +32,8 @@ All notable changes to Workflowice are documented in this file. The format is ba
 - **Forget** disconnects a computer at once and tells your other computers. PCs on 0.62–0.64 don't understand this:
   update all of them, and until then press **Forget** on those too.
 - A code for connecting computers closes after 5 wrong attempts, and an address without a port works.
+- The buttons that answer an agent's question wait half a second after the question appears, so that a tap or a key meant
+  for something else isn't taken for an answer.
 - After you restore a backup, devices and computers have to be allowed again.
 
 ### Fixed
@@ -39,6 +41,9 @@ All notable changes to Workflowice are documented in this file. The format is ba
 - An agent you stopped could start again by itself in the moment its session was closing.
 - Git status and changes no longer run programs named in a repository's own settings.
 - A copy of a profile on another computer gets its own key for conversation sync.
+- Your own agent's **Allow** no longer takes the keyboard while you are typing: the next Space or Enter could approve a
+  command you hadn't read.
+- HTML in an agent's answer is shown as text. It could cover the app's buttons or lead the window to a site.
 - Small coloured text (git marks, changes, selected tabs) is readable in every style, in light and dark.
 
 ## [0.64.0] — 2026-12-24

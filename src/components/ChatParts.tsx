@@ -1,6 +1,6 @@
 // Pieces both agent chats draw with (the own agent's and a CLI agent's channel chat): Markdown answers and diffs.
 import { useMemo, type ReactNode } from "react";
-import { renderMarkdown } from "../lib/markdown";
+import { renderAgent } from "../lib/markdown";
 import { Icon, type IconName } from "./Icon";
 
 /** A diff line's look: added, removed, a hunk header or context. */
@@ -70,6 +70,6 @@ export function ActionRow({
 }
 
 export function Markdown({ text }: { text: string }) {
-  const html = useMemo(() => renderMarkdown(text), [text]);
+  const html = useMemo(() => renderAgent(text), [text]);
   return <div className="local-md" dangerouslySetInnerHTML={{ __html: html }} />;
 }

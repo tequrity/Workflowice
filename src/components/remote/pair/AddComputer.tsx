@@ -197,7 +197,14 @@ export function AddComputer({
             <Icon name="qr" size={20} />
             {t("pair.scan")}
           </button>
-          <button className="btn pair-wide" onClick={() => setPhase({ at: "hand" })}>
+          <button
+            className="btn pair-wide"
+            onClick={() => {
+              // The camera may still be opening: what it brings no longer counts.
+              attempt.current++;
+              setPhase({ at: "hand" });
+            }}
+          >
             {t("pair.byHand")}
           </button>
         </>
@@ -346,12 +353,17 @@ export function AddComputer({
   }
   return (
     <div className="pair">
-      <header className="topbar pair-top">
-        <button className="icon-btn" data-back aria-label={t("common.back")} title={t("common.back")} onClick={back}>
-          <Icon name="chevronLeft" />
-        </button>
-        <h1>{title}</h1>
-      </header>
+      {phone ? (
+        <header className="topbar pair-top">
+          <button className="icon-btn" data-back aria-label={t("common.back")} title={t("common.back")} onClick={back}>
+            <Icon name="chevronLeft" />
+          </button>
+          <h1>{title}</h1>
+        </header>
+      ) : (
+        // On a computer it stands in a window that has a title and a way out.
+        offer && <p className="pair-peer">{title}</p>
+      )}
       {body}
       {dialog}
     </div>

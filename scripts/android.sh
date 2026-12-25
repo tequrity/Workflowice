@@ -329,6 +329,7 @@ ANDROID_ALLOWED_PERMISSIONS=(
   android.permission.REQUEST_INSTALL_PACKAGES
   android.permission.UPDATE_PACKAGES_WITHOUT_USER_ACTION
   android.permission.ACCESS_LOCAL_NETWORK
+  android.permission.HIDE_OVERLAY_WINDOWS
   org.workflowice.Workflowice.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION
 )
 

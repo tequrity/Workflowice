@@ -118,7 +118,9 @@ export function RemotePane({
         ) : panels.node ? (
           panels.node
         ) : !channel ? (
-          <p className="muted chat-empty">{t(station.channels ? "remote.noChannels" : "common.loading")}</p>
+          <p className="muted chat-empty">
+            {t(!station.channels ? "common.loading" : station.channels.length ? "remote.choose" : "remote.noChannels")}
+          </p>
         ) : (
           <>
             <div className="flow-head row">

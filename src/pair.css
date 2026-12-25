@@ -244,3 +244,8 @@
 [data-style="citadel"][data-mode="light"] :is(.pair, .pair-stage) .btn.btn.primary {
   box-shadow: inset 0 0 0 100px rgba(0, 20, 30, 0.12);
 }
+/* On a computer: whom the words belong to. */
+.pair-peer {
+  margin: 0;
+  font-weight: 700;
+}

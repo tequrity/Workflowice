@@ -128,6 +128,13 @@ describe("a message", () => {
   });
 });
 
+/** A button of a question that has just come takes no tap for a moment. */
+const ready = async (name: string | RegExp) => {
+  const b = await screen.findByRole<HTMLButtonElement>("button", { name });
+  await waitFor(() => expect(b.disabled).toBe(false));
+  return b;
+};
+
 describe("a question of the agent", () => {
   beforeEach(() => {
     lines = MENU;
@@ -142,7 +149,10 @@ describe("a question of the agent", () => {
 
   it("is answered with the key of the option and the screen the person saw", async () => {
     await show({ c: { waiting: true } });
+    // Too soon: meant for what was here before.
     fireEvent.click(await screen.findByRole("button", { name: /No, stop/ }));
+    expect(sent("pressKey")).toHaveLength(0);
+    fireEvent.click(await ready(/No, stop/));
     await waitFor(() => expect(sent("pressKey")).toHaveLength(1));
     expect(sent("pressKey")[0]).toEqual(["a", "pressKey", { channel: "shop", key: "3", screen: "h7" }]);
   });
@@ -150,7 +160,7 @@ describe("a question of the agent", () => {
   it("is shown anew after a refused answer", async () => {
     refuse.pressKey = { code: "remote_screen_changed", message: "x" };
     await show({ c: { waiting: true } });
-    const button = await screen.findByRole("button", { name: /No, stop/ });
+    const button = await ready(/No, stop/);
     const before = sent("screen").length;
     fireEvent.click(button);
     await waitFor(() => expect(sent("screen").length).toBeGreaterThan(before));
@@ -160,7 +170,7 @@ describe("a question of the agent", () => {
   it("with unknown options offers plain keys, and Yes and No send nothing", async () => {
     lines = ["Update 3 packages?", "› patch only", "  cancel"];
     await show({ c: { waiting: true }, phone: true });
-    await screen.findByRole("button", { name: "Стрілка вниз" });
+    await ready("Стрілка вниз");
     fireEvent.click(screen.getByRole("button", { name: "Так" }));
     fireEvent.click(screen.getByRole("button", { name: "Ні" }));
     await act(async () => {});

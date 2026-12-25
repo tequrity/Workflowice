@@ -6,7 +6,7 @@ import { useLang, useT } from "../../i18n";
 import { setPin } from "../../lib/flowChat";
 import { sizeLabel } from "../../lib/flowSessions";
 import { channelKey, hasChat } from "../../lib/remoteFlow";
-import { noteFault, refreshChannels, type Station } from "../../lib/remoteStore";
+import { isOpen, noteFault, refreshChannels, type Station } from "../../lib/remoteStore";
 import { useApp } from "../../state/app";
 import type { MenuItem } from "../ActionMenu";
 import { Picker, when } from "../FlowSessions";
@@ -194,5 +194,9 @@ export function useRemoteActions(station: Station | null, select: (uid: string) 
         }}
       />
     );
-  return { items, dialogs, start: (ch: RemoteChannel) => void start(ch, { continue: {} }) };
+  return {
+    items,
+    dialogs: isOpen(station) ? dialogs : null,
+    start: (ch: RemoteChannel) => void start(ch, { continue: {} }),
+  };
 }

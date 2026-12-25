@@ -95,6 +95,40 @@ describe("Flow on a phone", () => {
     expect(names).toEqual(["", "shop", "api", "sh"]);
   });
 
+  it("stays on its channel when another one begins to wait, so no answer goes to the wrong agent", async () => {
+    stations = [station("a", { channels: [channel("api"), channel("shop")] })];
+    const { rerender } = await show();
+    expect(screen.getByText("stage a/api chat")).toBeTruthy();
+    stations = [station("a", { channels: [channel("api"), channel("shop", { waiting: true })] })];
+    rerender(<PhoneFlow />);
+    expect(screen.getByText("stage a/api chat")).toBeTruthy();
+    stations = [station("a", { channels: [channel("shop", { waiting: true })] })];
+    rerender(<PhoneFlow />);
+    expect(screen.queryByText(/^stage/)).toBeNull();
+    expect(screen.getByText(/Виберіть інший/)).toBeTruthy();
+  });
+
+  it("stays on its computer when another one answers first", async () => {
+    stations = [station("a", { contact: "confirm" }), station("b", { contact: "offline" })];
+    const { rerender } = await show();
+    stations = [station("a", { contact: "offline" }), station("b", { channels: [channel("video")] })];
+    rerender(<PhoneFlow />);
+    expect(screen.getByRole("button", { name: /PC a/ })).toBeTruthy();
+    expect(screen.queryByText(/^stage/)).toBeNull();
+  });
+
+  it("closes what was open over the channel when the confirmation lapses", async () => {
+    app.settings = { remoteOpen: { computer: "a", channels: { a: "api" } } };
+    const { rerender } = await show();
+    fireEvent.click(screen.getByRole("button", { name: "Дії з каналом" }));
+    fireEvent.click(within(screen.getByRole("dialog")).getByRole("button", { name: /Пошук/ }));
+    expect(screen.getByRole("dialog")).toBeTruthy();
+    stations = [station("a", { contact: "confirm" })];
+    rerender(<PhoneFlow />);
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(screen.getByText("confirm me")).toBeTruthy();
+  });
+
   it("remembers the channel of each computer", async () => {
     app.settings = { remoteOpen: { computer: "b", channels: { a: "api" } } };
     await show();

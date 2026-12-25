@@ -14,6 +14,7 @@ import {
 } from "../api";
 import { useLang, useT, type Key } from "../i18n";
 import { localSource, type OwnSource } from "../lib/ownAgent";
+import { useSteady } from "../lib/useHeld";
 import { useApp } from "../state/app";
 import { ActionRow, Diff, Markdown } from "./ChatParts";
 import { Icon, type IconName } from "./Icon";
@@ -91,6 +92,8 @@ function Message({ m, results }: { m: LocalMessage; results: Map<string, string>
 
 function AskCard({ ask, onAnswer }: { ask: LocalAsk; onAnswer: ((d: LocalDecision) => void) | null }) {
   const t = useT();
+  // It appears under the finger or while the person types: nothing here takes the focus or a tap at once.
+  const ready = useSteady(JSON.stringify(ask));
   return (
     <div className="local-ask raised stack" role="alertdialog" aria-live="assertive" style={{ gap: 8 }}>
       {ask.type === "write" ? (
@@ -106,14 +109,14 @@ function AskCard({ ask, onAnswer }: { ask: LocalAsk; onAnswer: ((d: LocalDecisio
       )}
       {onAnswer && (
         <div className="row wrap" style={{ gap: 8 }}>
-          <button className="btn primary sm" onClick={() => onAnswer("allow")} autoFocus>
+          <button className="btn primary sm" disabled={!ready} onClick={() => onAnswer("allow")}>
             <Icon name="check" size={15} />
             {t("local.allow")}
           </button>
-          <button className="btn sm" onClick={() => onAnswer("allowAll")}>
+          <button className="btn sm" disabled={!ready} onClick={() => onAnswer("allowAll")}>
             {t(ask.type === "write" ? "local.allowAllWrites" : "local.allowAllCommands")}
           </button>
-          <button className="btn sm" onClick={() => onAnswer("deny")}>
+          <button className="btn sm" disabled={!ready} onClick={() => onAnswer("deny")}>
             <Icon name="x" size={15} />
             {t("local.deny")}
           </button>

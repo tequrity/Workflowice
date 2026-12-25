@@ -1625,6 +1625,7 @@ export const hi: Record<Key, string> = {
   "remote.firstBody": "एजेंटों को लिखें, उनके सवालों के जवाब दें, टर्मिनल और फ़ाइलें देखें। एजेंट खुद कंप्यूटर पर चलते हैं।",
   "remote.firstWhere": "कनेक्ट करने का कोड PC दिखाता है: सेटिंग्स → Flow तक पहुंच → डिवाइस कनेक्ट करें।",
   "remote.noChannels": "इस कंप्यूटर पर अभी कोई चैनल नहीं है।",
+  "remote.choose": "यह चैनल अब नहीं है। कोई दूसरा चुनें।",
   "remote.newChannel": "“{name}” पर नया चैनल",
   "remote.projectsRoot": "प्रोजेक्ट फ़ोल्डर",
   "remote.folderUp": "एक फ़ोल्डर ऊपर",

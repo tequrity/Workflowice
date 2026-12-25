@@ -40,6 +40,9 @@ export type Station = {
   error: string | null;
 };
 
+/** Its content may be on the screen. Not before the person has confirmed their presence, and not after that lapsed. */
+export const isOpen = (s: Station | null): boolean => s?.contact === "online" || s?.contact === "waiting";
+
 type State = {
   /** `null`: the list hasn't been read yet. */
   stations: Station[] | null;

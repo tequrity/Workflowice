@@ -1679,6 +1679,7 @@ export const ja: Record<Key, string> = {
     "エージェントに書き、質問に答え、ターミナルとファイルを見られます。エージェント自体はコンピューターで動きます。",
   "remote.firstWhere": "接続用のコードは PC に表示されます：設定 → Flow へのアクセス → デバイスを接続。",
   "remote.noChannels": "このコンピューターにはまだチャンネルがありません。",
+  "remote.choose": "このチャンネルはもうありません。別のチャンネルを選んでください。",
   "remote.newChannel": "「{name}」に新しいチャンネル",
   "remote.projectsRoot": "プロジェクトフォルダー",
   "remote.folderUp": "上のフォルダーへ",

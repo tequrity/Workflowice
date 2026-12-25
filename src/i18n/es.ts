@@ -1697,6 +1697,7 @@ export const es: Record<Key, string> = {
     "Escribe a los agentes, responde a sus preguntas, mira el terminal y los archivos. Los agentes funcionan en el ordenador.",
   "remote.firstWhere": "El código para conectar lo muestra el PC: Ajustes → Acceso a Flow → Conectar un dispositivo.",
   "remote.noChannels": "Este ordenador aún no tiene canales.",
+  "remote.choose": "Este canal ya no existe. Elige otro.",
   "remote.newChannel": "Nuevo canal en «{name}»",
   "remote.projectsRoot": "Carpeta de proyectos",
   "remote.folderUp": "Subir una carpeta",

@@ -17,6 +17,8 @@
     <!-- Sync with a PC at home or over a VPN. Android 17+ asks the user, at the moment such an address is needed
          (LocalNetwork.kt); older versions don't know this permission. -->
     <uses-permission android:name="android.permission.ACCESS_LOCAL_NETWORK" />
+    <!-- No windows of other apps over Flow of another computer (SecureScreen.kt). Granted without a question. -->
+    <uses-permission android:name="android.permission.HIDE_OVERLAY_WINDOWS" />
     <uses-feature android:name="android.hardware.camera.any" android:required="false" />
     <uses-feature android:name="android.hardware.camera" android:required="false" />
 

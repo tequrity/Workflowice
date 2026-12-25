@@ -1,5 +1,5 @@
 import DOMPurify from "dompurify";
-import { attToUrl, forgetRendered, renderMarkdown, renderText, renderReport, urlToAtt } from "./markdown";
+import { attToUrl, forgetRendered, renderAgent, renderMarkdown, renderText, renderReport, urlToAtt } from "./markdown";
 
 const toUrl = (id: string) => `wffile://localhost/${id}`;
 
@@ -19,6 +19,33 @@ describe("markdown", () => {
     expect(html).toContain("<strong>жирний</strong>");
     expect(html).not.toContain("onerror");
     expect(html).not.toContain("<script");
+  });
+});
+
+describe("what an agent wrote", () => {
+  const nasty = [
+    "<style>.chat-screen{display:none}</style>",
+    '<div style="position:fixed;inset:0">Yes</div>',
+    '<form action="https://example.com"><button>Yes</button></form>',
+    '<map name="m"><area href="https://example.com" shape="default"></map>',
+    '<svg><a xlink:href="https://example.com"><text>x</text></a></svg>',
+    '<p class="btn primary" id="root">x</p>',
+  ];
+  it("has no HTML of its own: it can neither cover the app's buttons nor lead away from the app", () => {
+    for (const n of nasty) {
+      const box = document.createElement("div");
+      box.innerHTML = renderAgent(`before\n\n${n}\n\nafter ${n}`);
+      expect(box.querySelector("style,form,button,map,area,svg,[style],[class],[id]"), n).toBeNull();
+      expect(box.textContent, n).toContain(n.slice(0, 4));
+    }
+  });
+  it("keeps its formatting", () => {
+    const html = renderAgent("**b** `c`\n\n```ts\nx\n```\n\n| a |\n|---|\n| 1 |");
+    for (const tag of ["<strong>", "<code>", "<pre>", "<table>"]) expect(html).toContain(tag);
+  });
+  it("the same tags are taken out of notes and guides", () => {
+    for (const n of nasty.slice(0, 1).concat(nasty.slice(2, 5)))
+      expect(renderMarkdown(`x\n\n${n}`), n).not.toMatch(/<(style|form|button|map|area|svg)/);
   });
 });
 

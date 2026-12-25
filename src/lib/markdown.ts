@@ -28,9 +28,13 @@ export const SAFE_URI = /^(?:(?:(?:f|ht)tps?|mailto|tel|wffile):|[^a-z]|[a-z+.-]
 /** Link protocols for the editors (Tiptap Link): attachments on Linux are `wffile://…`. */
 export const LINK_PROTOCOLS = ["wffile"];
 
+/** Never needed in a text, and dangerous in somebody else's: these could cover the app's own buttons or lead away from it. */
+const FORBID_TAGS = ["style", "form", "button", "textarea", "select", "map", "area", "svg", "math", "dialog"];
+const CLEAN = { ADD_ATTR: ["target"], ALLOWED_URI_REGEXP: SAFE_URI, FORBID_TAGS };
+
 export function renderMarkdown(md: string): string {
   const html = marked.parse(md, { async: false, gfm: true, breaks: true }) as string;
-  return DOMPurify.sanitize(html, { ADD_ATTR: ["target"], ALLOWED_URI_REGEXP: SAFE_URI });
+  return DOMPurify.sanitize(html, CLEAN);
 }
 
 // User text (chat, steps, report): HTML in it is text ("fixed the <div> tag"), not markup. Only <u>…</u>, added by the
@@ -55,7 +59,13 @@ const reportMarked = textRenderer((p) => KEPT.test(p) || MARK.test(p));
 /** Report: like renderText, but the core's expand markers are kept (attachToggles turns them into arrows). */
 export function renderReport(md: string): string {
   const html = reportMarked.parse(tablesToMarkdown(md), { async: false }) as string;
-  return DOMPurify.sanitize(html, { ADD_ATTR: ["target", "data-wf"], ALLOWED_URI_REGEXP: SAFE_URI });
+  return DOMPurify.sanitize(html, { ...CLEAN, ADD_ATTR: ["target", "data-wf"] });
+}
+
+/** What an agent wrote, maybe on another computer: HTML in it is text, and nothing in it can look like a part of the app. */
+export function renderAgent(md: string): string {
+  const html = textMarked.parse(md, { async: false }) as string;
+  return DOMPurify.sanitize(html, { ...CLEAN, FORBID_ATTR: ["style", "class", "id", "name"] });
 }
 
 /** Ready HTML by source text. The chat feed is rendered again on every visit and on every change, and parsing with
@@ -70,7 +80,7 @@ export function renderText(md: string): string {
   const known = rendered.get(md);
   if (known !== undefined) return known;
   const raw = textMarked.parse(tablesToMarkdown(md), { async: false }) as string;
-  const html = DOMPurify.sanitize(raw, { ADD_ATTR: ["target"], ALLOWED_URI_REGEXP: SAFE_URI });
+  const html = DOMPurify.sanitize(raw, CLEAN);
   if (rendered.size >= RENDERED_MAX) rendered.delete(rendered.keys().next().value!);
   rendered.set(md, html);
   return html;

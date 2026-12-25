@@ -20,6 +20,7 @@ import {
 } from "../../../lib/remoteFlow";
 import { markSeen, noteFault, type Station } from "../../../lib/remoteStore";
 import { recall, remember } from "../../../lib/snapshot";
+import { useSteady } from "../../../lib/useHeld";
 import type { RemoteChannel } from "../../../api/remote";
 import { useApp } from "../../../state/app";
 import { FeedItemView, type Picture } from "../../FeedItems";
@@ -241,6 +242,9 @@ export function RemoteChat({
     void feed.refresh();
   });
   const question = asks && screen ? questionOf(screen.lines) : null;
+  // A question that has just come or changed isn't answered by a tap meant for the one before it.
+  const steady = useSteady(asks && screen ? `${uid} ${screen.hash}` : null);
+  const held = !online || answers.sending || (asks && !steady);
 
   const [text, setTextState] = useState(() => recall<string>(draftKey) ?? "");
   const setText = (v: string) => {
@@ -403,7 +407,7 @@ export function RemoteChat({
     return (
       <button
         className={`btn ${o ? (what === "yes" ? "primary" : "") : "idle"}`}
-        disabled={!online || answers.sending}
+        disabled={held}
         aria-disabled={!o}
         onClick={() => (o ? answers.press(o.key) : toast(t(asks ? "remote.unclear" : "remote.noQuestion")))}
       >
@@ -459,7 +463,7 @@ export function RemoteChat({
             question={question}
             tail={screenTail(aboveOptions(screen.lines, question))}
             phone={phone}
-            disabled={!online || answers.sending}
+            disabled={held}
             onKey={control ? answers.press : null}
             onEsc={() => answers.interrupt(false)}
             onTerminal={onTerminal}

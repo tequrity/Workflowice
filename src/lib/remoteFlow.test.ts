@@ -72,6 +72,34 @@ describe("questionOf", () => {
     expect(q?.no?.key).toBe("2");
     expect(questionOf(["› 1. Yes, allow all edits this session", "  2. No"])?.yes).toBeNull();
   });
+  it("never takes a lasting refusal to ask for a no", () => {
+    const q = questionOf(["❯ 1. Yes", "  2. Don't ask again for this command"]);
+    expect(q?.yes?.key).toBe("1");
+    expect(q?.no).toBeNull();
+    expect(questionOf(["❯ 1. Yes", "  2. No, and never ask in this session"])?.no).toBeNull();
+  });
+  it("reads an option that goes on in the next lines whole", () => {
+    const q = questionOf([
+      "│ Read a file?                    │",
+      "│ ❯ 1. Yes, allow access to /srv/data │",
+      "│      for all future sessions    │",
+      "│   2. No                         │",
+      "╰─────────────────────────────────╯",
+      " Esc to cancel",
+    ]);
+    expect(q?.options.map((o) => o.label)).toEqual(["Yes, allow access to /srv/data for all future sessions", "No"]);
+    expect(q?.yes).toBeNull();
+    expect(q?.no?.key).toBe("2");
+  });
+  it("reads what stands between two options as a part of the first", () => {
+    const q = questionOf(["❯ 1. Yes", "for all future sessions", "", "  2. No"]);
+    expect(q?.options[0].label).toBe("Yes for all future sessions");
+    expect(q?.yes).toBeNull();
+  });
+  it("loses no line of the screen: what isn't on a button stays above it", () => {
+    const lines = ["Run it?", "❯ 1. Yes", "  2. No", "and remember this", "", "Esc to cancel"];
+    expect(aboveOptions(lines, questionOf(lines))).toEqual(["Run it?", "and remember this", "", "Esc to cancel"]);
+  });
   it("doesn't guess between two kinds of yes or no", () => {
     const q = questionOf(["❯ 1. Yes", "  2. Approve", "  3. No", "  4. Cancel"]);
     expect(q?.yes).toBeNull();

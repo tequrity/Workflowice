@@ -474,6 +474,15 @@ fn seats_are_limited_in_total_and_per_key_and_given_back() {
 }
 
 #[test]
+fn a_forged_address_does_not_use_up_the_seats_of_its_owner() {
+    let s = Seats::new(8, 4);
+    let forged: Vec<_> = (0..10).map_while(|_| s.take_unproven(1)).collect();
+    assert_eq!(forged.len(), 4);
+    let real: Vec<_> = (0..10).map_while(|_| s.take(1)).collect();
+    assert_eq!(real.len(), 4, "the owner has a proof");
+}
+
+#[test]
 fn addresses_without_a_proof_never_take_more_than_half_of_the_seats() {
     let s = Seats::new(4, 2);
     let _a = s.take_unproven(1).unwrap();

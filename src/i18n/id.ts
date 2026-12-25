@@ -1682,6 +1682,7 @@ export const id: Record<Key, string> = {
   "remote.firstWhere":
     "Kode untuk menghubungkan ditampilkan oleh PC: Pengaturan → Akses ke Flow → Hubungkan perangkat.",
   "remote.noChannels": "Komputer ini belum punya kanal.",
+  "remote.choose": "Kanal ini sudah tidak ada. Pilih yang lain.",
   "remote.newChannel": "Kanal baru di “{name}”",
   "remote.projectsRoot": "Folder proyek",
   "remote.folderUp": "Naik satu folder",

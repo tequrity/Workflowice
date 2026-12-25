@@ -1,6 +1,7 @@
 // Layout check of the remote Flow pages (?remote=…&layout=1, e2e/layout-check.sh). `rview` opens a part of the page by
 // clicks, as a person would; `rfs` is the size of the text, for people who enlarge it in the system settings.
-//   phone (&ua=android): chat, term, files, git, menu, pcs, chans, more;  PC: shop, term, off, here.
+//   phone (&ua=android): chat, term, files, git, menu, pcs, chans, more, add, hand, words (with ?remote=confirm, chat is
+//   the locked screen);  PC: shop, term, off, here, add, words.
 const q = new URLSearchParams(location.search);
 const all = (s: string) => [...document.querySelectorAll<HTMLElement>(s)];
 const pause = (ms: number) => new Promise((r) => setTimeout(r, ms));
@@ -14,6 +15,33 @@ async function find(s: string, n = 0): Promise<HTMLElement> {
   throw new Error(`nothing matches ${s}`);
 }
 const click = async (s: string, n = 0) => (await find(s, n)).click();
+
+/** Type an address and a code by hand, as far as the words to compare. */
+async function typed(): Promise<void> {
+  const set = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")!.set!;
+  for (const [i, value] of ["192.168.1.20:40000", "ABCD-EFGH-JK"].entries()) {
+    const field = await find(".pair-form input", i);
+    set.call(field, value);
+    field.dispatchEvent(new Event("input", { bubbles: true }));
+  }
+  await pause(50);
+  await click(".pair-form .btn.primary");
+  await find(".pair-words");
+}
+/** To the page for adding a computer; the phone's camera never opens here. */
+const addOnPhone = async () => {
+  window.WfScan = { start: () => {} };
+  await click(".pcbtn");
+  await click(".sheet .mi", -1);
+  await find(".pair-camera");
+  // The camera opens by itself a moment later.
+  await pause(300);
+};
+const byHand = async () => {
+  await addOnPhone();
+  await click(".pair .btn.pair-wide", -1);
+  await find(".pair-form");
+};
 
 const PHONE: Record<string, () => Promise<void>> = {
   chat: async () => {},
@@ -30,6 +58,12 @@ const PHONE: Record<string, () => Promise<void>> = {
   pcs: () => click(".pcbtn"),
   chans: () => click(".sbtn"),
   more: () => click(".side .nav-item[aria-haspopup]"),
+  add: addOnPhone,
+  hand: byHand,
+  words: async () => {
+    await byHand();
+    await typed();
+  },
 };
 const PC: Record<string, () => Promise<void>> = {
   here: async () => {},
@@ -39,6 +73,11 @@ const PC: Record<string, () => Promise<void>> = {
     await click(".pcframe .flow-view button", 1);
   },
   off: () => click(".grp.rem .grp-name", -1),
+  add: () => click(".add-computer"),
+  words: async () => {
+    await click(".add-computer");
+    await typed();
+  },
 };
 
 /** Whether `el` can be scrolled into view sideways: then it may stand beyond the edge. */
@@ -54,7 +93,7 @@ function problems(phone: boolean): string[] {
   const page = document.querySelector<HTMLElement>(phone ? ".remote-phone" : ".flow-channels");
   if (!page) return ["no page"];
   if (document.documentElement.scrollWidth > innerWidth + 1) bad.push("the page scrolls sideways");
-  const areas = phone ? ".remote-phone, .modal.sheet, .side" : ".flow-channels, .framewrap, .right";
+  const areas = phone ? ".remote-phone, .modal.sheet, .side" : ".flow-channels, .framewrap, .right, .modal";
   for (const area of all(areas))
     for (const el of area.querySelectorAll<HTMLElement>("button, p, h1, h2, small, b, textarea, .input, li")) {
       const r = el.getBoundingClientRect();
