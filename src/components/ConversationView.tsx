@@ -1,6 +1,6 @@
 // Read-only agent conversation: opened from search at the matching message, with matches highlighted.
 import { useEffect, useRef, useState } from "react";
-import { api, type Conversation } from "../api";
+import type { Conversation } from "../api";
 import { useT } from "../i18n";
 import { baseName, shortWhen } from "../lib/flow";
 import { useApp } from "../state/app";
@@ -23,24 +23,24 @@ function Highlight({ text, query }: { text: string; query: string }) {
 }
 
 export function ConversationView({
-  file,
+  read,
   turn,
   query,
   onClose,
 }: {
-  file: string;
+  /** Must stay the same function while the conversation does. */
+  read: () => Promise<Omit<Conversation, "file">>;
   turn: number;
   query: string;
   onClose: () => void;
 }) {
   const t = useT();
   const { fail } = useApp();
-  const [conv, setConv] = useState<Conversation | null>(null);
+  const [conv, setConv] = useState<Omit<Conversation, "file"> | null>(null);
   const target = useRef<HTMLElement>(null);
   useEffect(() => {
     let live = true;
-    api
-      .flowConversation(file)
+    read()
       .then((c) => {
         if (live) setConv(c);
       })
@@ -48,7 +48,7 @@ export function ConversationView({
     return () => {
       live = false;
     };
-  }, [file, fail]);
+  }, [read, fail]);
   useEffect(() => {
     target.current?.scrollIntoView({ block: "center" });
   }, [conv, turn]);

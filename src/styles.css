@@ -142,7 +142,7 @@ input::placeholder, textarea::placeholder { color: var(--muted); opacity: 0.85; 
 /* Segments */
 .seg { display: inline-flex; flex-wrap: wrap; gap: 4px; padding: 4px; border-radius: 14px; box-shadow: var(--sh-in); }
 .seg button { border: 0; background: transparent; padding: 6px 12px; border-radius: 10px; cursor: pointer; font-weight: 600; color: var(--muted); min-height: 32px; }
-.seg button[aria-pressed="true"] { background: var(--base); color: var(--accent); box-shadow: var(--sh-out-sm); }
+.seg button[aria-pressed="true"] { background: var(--base); color: var(--accent-small); box-shadow: var(--sh-out-sm); }
 
 /* Window layout, the same for all styles: separate cards with gaps. Card appearance is set by --panel-* variables:
    each style changes only those (and ornaments if needed), not the structure. */
@@ -685,6 +685,15 @@ body > .popover.raised.date-pop { position: fixed; z-index: 55; background: var(
 .note-history .menu-item[aria-pressed="true"] { box-shadow: var(--sh-in); color: var(--accent); }
 @media (max-width: 700px) { .note-history { grid-template-columns: 1fr; } }
 
+/* Small coloured text: the plain status colours are too pale for it on several styles (below 4.5:1). */
+:root {
+  --ok-text: color-mix(in srgb, var(--ok) 62%, var(--ink));
+  --danger-text: color-mix(in srgb, var(--danger) 68%, var(--ink));
+  --warn-text: color-mix(in srgb, var(--warn) 72%, var(--ink));
+  --accent-small: color-mix(in srgb, var(--accent-text) 62%, var(--ink));
+  --muted-text: color-mix(in srgb, var(--muted) 72%, var(--ink));
+}
+
 /* ── Flow ─────────────────────────────────────────────────────────────── */
 /* Flow: channels are a separate full-height card on the left, a top card above the conversation, on the right
    stats and Projects with their own scrolling. */
@@ -763,7 +772,7 @@ body > .popover.raised.date-pop { position: fixed; z-index: 55; background: var(
 /* ⋯ only under the pointer or keyboard, not on the selected channel: that one has ⋯ in its header, and two buttons
    would cut its name. */
 .flow-channel:hover .flow-key, .flow-channel.active .flow-key, .flow-channel:focus-within .flow-key { display: none; }
-.flow-key { font: 0.75em var(--font-family); color: var(--muted); border: 1px solid var(--line); border-radius: 5px; padding: 0 5px; }
+.flow-key { font: 0.75em var(--font-family); color: var(--muted-text); border: 1px solid var(--line); border-radius: 5px; padding: 0 5px; }
 .flow-dot { width: 9px; height: 9px; border-radius: 50%; flex: none; background: var(--line); }
 .flow-dot.running { background: var(--ok); }
 .flow-dot.unread { background: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
@@ -863,11 +872,11 @@ span.ink-wrap, span.ink-in { display: inline-block; }
 /* Git badges */
 .git-line { display: inline-flex; flex-wrap: wrap; gap: 4px; min-width: 0; align-items: center; }
 .git-chip { font-size: 0.75em; line-height: 1.5; padding: 0 6px; border-radius: 999px; border: 1px solid currentColor; white-space: nowrap; color: var(--muted); }
-.git-chip.ok { color: var(--ok); }
-.git-chip.push { color: var(--warn); }
-.git-chip.pull { color: var(--accent); }
-.git-chip.off { color: var(--danger); border-style: dashed; }
-.git-chip.dirty { color: var(--warn); border-style: dotted; }
+.git-chip.ok { color: var(--ok-text); }
+.git-chip.push { color: var(--warn-text); }
+.git-chip.pull { color: var(--accent-text); }
+.git-chip.off { color: var(--danger-text); border-style: dashed; }
+.git-chip.dirty { color: var(--warn-text); border-style: dotted; }
 .flow-channel .git-line { margin-top: 3px; }
 .flow-dot.waiting { background: var(--warn); box-shadow: 0 0 0 3px color-mix(in srgb, var(--warn) 30%, transparent); }
 /* Flow badge in the menu */
@@ -885,15 +894,15 @@ span.ink-wrap, span.ink-in { display: inline-block; }
 .flow-diff { padding: 14px 18px; overflow: auto; min-height: 0; }
 .diff-files { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 2px; }
 .diff-files li { gap: 8px; padding: 2px 0; }
-.diff-add { color: var(--ok); }
-.diff-del { color: var(--danger); }
+.diff-add { color: var(--ok-text); }
+.diff-del { color: var(--danger-text); }
 .diff-file { border: 1px solid var(--line); border-radius: 10px; overflow: hidden; }
 .diff-file-head { width: 100%; gap: 6px; padding: 6px 10px; border: 0; background: var(--base); color: inherit; font: inherit; font-weight: 600; cursor: pointer; text-align: start; }
 .diff-body { margin: 0; padding: 6px 0; overflow-x: auto; font-family: 'JetBrains Mono', 'DejaVu Sans Mono', Consolas, monospace; font-size: 0.82em; line-height: 1.45; }
 .diff-body > div { padding: 0 10px; white-space: pre; }
 .diff-body .diff-add { background: color-mix(in srgb, var(--ok) 14%, transparent); color: inherit; }
 .diff-body .diff-del { background: color-mix(in srgb, var(--danger) 14%, transparent); color: inherit; }
-.diff-body .diff-hunk { color: var(--accent); }
+.diff-body .diff-hunk { color: var(--accent-small); }
 /* Agent costs */
 .cost-big { font-size: 1.6em; font-weight: 700; }
 .cost-table { border-collapse: collapse; width: 100%; max-width: 640px; }
@@ -1026,8 +1035,8 @@ span.ink-wrap, span.ink-in { display: inline-block; }
 .local-pre { white-space: pre-wrap; }
 .local-tool summary, .local-think summary { cursor: pointer; }
 .local-tool code { overflow-wrap: anywhere; }
-.local-diff .add { color: var(--ok); background: color-mix(in srgb, var(--ok) 16%, transparent); }
-.local-diff .del { color: var(--danger); background: color-mix(in srgb, var(--danger) 16%, transparent); }
+.local-diff .add { color: var(--ok-text); background: color-mix(in srgb, var(--ok) 16%, transparent); }
+.local-diff .del { color: var(--danger-text); background: color-mix(in srgb, var(--danger) 16%, transparent); }
 .local-diff { padding: 8px 0; }
 .local-diff > div { padding: 0 10px; min-width: 100%; width: max-content; box-sizing: border-box; }
 .local-diff .hunk { color: var(--ink); font-weight: 600; }

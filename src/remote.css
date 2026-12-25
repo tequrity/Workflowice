@@ -1,0 +1,823 @@
+/* Flow of the person's other computers: the PC's list and frame, and the phone's page. Plum marks what is on another
+   computer, in every style. */
+:root {
+  --remote: #86206a;
+  --remote-fill: #86206a;
+  --remote-ink: #fff;
+}
+[data-mode="dark"] {
+  --remote: #f2a6da;
+  --remote-fill: #5c2450;
+  --remote-ink: #ffe6f6;
+}
+[data-style="glass"][data-mode="dark"] {
+  --remote: #ffdcf2;
+}
+
+.flow-dot:is(.stopped, .off) {
+  background: none;
+  box-shadow: inset 0 0 0 2px var(--muted);
+}
+.flow-dot.recon {
+  background: none;
+  border: 2px solid var(--warn);
+  border-inline-start-color: transparent;
+  width: 13px;
+  height: 13px;
+  border-radius: 50% !important;
+  animation: remote-spin 1.1s linear infinite;
+}
+@keyframes remote-spin {
+  to {
+    rotate: 360deg;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .flow-dot.recon {
+    animation: none;
+  }
+}
+
+/* ── The PC's channel list ─────────────────────────────────────────── */
+.grp {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+}
+.flow-channels > [role="group"] {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  border-top: 1px solid var(--line);
+  margin-top: 6px;
+  padding-top: 2px;
+}
+.grp-name {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 8px 4px;
+  border: 0;
+  background: none;
+  color: var(--ink);
+  font: inherit;
+  font-weight: 700;
+  font-size: 0.92em;
+  text-align: start;
+  cursor: pointer;
+}
+.grp-name .grow {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.grp.rem .grow,
+.pcname {
+  color: var(--remote);
+  font-weight: 700;
+}
+.grp-note {
+  margin: 0;
+  padding: 0 10px 6px 27px;
+}
+.flow-channel.rem.active {
+  box-shadow: inset 0 0 0 2px var(--remote);
+  color: var(--remote);
+}
+/* These styles draw the chosen channel dark in the light theme too. */
+:is([data-style="diesel"], [data-style="cathedral"]) .flow-channel.rem.active {
+  --remote: #f2a6da;
+  --warn-text: #ffc45c;
+}
+.flow-channel.rem.active .flow-channel-name {
+  color: var(--remote);
+}
+.flow-channel .waits {
+  color: var(--warn-text);
+  font-weight: 600;
+}
+.add-computer {
+  margin-top: auto;
+  justify-content: flex-start;
+}
+
+/* ── The PC's page of another computer ─────────────────────────────── */
+.framewrap {
+  position: relative;
+  grid-column: 2;
+  grid-row: 1 / 3;
+  display: flex;
+  flex-direction: column;
+  gap: var(--gap);
+  min-width: 0;
+  min-height: 0;
+}
+.shell[data-page="flow"] .framewrap :is(.topbar, .flow-center) {
+  grid-column: auto;
+  grid-row: auto;
+}
+.framewrap > .topbar {
+  flex: none;
+}
+.framewrap > .flow-center {
+  flex: 1;
+}
+.pcframe::after {
+  content: "";
+  position: absolute;
+  inset: -7px;
+  border: 3px solid var(--remote);
+  border-radius: calc(var(--panel-radius) + 6px);
+  pointer-events: none;
+  z-index: 3;
+}
+.pcframe.recon::after {
+  border-style: dashed;
+}
+.pcframe.off::after {
+  border-color: var(--muted);
+  border-style: dashed;
+}
+.rband {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding-block: 9px;
+  padding-inline: 14px 10px;
+  border-radius: 10px;
+  background: var(--remote-fill);
+  color: var(--remote-ink);
+  flex: none;
+  line-height: 1.35;
+}
+.rband b {
+  font-size: 1.08em;
+}
+.rband .grow {
+  display: flex;
+  flex-direction: column;
+}
+.main .framewrap .rband .btn {
+  clip-path: none;
+  background: transparent;
+  color: inherit;
+  text-shadow: none;
+  box-shadow: inset 0 0 0 1.5px currentColor;
+  border-color: transparent;
+}
+.main .framewrap .rband .btn::before,
+.main .framewrap .rband .btn::after {
+  display: none;
+}
+.main .framewrap .rband .btn:hover {
+  color: inherit;
+  background: color-mix(in srgb, currentColor 15%, transparent);
+}
+.rband.recon {
+  background: color-mix(in srgb, var(--warn) 20%, var(--base));
+  color: var(--ink);
+  box-shadow: inset 0 0 0 2px var(--warn);
+}
+[data-style="cyber"] .rband {
+  border-radius: 2px;
+}
+.offbox {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 14px;
+  max-width: 560px;
+  margin: 0 auto;
+  width: 100%;
+}
+.offbox :is(p, h2) {
+  margin: 0;
+}
+.offbox ul {
+  margin: 0;
+  padding-inline-start: 1.2em;
+}
+.offbox li {
+  margin: 6px 0;
+}
+.flow-projects > h2 {
+  margin: 0;
+}
+@media (max-width: 640px) {
+  .shell[data-page="flow"] .framewrap {
+    grid-column: 1;
+    grid-row: 1 / 4;
+  }
+}
+
+/* ── Shared by both ────────────────────────────────────────────────── */
+.input.held {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 56px;
+  text-align: start;
+  border: 1.5px dashed var(--line);
+  box-shadow: none;
+  background: transparent;
+  color: var(--ink);
+}
+.held > span {
+  display: flex;
+  flex-direction: column;
+  line-height: 1.3;
+}
+.held b {
+  font-weight: 600;
+}
+.held small {
+  font-size: 0.86em;
+  color: var(--muted-text);
+}
+.remote-readonly {
+  margin: 0;
+  padding: 12px 14px;
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  border-top: 1px solid var(--line);
+  color: var(--ink);
+  font-size: 0.94em;
+}
+.remote-picture {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 0;
+}
+.remote-files {
+  gap: 6px;
+}
+.remote-files .badge {
+  max-width: 100%;
+}
+.remote-file-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.remote-term {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  overflow: hidden;
+}
+.tinfo {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding-block: 4px;
+  padding-inline: 12px 6px;
+  border-bottom: 1px solid var(--line);
+  font-size: 0.86em;
+  color: var(--muted-text);
+  flex: none;
+  min-height: 32px;
+}
+.remote-term-scroll {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  background: var(--term-bg);
+}
+.remote-term-box {
+  padding: 8px;
+  width: 100%;
+  height: 100%;
+}
+.remote-term.phone .remote-term-box {
+  width: max-content;
+  height: auto;
+}
+.remote-term .xterm-viewport {
+  background: transparent !important;
+}
+.remote-list,
+.remote-pick,
+.remote-git {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.remote-pick {
+  max-height: 220px;
+  overflow: auto;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 4px;
+}
+.remote-pick .menu-item {
+  width: 100%;
+  display: flex;
+  gap: 10px;
+  align-items: center;
+}
+.remote-list .row {
+  gap: 2px;
+}
+.remote-git {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.remote-give {
+  align-self: flex-start;
+  cursor: pointer;
+  max-width: 100%;
+  white-space: normal;
+  height: auto;
+}
+[data-style="glass"][data-mode="dark"] :is(.remote-phone, .framewrap) .btn.primary {
+  background: linear-gradient(160deg, #5674a8, #3f5785);
+}
+.remote-give:focus-within {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+.file-text {
+  margin: 0;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.shell .remote-term.phone .tinfo .btn.sm {
+  min-width: 48px;
+  min-height: 48px;
+}
+/* A row of a sheet or a list of files. */
+.mi {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-height: 56px;
+  padding: 6px 10px;
+  border: 0;
+  border-radius: 12px;
+  background: none;
+  color: var(--ink);
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+  width: 100%;
+}
+.mi > .t {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  overflow-wrap: anywhere;
+}
+.mi b {
+  font-weight: 600;
+}
+.mi small {
+  color: var(--muted-text);
+  font-size: 0.86em;
+  line-height: 1.35;
+}
+.mi.danger :is(b, .icon) {
+  color: var(--danger-text);
+}
+.mi[aria-current] {
+  background: var(--accent-soft);
+}
+.mi[aria-current] small {
+  color: var(--ink);
+}
+.mi:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+}
+.right {
+  --mi-h: 36px;
+}
+.right .mi {
+  min-height: var(--mi-h);
+  gap: 10px;
+  padding: 4px 6px;
+}
+
+/* A sheet at the bottom of the screen, under the thumb. */
+.backdrop.at-bottom {
+  place-items: end center;
+  align-items: end;
+  padding: 0;
+  background: rgba(9, 11, 15, 0.5);
+  backdrop-filter: none;
+}
+.modal.sheet {
+  width: 100%;
+  max-width: 560px;
+  max-height: 86vh;
+  padding: 8px 12px calc(16px + env(safe-area-inset-bottom));
+  gap: 6px;
+  background: var(--base);
+  border-radius: 24px 24px 0 0;
+  box-shadow:
+    0 -1px 0 var(--line),
+    0 -14px 40px -10px rgba(0, 0, 0, 0.45);
+  clip-path: none;
+}
+.modal.sheet::before {
+  content: "";
+  position: static;
+  align-self: center;
+  width: 40px;
+  height: 4px;
+  border-radius: 4px;
+  background: var(--muted);
+  opacity: 0.6;
+  flex: none;
+  margin: 2px 0 6px;
+}
+.modal.sheet > .modal-head {
+  padding: 2px 6px 6px;
+  border: 0;
+  background: none;
+}
+/* Closed by Back, by a tap beside it and by Esc; the button stays for screen readers. */
+.modal.sheet > .modal-head [data-close]:not(:focus-visible) {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+.modal.sheet .menu-sep {
+  margin: 6px 0;
+}
+[data-style="cyber"] .modal.sheet {
+  border-radius: 4px 4px 0 0;
+  box-shadow: 0 -2px 0 var(--accent);
+}
+
+/* ── The phone's page ──────────────────────────────────────────────── */
+.shell[data-page="flow"] .main:has(> .remote-phone) {
+  display: flex;
+  flex-direction: column;
+}
+.remote-phone {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--gap);
+}
+.remote-phone > .topbar {
+  flex: none;
+  flex-wrap: nowrap;
+  gap: 0;
+  min-height: 58px;
+  padding-block: 4px;
+  padding-inline: 8px 2px;
+  margin: 0;
+}
+.shell .remote-phone > .topbar .icon-btn {
+  width: 48px;
+  height: 48px;
+  min-height: 48px;
+  flex: none;
+  box-shadow: none;
+  background: none;
+  border-color: transparent;
+  color: var(--ink);
+  clip-path: none;
+}
+.shell .remote-phone > .topbar .icon-btn[aria-pressed="true"] {
+  color: var(--accent);
+  background: var(--accent-soft);
+}
+/* The styles' emblems and corners would lie on the name of the computer. */
+.remote-phone > .topbar::before,
+.remote-phone > .topbar::after {
+  content: none !important;
+}
+/* The keyboard is open: the words need the room, the channels stay. */
+.kb-open .remote-phone > .topbar {
+  display: none;
+}
+.pcbtn {
+  flex: 1;
+  min-width: 0;
+  min-height: 48px;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-weight: 700;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  cursor: pointer;
+  text-align: start;
+  padding: 0 4px;
+}
+.pcbtn > span:last-of-type {
+  line-height: 1.15;
+  overflow-wrap: anywhere;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.strip {
+  flex: none;
+  display: flex;
+  gap: 6px;
+  overflow-x: auto;
+  padding: 2px;
+  scrollbar-width: none;
+  background: var(--panel-bg);
+  border: var(--panel-border);
+  box-shadow: var(--panel-shadow);
+  border-radius: var(--panel-radius);
+}
+.strip::-webkit-scrollbar {
+  display: none;
+}
+.strip button {
+  flex: none;
+  min-height: 48px;
+  min-width: 48px;
+  border: 0;
+  border-radius: 14px;
+  background: none;
+  color: var(--ink);
+  font: inherit;
+  font-weight: 600;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0 12px;
+  cursor: pointer;
+  max-width: 190px;
+}
+.strip button span:last-child {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.strip button.w {
+  background: color-mix(in srgb, var(--warn) 18%, var(--base));
+}
+.strip button[aria-current="true"] {
+  background: var(--card);
+  box-shadow: inset 0 0 0 2px var(--accent);
+}
+.strip button.w[aria-current="true"] {
+  background: color-mix(in srgb, var(--warn) 18%, var(--base));
+}
+.strip .sbtn {
+  padding: 0;
+  justify-content: center;
+  width: 48px;
+  position: sticky;
+  inset-inline-start: 0;
+  background: var(--base);
+  z-index: 1;
+}
+[data-style="cyber"] .strip button {
+  border-radius: 2px;
+}
+.remote-broken {
+  margin: 0;
+  padding: 0 10px;
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+.remote-stage {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  position: relative;
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  overflow: hidden;
+}
+[data-style="cyber"] .remote-stage {
+  border-radius: 3px;
+  border-color: var(--edge);
+}
+.remote-stage.pad {
+  padding: 10px;
+  gap: 10px;
+}
+.remote-stage.pad > .btn {
+  align-self: flex-start;
+  min-height: 48px;
+}
+.remote-stage.center {
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  text-align: center;
+  padding: 16px 18px;
+  overflow: auto;
+}
+.remote-stage.center p {
+  margin: 0;
+  max-width: 32ch;
+}
+.remote-stage.center h2 {
+  font-size: 1.35em;
+  margin: 0;
+}
+.remote-stage.center .btn {
+  min-height: 48px;
+}
+.bigic {
+  width: 92px;
+  height: 92px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  color: var(--accent);
+  border: 1px solid var(--line);
+  background: var(--card);
+  flex: none;
+}
+.bigic .icon {
+  width: 46px;
+  height: 46px;
+}
+.remote-scroll {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  padding: 4px 10px 12px;
+}
+.remote-stage.pad .remote-scroll {
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+}
+.remote-stage > .seg3 {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  flex: none;
+  margin: 8px;
+}
+.remote-stage > .seg3 button {
+  min-height: 48px;
+  padding: 4px;
+}
+.remote-stage > .seg3 button:not([aria-pressed="true"]) {
+  color: var(--muted-text);
+}
+[data-style="diesel"] .remote-dock .keys .idle,
+[data-style="diesel"] .remote-stage > .seg3 button:not([aria-pressed="true"]) {
+  color: var(--wmuted);
+}
+.remote-stage .btn,
+.remote-stage .diff-file-head {
+  min-height: 48px;
+}
+.remote-stage .icon-btn {
+  min-width: 48px;
+  min-height: 48px;
+}
+.remote-stage :is(.flow-chat, .remote-term) {
+  border: 0;
+  border-radius: 0;
+}
+.remote-chat.phone .flow-chat-feed {
+  padding: 12px;
+}
+.remote-chat.phone .chat-msg.person {
+  max-width: 88%;
+}
+.remote-chat.phone .chat-act > summary {
+  min-height: 48px;
+}
+.remote-chat.phone .chat-act > .local-diff {
+  margin-inline-start: 0;
+}
+.remote-chat.phone .chat-ask {
+  outline-offset: -2px;
+}
+.remote-chat.phone .chat-screen {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.remote-chat .ask-options {
+  gap: 8px;
+}
+.remote-chat .opt {
+  justify-content: flex-start;
+  text-align: start;
+  gap: 12px;
+  width: 100%;
+  white-space: normal;
+  line-height: 1.25;
+}
+.remote-chat .opt b {
+  flex: none;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  border: 1.5px solid currentColor;
+  font-size: 0.85em;
+}
+.remote-chat .nums {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 6px;
+}
+.remote-chat .nums .btn {
+  padding: 0;
+  font-size: 0.9em;
+}
+.remote-dock {
+  flex: none;
+  border-top: 1px solid var(--line);
+  padding: 8px 10px 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.remote-dock .keys {
+  display: grid;
+  grid-template-columns: 1fr 1fr 1fr 1.25fr;
+  gap: 8px;
+}
+.remote-dock .keys .btn {
+  padding: 0 2px;
+  gap: 5px;
+  white-space: nowrap;
+  font-size: 0.95em;
+}
+.remote-dock .keys small {
+  font-size: 0.78em;
+  font-weight: 600;
+}
+.remote-dock .keys .btn.danger {
+  color: var(--danger-text);
+}
+[data-style="diesel"] .remote-dock .keys .btn.danger {
+  color: #ff9a9a;
+}
+.remote-dock .keys .idle {
+  color: var(--muted-text);
+  font-weight: 500;
+}
+.remote-dock .comp {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 48px;
+  gap: 8px;
+}
+.remote-dock .comp.asks {
+  grid-template-columns: minmax(0, 1fr);
+}
+.remote-dock textarea {
+  grid-row: 1 / 3;
+  min-height: 104px;
+  resize: none;
+  line-height: 1.4;
+  font-size: 1.05em;
+}
+.remote-dock .comp :is(.send, .icon-btn) {
+  width: 48px;
+  height: 48px;
+  padding: 0;
+  border-radius: 14px;
+  color: var(--ink);
+}
+.remote-dock .comp .send {
+  color: var(--accent-ink);
+}
+.remote-dock .tk {
+  display: grid;
+  grid-template-columns: repeat(6, 1fr);
+  gap: 6px;
+}
+.remote-dock .tk .btn {
+  padding: 0;
+  font-size: 0.8em;
+  letter-spacing: 0;
+  white-space: nowrap;
+  min-width: 0;
+}
+.remote-dock .tk .btn[aria-pressed="true"] {
+  background: var(--accent);
+  color: var(--accent-ink);
+}
+[data-style="matrix"] .remote-dock .tk .btn {
+  font-size: 0.72em;
+}

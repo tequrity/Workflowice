@@ -487,7 +487,7 @@
   [data-style="heraldic"] .btn { padding: 0 14px; letter-spacing: 0.08em; }
   [data-style="heraldic"] .topbar .icon-btn { width: 44px; height: 44px; }
   [data-style="heraldic"] .shell .side, [data-style="heraldic"] .shell.nav-wide .side { padding: 8px 6px; --hx-r: 12px; --hx-d: 5px; }
-  [data-style="heraldic"] .shell .side .nav-item, [data-style="heraldic"] .shell.nav-wide .side .nav-item { width: auto; height: auto; min-height: 52px; border-radius: 0; }
+  [data-style="heraldic"] .shell:not(.nav-wide) .side .nav-item, [data-style="heraldic"] .shell.nav-wide .side .nav-item { width: auto; height: auto; min-height: 52px; border-radius: 0; }
   [data-style="heraldic"] .shell .side .nav-item[aria-current="page"] { background: none; box-shadow: none; }
   [data-style="heraldic"] .shell .side .nav-item[aria-current="page"] .icon {
     padding: 9px; width: 40px; height: 40px; border-radius: 50%; background: #0a0e18;

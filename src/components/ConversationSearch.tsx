@@ -1,35 +1,41 @@
 // Search in agent conversations: Ctrl+Shift+F in Flow. Searches Claude Code session files; a result opens the
 // conversation in the centre at the matching message.
 import { useEffect, useRef, useState } from "react";
-import { api, type SearchHit } from "../api";
+import type { SearchHit } from "../api";
 import { useT } from "../i18n";
 import { baseName, markParts, shortWhen } from "../lib/flow";
 import { useApp } from "../state/app";
 import { Modal } from "./ui";
 
+/** What a hit needs to be shown; how the conversation is named (`key`) differs between here and another computer. */
+export type FoundHit = Omit<SearchHit, "file"> & { key: string };
+
 export function ConversationSearch({
+  search,
+  title,
+  hint,
   onOpen,
   onClose,
 }: {
-  onOpen: (hit: SearchHit, query: string) => void;
+  /** Must stay the same function between renders. */
+  search: (query: string) => Promise<FoundHit[]>;
+  title: string;
+  hint: string;
+  onOpen: (hit: FoundHit, query: string) => void;
   onClose: () => void;
 }) {
   const t = useT();
   const { fail } = useApp();
   const [q, setQ] = useState("");
-  const [res, setRes] = useState<{ q: string; hits: SearchHit[] } | null>(null);
+  const [res, setRes] = useState<{ q: string; hits: FoundHit[] } | null>(null);
   const [sel, setSel] = useState(0);
   const list = useRef<HTMLUListElement>(null);
-  useEffect(() => {
-    api.flowSearchWarm().catch(() => {});
-  }, []);
   useEffect(() => {
     const query = q.trim();
     if (query.length < 2) return;
     let live = true;
     const h = setTimeout(() => {
-      api
-        .flowSearch(query)
+      search(query)
         .then((hits) => {
           if (live) {
             setRes({ q: query, hits });
@@ -42,7 +48,7 @@ export function ConversationSearch({
       live = false;
       clearTimeout(h);
     };
-  }, [q, fail]);
+  }, [q, search, fail]);
   const hits = res && q.trim().length >= 2 ? res.hits : [];
   const busy = q.trim().length >= 2 && res?.q !== q.trim();
 
@@ -59,7 +65,7 @@ export function ConversationSearch({
   };
 
   return (
-    <Modal title={t("search.title")} onClose={onClose} wide>
+    <Modal title={title} onClose={onClose} wide>
       <div className="stack">
         <input
           className="input"
@@ -71,7 +77,7 @@ export function ConversationSearch({
         />
         {q.trim().length < 2 ? (
           <p className="muted small" style={{ margin: 0 }}>
-            {t("search.hint")}
+            {hint}
           </p>
         ) : busy && hits.length === 0 ? (
           <p className="muted small" style={{ margin: 0 }}>
@@ -82,10 +88,10 @@ export function ConversationSearch({
             {t("search.none")}
           </p>
         ) : (
-          <ul ref={list} className="search-hits" role="listbox" aria-label={t("search.title")}>
+          <ul ref={list} className="search-hits" role="listbox" aria-label={title}>
             {hits.map((h, i) => (
               <li
-                key={`${h.file}:${h.turn}`}
+                key={`${h.key}:${h.turn}`}
                 role="option"
                 aria-selected={i === sel}
                 className={i === sel ? "on" : ""}
@@ -109,7 +115,7 @@ export function ConversationSearch({
   );
 }
 
-function Snippet({ hit }: { hit: SearchHit }) {
+function Snippet({ hit }: { hit: FoundHit }) {
   const [a, m, b] = markParts(hit.snippet, hit.mark);
   return (
     <div className="search-snippet">

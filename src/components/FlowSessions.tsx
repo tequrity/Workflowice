@@ -32,12 +32,12 @@ async function typeIntoAgent(id: number, text: string, select: (id: number) => v
   return false;
 }
 
-function when(ms: number | null, lang: string): string {
+export function when(ms: number | null, lang: string): string {
   return ms ? new Date(ms).toLocaleString(lang, { dateStyle: "medium", timeStyle: "short" }) : "";
 }
 
 /** A list to pick a session or a conversation from, newest first, with a filter by title. */
-function Picker<T extends { id: string; title: string }>({
+export function Picker<T extends { id: string; title: string }>({
   title,
   items,
   empty,

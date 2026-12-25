@@ -2,8 +2,8 @@
 // login, its tmux session): the conversation is read from the agent's own session file, what the person writes is typed
 // into the terminal, and when the agent asks something (a permission, a menu) its screen is shown with keys to answer.
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
-import { api, type FeedItem, type FeedTool, type FlowChannel } from "../api";
-import { useT, type Key } from "../i18n";
+import { api, type FeedItem, type FlowChannel } from "../api";
+import { useT } from "../i18n";
 import {
   askedSession,
   isLeftBehind,
@@ -16,80 +16,12 @@ import {
 } from "../lib/flowChat";
 import { promptText } from "../lib/flowFiles";
 import { useApp } from "../state/app";
-import { ActionRow, Diff, Markdown } from "./ChatParts";
+import { FeedItemView } from "./FeedItems";
 import { keepForChannel, screenLines, sendKeys, typeIntoAgent } from "./FlowTerminal";
-import { Icon, type IconName } from "./Icon";
+import { Icon } from "./Icon";
 
-const TOOL_ICON: Record<FeedTool, IconName> = {
-  run: "terminal",
-  read: "file",
-  edit: "edit",
-  write: "filePlus",
-  search: "search",
-  web: "globe",
-  task: "users",
-  plan: "list",
-  other: "steps",
-};
-
-/** A diff this short opens by itself; a longer one waits for a click. */
-const DIFF_OPEN_LINES = 40;
 const FEED_MS = 1000;
 const SCREEN_MS = 500;
-
-function Action({ it }: { it: Extract<FeedItem, { kind: "action" }> }) {
-  const t = useT();
-  const body = it.diff ?? it.output;
-  return (
-    <ActionRow
-      icon={TOOL_ICON[it.tool]}
-      what={t(`flow.chat.tool.${it.tool}` as Key)}
-      detail={it.detail}
-      running={it.output === null}
-      runningLabel={t("flow.chat.running")}
-      failed={it.failed}
-      failedLabel={t("flow.chat.failed")}
-      open={!!it.diff && it.diff.split("\n").length <= DIFF_OPEN_LINES}
-    >
-      {body ? it.diff ? <Diff text={it.diff} /> : <pre className="local-out small">{it.output}</pre> : null}
-    </ActionRow>
-  );
-}
-
-function Item({ it }: { it: FeedItem }) {
-  const t = useT();
-  switch (it.kind) {
-    case "person":
-      return (
-        <div className="chat-msg person content-card msg-card">
-          {it.images.length > 0 && (
-            <div className="chat-images">
-              {it.images.map((src, i) => (
-                <img key={i} src={src} alt="" />
-              ))}
-            </div>
-          )}
-          {it.text && <div className="chat-person-text">{it.text}</div>}
-        </div>
-      );
-    case "agent":
-      return (
-        <div className="chat-msg agent">
-          <Markdown text={it.text} />
-        </div>
-      );
-    case "thinking":
-      return (
-        <ActionRow icon="info" what={t("flow.chat.thinking")}>
-          <div className="small muted local-pre chat-think-text">{it.text}</div>
-        </ActionRow>
-      );
-    case "action":
-      return <Action it={it} />;
-    case "note":
-      return <p className="chat-note muted small">{t(`flow.chat.${it.note}` as Key)}</p>;
-  }
-}
 
 export function FlowChat({ channel, onTerminal }: { channel: FlowChannel; onTerminal: () => void }) {
   const t = useT();
@@ -221,7 +153,7 @@ export function FlowChat({ channel, onTerminal }: { channel: FlowChannel; onTerm
         ) : state.loaded && items.length === 0 ? (
           <p className="muted chat-empty">{t(state.fresh ? "flow.chat.fresh" : "flow.chat.empty")}</p>
         ) : (
-          items.map((it, i) => <Item key={i} it={it} />)
+          items.map((it, i) => <FeedItemView key={i} it={it} />)
         )}
         {status && (
           <p className="chat-status small row" role="status">

@@ -77,6 +77,14 @@ async function relink() {
   await page.waitForTimeout(800);
 }
 
+/** Open a section: from the bar, or from "More" next to it, where Stats and Settings are since 0.65. */
+async function section(name) {
+  const inBar = nav.getByRole("button", { name, exact: true });
+  if (await inBar.count()) return inBar.click();
+  await nav.getByRole("button", { name: "Ще", exact: true }).click();
+  await page.getByRole("dialog").getByRole("button", { name }).click();
+}
+
 /** The selfupdate phase; `hub` and `invoke` are from the hub phase. */
 async function selfUpdate(hub, invoke) {
   const DRAFT = "Недописане перед оновленням";
@@ -92,7 +100,7 @@ async function selfUpdate(hub, invoke) {
   };
   await page.getByRole("textbox", { name: "Що ви робите?" }).first().fill(DRAFT);
   await closeKeyboard();
-  await nav.getByRole("button", { name: "Налаштування" }).click();
+  await section("Налаштування");
   await page.getByRole("button", { name: "Синхронізація" }).click();
   await page.getByLabel("Рядок підключення").fill((await hub("pair")).text);
   const connectBtn = page.getByRole("button", { name: "Підключити", exact: true });
@@ -174,7 +182,7 @@ async function selfUpdate(hub, invoke) {
   check(await appears(page.getByText(/Є нова версія 99\.0\.0|Перевіряю/).first(), 30_000), "the user is back in About");
   check(!(await noted()), "the notification is gone");
   await page.getByRole("button", { name: "Назад" }).first().click();
-  await nav.getByRole("button", { name: "Чат" }).click();
+  await section("Чат");
   const field = page.getByRole("textbox", { name: "Що ви робите?" }).first();
   check(
     (await field.innerText().catch(() => "")).includes(DRAFT) || (await field.inputValue().catch(() => "")) === DRAFT,
@@ -358,7 +366,7 @@ if (phase === "hub" || phase === "selfupdate") {
   const PH = "Запис із телефона для ПК (вигадані дані)";
   check((await hub(`pcmsg ${today} ${PC1}`)).ok, "PC has an entry, hub is running");
 
-  await nav.getByRole("button", { name: "Налаштування" }).click();
+  await section("Налаштування");
   await page.getByRole("button", { name: "Синхронізація" }).click();
   const link = page.getByLabel("Рядок підключення");
   const connectBtn = page.getByRole("button", { name: "Підключити", exact: true });
@@ -394,7 +402,7 @@ if (phase === "hub" || phase === "selfupdate") {
   );
   check(await onPhone(PC1, 60_000), "entry from the PC appeared on the phone");
 
-  await nav.getByRole("button", { name: "Чат" }).click();
+  await section("Чат");
   await page.getByRole("textbox", { name: "Що ви робите?" }).first().fill(PH);
   await page.getByRole("button", { name: "Надіслати" }).click();
   await page.getByText(PH).first().waitFor();
@@ -418,7 +426,7 @@ if (phase === "hub" || phase === "selfupdate") {
   // to install, the spare way: download, verify the SHA-256, put the file into Downloads and open that folder. The APK is
   // a fake without a signature, so with the permission the app must refuse it. A real installation: selfupdate.
   check((await hub("apk 99.0.0 99000000")).ok, "PC serves APK version 99.0.0");
-  await nav.getByRole("button", { name: "Налаштування" }).click();
+  await section("Налаштування");
   await page.getByRole("button", { name: "Про програму" }).click();
   check(
     await page
@@ -478,7 +486,7 @@ if (phase === "hub" || phase === "selfupdate") {
   await page.getByRole("button", { name: "Назад" }).first().click();
 
   // The PC is gone (app closed, profile locked): the phone must say exactly "PC unavailable".
-  await nav.getByRole("button", { name: "Налаштування" }).click();
+  await section("Налаштування");
   await page.getByRole("button", { name: "Синхронізація" }).click();
   check((await hub("stop")).ok, "hub on the PC stopped");
   await page.getByRole("button", { name: "Синхронізувати зараз" }).click();
@@ -509,7 +517,7 @@ if (phase === "hub" || phase === "selfupdate") {
 }
 
 if (phase === "release") {
-  await nav.getByRole("button", { name: "Налаштування" }).click();
+  await section("Налаштування");
   await page.getByRole("button", { name: "Синхронізація" }).click();
   const field = page.getByPlaceholder("wfsync1:…");
   const invoke = (cmd) => page.evaluate((c) => window.__TAURI_INTERNALS__.invoke(c), cmd);
@@ -621,7 +629,13 @@ if (phase === "release") {
 const box = await nav.boundingBox();
 const vh = page.viewportSize()?.height ?? (await page.evaluate(() => innerHeight));
 check(box && box.y > vh * 0.8, "sections are at the bottom of the screen");
-check((await nav.getByRole("button", { name: "Flow" }).count()) === 0, "no Flow on the phone");
+// The fresh phase may run a previous version, which had no Flow on the phone.
+if (phase !== "fresh") {
+  await section("Flow");
+  await page.getByRole("button", { name: "Додати комп'ютер" }).waitFor();
+  check(true, "Flow offers to add a computer");
+  await section("Чат");
+}
 
 if (phase === "fresh") {
   await page.getByRole("textbox", { name: "Що ви робите?" }).first().fill(MSG);
@@ -703,7 +717,7 @@ if (phase === "update") {
   await page
     .waitForFunction(() => !document.documentElement.classList.contains("kb-open"), null, { timeout: 10_000 })
     .catch(() => {});
-  await nav.getByRole("button", { name: "Процеси" }).click();
+  await section("Процеси");
   await page.getByText(MSG).first().click();
   await page.locator("ol > li.content-card").nth(4).waitFor({ state: "attached" });
   const narrowest = await page
@@ -719,7 +733,7 @@ if (phase === "update") {
 
   // "Reduce motion" at the bottom of the "Appearance" tab: tapping the toggle must not scroll the whole document, which
   // would leave only the background visible. Checked with a large system font, where the tab is taller.
-  await nav.getByRole("button", { name: "Налаштування" }).click();
+  await section("Налаштування");
   await page.getByRole("button", { name: "Вигляд" }).click();
   const motion = page.getByText("Зменшити анімацію").first();
   await motion.scrollIntoViewIfNeeded();
@@ -749,7 +763,7 @@ if (phase === "update") {
     .catch(() => {});
 
   // Report: the expand arrows are finger-sized (40 px or more) and toggle on tap.
-  await nav.getByRole("button", { name: "Звіт" }).click();
+  await section("Звіт");
   const tog = page.locator(".rep-toggle").first();
   await tog.waitFor();
   const tb = await tog.boundingBox();
@@ -768,11 +782,11 @@ if (phase === "update") {
     (await page.locator(".rep-toggle").first().getAttribute("aria-expanded")) !== before,
     "tapping the arrow expands and collapses the report item",
   );
-  await nav.getByRole("button", { name: "Чат" }).click();
+  await section("Чат");
 }
 
 for (const label of ["Процеси", "Планер", "Нотатки", "Налаштування"]) {
-  await nav.getByRole("button", { name: label }).click();
+  await section(label);
   await page.waitForTimeout(600);
   const wide = await page.evaluate(() => document.documentElement.scrollWidth > innerWidth + 1);
   check(!wide, `"${label}": no horizontal scrolling`);
@@ -925,7 +939,7 @@ if (phase === "update") {
     (await page.locator(".help-panel").count()) === 0 && (await shown()) === "notes",
     '"Back" closes help and keeps the page',
   );
-  await nav.getByRole("button", { name: "Чат" }).click();
+  await section("Чат");
   await page.waitForTimeout(600);
   await back();
   check(!/org\.workflowice\.Workflowice/.test(await resumed()), '"Back" on the main page (chat) minimizes the app');

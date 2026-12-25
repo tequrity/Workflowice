@@ -1,19 +1,19 @@
 // The own agent's conversation in a Flow channel: the app draws it itself (no terminal). The model works in the
 // channel folder: reads and searches on its own, writes and runs commands after the user allows them.
 import { listen } from "@tauri-apps/api/event";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import {
   api,
   type FlowChannel,
   type LocalAsk,
   type LocalConversation,
   type LocalDecision,
-  type LocalEvent,
   type LocalMessage,
   type LocalStatus,
   type LocalUsage,
 } from "../api";
 import { useLang, useT, type Key } from "../i18n";
+import { localSource, type OwnSource } from "../lib/ownAgent";
 import { useApp } from "../state/app";
 import { ActionRow, Diff, Markdown } from "./ChatParts";
 import { Icon, type IconName } from "./Icon";
@@ -89,7 +89,7 @@ function Message({ m, results }: { m: LocalMessage; results: Map<string, string>
   );
 }
 
-function AskCard({ ask, onAnswer }: { ask: LocalAsk; onAnswer: (d: LocalDecision) => void }) {
+function AskCard({ ask, onAnswer }: { ask: LocalAsk; onAnswer: ((d: LocalDecision) => void) | null }) {
   const t = useT();
   return (
     <div className="local-ask raised stack" role="alertdialog" aria-live="assertive" style={{ gap: 8 }}>
@@ -104,24 +104,93 @@ function AskCard({ ask, onAnswer }: { ask: LocalAsk; onAnswer: (d: LocalDecision
           <pre className="local-out">{ask.command}</pre>
         </>
       )}
-      <div className="row wrap" style={{ gap: 8 }}>
-        <button className="btn primary sm" onClick={() => onAnswer("allow")} autoFocus>
-          <Icon name="check" size={15} />
-          {t("local.allow")}
-        </button>
-        <button className="btn sm" onClick={() => onAnswer("allowAll")}>
-          {t(ask.type === "write" ? "local.allowAllWrites" : "local.allowAllCommands")}
-        </button>
-        <button className="btn sm" onClick={() => onAnswer("deny")}>
-          <Icon name="x" size={15} />
-          {t("local.deny")}
-        </button>
-      </div>
+      {onAnswer && (
+        <div className="row wrap" style={{ gap: 8 }}>
+          <button className="btn primary sm" onClick={() => onAnswer("allow")} autoFocus>
+            <Icon name="check" size={15} />
+            {t("local.allow")}
+          </button>
+          <button className="btn sm" onClick={() => onAnswer("allowAll")}>
+            {t(ask.type === "write" ? "local.allowAllWrites" : "local.allowAllCommands")}
+          </button>
+          <button className="btn sm" onClick={() => onAnswer("deny")}>
+            <Icon name="x" size={15} />
+            {t("local.deny")}
+          </button>
+        </div>
+      )}
     </div>
   );
 }
 
 export function LocalAgentView({ channel, onSettings }: { channel: FlowChannel; onSettings: () => void }) {
+  const t = useT();
+  const { fail } = useApp();
+  const [status, setStatus] = useState<LocalStatus | null>(null);
+  const [remote, setRemote] = useState(false);
+  const source = useMemo(() => localSource(channel.id), [channel.id]);
+  useEffect(() => {
+    api
+      .localInfo()
+      .then((i) => {
+        setStatus(i.status);
+        setRemote(i.config.source === "remote");
+      })
+      .catch(() => {});
+    const off = listen<LocalStatus>("local-status", (e) => setStatus(e.payload));
+    return () => void off.then((f) => f());
+  }, []);
+  const ready = remote || status?.state === "ready";
+  return (
+    <OwnAgentChat
+      source={source}
+      folder={channel.dir}
+      ready={ready}
+      notice={
+        !ready && (
+          <div className="flow-note small row" role="status">
+            <span className="grow">
+              {status?.state === "loading" || status?.state === "installing"
+                ? t("local.starting")
+                : status?.state === "failed"
+                  ? t("local.failed", { message: status.message })
+                  : t("local.notRunning")}
+            </span>
+            {status?.state !== "loading" && status?.state !== "installing" && (
+              <button className="btn sm primary" onClick={() => api.localStart().catch(fail)}>
+                <Icon name="play" size={15} />
+                {t("local.start")}
+              </button>
+            )}
+            <button className="btn sm" onClick={onSettings}>
+              {t("local.openSettings")}
+            </button>
+          </div>
+        )
+      }
+    />
+  );
+}
+
+/** The conversation itself, wherever it lives (`source`). A new source needs a new `key`. */
+export function OwnAgentChat({
+  source,
+  folder,
+  ready,
+  notice,
+  enterSends = true,
+  sendLabel,
+}: {
+  source: OwnSource;
+  folder: string;
+  /** Whether messages can be sent and questions answered. */
+  ready: boolean;
+  /** Why not, and what to do. */
+  notice?: ReactNode;
+  /** On a phone Enter begins a new line. */
+  enterSends?: boolean;
+  sendLabel?: string;
+}) {
   const t = useT();
   const lang = useLang();
   const fmt = (n: number) => n.toLocaleString(lang);
@@ -132,8 +201,6 @@ export function LocalAgentView({ channel, onSettings }: { channel: FlowChannel; 
   const [ask, setAsk] = useState<{ id: number; ask: LocalAsk } | null>(null);
   const [usage, setUsage] = useState<LocalUsage | null>(null);
   const [error, setError] = useState("");
-  const [status, setStatus] = useState<LocalStatus | null>(null);
-  const [remote, setRemote] = useState(false);
   const [draft, setDraft] = useState("");
   const [deleting, setDeleting] = useState(false);
   // The conversations of the channel's project (also those from the person's other computers) and the open one;
@@ -141,7 +208,6 @@ export function LocalAgentView({ channel, onSettings }: { channel: FlowChannel; 
   const [list, setList] = useState<LocalConversation[]>([]);
   const [conv, setConv] = useState<string | null>(null);
   const feed = useRef<HTMLDivElement>(null);
-  const id = channel.id;
   // The open conversation and whether a turn runs, for the sync listener (it is set up once).
   const convRef = useRef(conv);
   useEffect(() => {
@@ -153,47 +219,40 @@ export function LocalAgentView({ channel, onSettings }: { channel: FlowChannel; 
       setConv(c);
       setUsage(null);
       setError("");
-      if (c) api.localHistory(c).then(setMessages).catch(fail);
+      if (c) source.history(c).then(setMessages).catch(fail);
       else setMessages([]);
     },
-    [fail],
+    [fail, source],
   );
 
   // The list again (another computer may have added or deleted one); the open conversation is reloaded unless a turn
   // is writing to it here.
   const refresh = useCallback(
     (reopen: boolean) =>
-      api
-        .localConversations(id)
-        .then((r) => {
-          setList(r.list);
+      source
+        .list()
+        .then((l) => {
+          setList(l);
           const cur = convRef.current;
-          if (cur && !r.list.some((c) => c.id === cur)) open(r.list[0]?.id ?? null);
-          else if (cur && reopen) api.localHistory(cur).then(setMessages).catch(fail);
+          if (cur && !l.some((c) => c.id === cur)) open(l[0]?.id ?? null);
+          else if (cur && reopen) source.history(cur).then(setMessages).catch(fail);
         })
         .catch(() => {}),
-    [id, open, fail],
+    [source, open, fail],
   );
 
   const load = useCallback(() => {
-    Promise.all([api.localConversations(id), api.localBusy()])
-      .then(([r, b]) => {
-        setList(r.list);
-        const running = b.conversations[id];
-        setBusy(b.channels.includes(id));
-        const a = b.asks.find((x) => x.channel === id);
-        setAsk(a ? { id: a.id, ask: a.ask } : null);
-        open(running ?? r.list[0]?.id ?? null);
+    Promise.all([source.list(), source.busy()])
+      .then(([l, b]) => {
+        setList(l);
+        setBusy(b.busy);
+        setAsk(b.ask);
+        // After a break in the connection the person goes on reading the same conversation.
+        const cur = l.find((c) => c.id === convRef.current);
+        open(b.conversation ?? (cur ?? l[0])?.id ?? null);
       })
       .catch(fail);
-    api
-      .localInfo()
-      .then((i) => {
-        setStatus(i.status);
-        setRemote(i.config.source === "remote");
-      })
-      .catch(() => {});
-  }, [id, fail, open]);
+  }, [source, fail, open]);
 
   // A new channel remounts this view (`key`), so the state starts empty.
   useEffect(load, [load]);
@@ -203,15 +262,15 @@ export function LocalAgentView({ channel, onSettings }: { channel: FlowChannel; 
     busyRef.current = busy;
   }, [busy]);
   useEffect(() => {
-    const off = listen("local-sync", () => void refresh(!busyRef.current));
-    return () => void off.then((f) => f());
-  }, [refresh]);
-
-  useEffect(() => {
-    const off = listen<LocalEvent>("local-agent", (e) => {
-      const ev = e.payload;
-      if (ev.channel !== id) return;
+    return source.listen((ev) => {
       switch (ev.kind) {
+        case "changed":
+          void refresh(!busyRef.current);
+          break;
+        case "reload":
+          setLive({ text: "", reasoning: "", tool: "" });
+          load();
+          break;
         case "text":
           setLive((l) => ({ ...l, text: l.text + ev.text, tool: "" }));
           break;
@@ -241,12 +300,7 @@ export function LocalAgentView({ channel, onSettings }: { channel: FlowChannel; 
           break;
       }
     });
-    const offStatus = listen<LocalStatus>("local-status", (e) => setStatus(e.payload));
-    return () => {
-      void off.then((f) => f());
-      void offStatus.then((f) => f());
-    };
-  }, [id, refresh]);
+  }, [source, refresh, load]);
 
   // Follow the conversation while it grows, unless the user scrolled up to read.
   const pinned = useRef(true);
@@ -261,7 +315,6 @@ export function LocalAgentView({ channel, onSettings }: { channel: FlowChannel; 
     return r;
   }, [messages]);
 
-  const ready = remote || status?.state === "ready";
   const current = list.find((c) => c.id === conv);
   const elsewhere = !!current?.busyElsewhere;
   const send = () => {
@@ -270,8 +323,8 @@ export function LocalAgentView({ channel, onSettings }: { channel: FlowChannel; 
     setError("");
     setBusy(true);
     pinned.current = true;
-    api
-      .localSend(id, conv, text)
+    source
+      .send(conv, text)
       .then((c) => {
         setDraft("");
         setConv(c);
@@ -286,14 +339,18 @@ export function LocalAgentView({ channel, onSettings }: { channel: FlowChannel; 
     if (!ask) return;
     const a = ask.id;
     setAsk(null);
-    api.localAnswer(a, d).catch(fail);
+    // The question is still open if the answer didn't get there.
+    source.answer(a, d).catch((e) => {
+      setAsk((now) => now ?? ask);
+      fail(e);
+    });
   };
   const remove = () => {
     setDeleting(false);
-    if (!conv) return;
+    if (!conv || !source.remove) return;
     const gone = conv;
-    api
-      .localDelete(gone)
+    source
+      .remove(gone)
       .then(() => {
         const rest = list.filter((c) => c.id !== gone);
         setList(rest);
@@ -325,41 +382,24 @@ export function LocalAgentView({ channel, onSettings }: { channel: FlowChannel; 
           <Icon name="plus" size={15} />
           {t("local.newChat")}
         </button>
-        <button
-          className="icon-btn"
-          disabled={busy || conv === null}
-          title={t("local.deleteChat")}
-          aria-label={t("local.deleteChat")}
-          onClick={() => setDeleting(true)}
-        >
-          <Icon name="trash" size={16} />
-        </button>
+        {source.remove && (
+          <button
+            className="icon-btn"
+            disabled={busy || conv === null}
+            title={t("local.deleteChat")}
+            aria-label={t("local.deleteChat")}
+            onClick={() => setDeleting(true)}
+          >
+            <Icon name="trash" size={16} />
+          </button>
+        )}
       </div>
       {elsewhere && (
         <div className="flow-note small" role="status">
           {t("local.busyElsewhere")}
         </div>
       )}
-      {!ready && (
-        <div className="flow-note small row" role="status">
-          <span className="grow">
-            {status?.state === "loading" || status?.state === "installing"
-              ? t("local.starting")
-              : status?.state === "failed"
-                ? t("local.failed", { message: status.message })
-                : t("local.notRunning")}
-          </span>
-          {status?.state !== "loading" && status?.state !== "installing" && (
-            <button className="btn sm primary" onClick={() => api.localStart().catch(fail)}>
-              <Icon name="play" size={15} />
-              {t("local.start")}
-            </button>
-          )}
-          <button className="btn sm" onClick={onSettings}>
-            {t("local.openSettings")}
-          </button>
-        </div>
-      )}
+      {notice}
       <div
         className="local-feed stack"
         ref={feed}
@@ -369,7 +409,7 @@ export function LocalAgentView({ channel, onSettings }: { channel: FlowChannel; 
         }}
       >
         {messages.length === 0 && !busy && (
-          <p className="muted small local-empty">{t("local.empty", { dir: channel.dir })}</p>
+          <p className="muted small local-empty">{t("local.empty", { dir: folder })}</p>
         )}
         {messages.map((m, i) => (
           <Message key={i} m={m} results={results} />
@@ -388,7 +428,7 @@ export function LocalAgentView({ channel, onSettings }: { channel: FlowChannel; 
             {t("local.working")}
           </p>
         )}
-        {ask && <AskCard ask={ask.ask} onAnswer={answer} />}
+        {ask && <AskCard ask={ask.ask} onAnswer={ready ? answer : null} />}
         {error && (
           <p className="flow-note small" role="alert">
             {t("local.error", { message: error })}
@@ -404,7 +444,7 @@ export function LocalAgentView({ channel, onSettings }: { channel: FlowChannel; 
           aria-label={t("local.placeholder")}
           onChange={(e) => setDraft(e.target.value)}
           onKeyDown={(e) => {
-            if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) {
+            if (enterSends && e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) {
               e.preventDefault();
               send();
             }
@@ -418,17 +458,17 @@ export function LocalAgentView({ channel, onSettings }: { channel: FlowChannel; 
                   total: fmt(usage.context),
                   speed: usage.speed ? usage.speed.toFixed(1) : "—",
                 })
-              : t("local.enterHint")}
+              : enterSends && t("local.enterHint")}
           </span>
           {busy ? (
-            <button className="btn sm" onClick={() => api.localTurnStop(id).catch(fail)}>
+            <button className="btn sm" onClick={() => source.stop().catch(fail)}>
               <Icon name="stop" size={15} />
               {t("local.stopTurn")}
             </button>
           ) : (
             <button className="btn sm primary" disabled={!draft.trim() || !ready || elsewhere} onClick={send}>
               <Icon name="send" size={15} />
-              {t("local.send")}
+              {sendLabel ?? t("local.send")}
             </button>
           )}
         </div>

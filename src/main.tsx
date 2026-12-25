@@ -17,6 +17,7 @@ import "./theme/citadel.css";
 import "./theme/winter.css";
 // The phone layout goes last so it overrides theme rules.
 import "./mobile.css";
+import "./remote.css";
 import "./theme/fonts";
 
 const reminder = /^#\/reminder\/([\w-]+)$/.exec(window.location.hash);

@@ -479,7 +479,7 @@ export function isEmptyListSpot(target: EventTarget | null): boolean {
 }
 
 /** New channel order after dragging `drag` before (`after` = false) or after `target`. */
-export function reorder(ids: number[], drag: number, target: number, after: boolean): number[] {
+export function reorder<T>(ids: T[], drag: T, target: T, after: boolean): T[] {
   if (drag === target || !ids.includes(drag) || !ids.includes(target)) return ids;
   const rest = ids.filter((id) => id !== drag);
   rest.splice(rest.indexOf(target) + (after ? 1 : 0), 0, drag);

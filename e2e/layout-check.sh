@@ -5,6 +5,7 @@
 # - contents of the top card, the section bar (with and without labels) and the right column stay in their cards;
 # - the settings menu shows section names; the sync card (hosting from the PC) stays within its section;
 # - a selected chat message or item glows with the accent (?lamp=1);
+# - Flow on other computers, on a phone and on a PC (e2e/remote-layout.ts);
 # - finally, section-switch speed in WebKitGTK (e2e/nav-budget.sh).
 #
 # Requires Chrome/Chromium; without it the check is skipped with a warning (exit 0).
@@ -210,6 +211,37 @@ for lang in uk en id de es fr pt-BR hi bn ar ja zh-CN; do
     "1280,800 page=settings&tab=4&direct=relay&theme=light" "390,844 page=settings&tab=4&direct=unsupported&theme=dark"; do
     size="${variant%% *}"; variant="lang=$lang&${variant#* }"
     check "labels $size $variant" "$size" "layout=1&$variant"
+  done
+done
+# Flow on other computers (?remote): on a phone every button is at least 48 px high and everything fits, also with
+# enlarged text and in every language; on a PC the channel list and the frame of the other computer.
+styles=(a b c cyber diesel matrix glass cathedral heraldic grimoire citadel winter)
+for style in "${styles[@]}"; do
+  for theme in light dark; do
+    for variant in "rch=shop&rview=chat" "rch=shop&rview=term" "rch=shop&rview=git" "rch=api&rview=menu"; do
+      check "remote on a phone $style $theme $variant" "360,780" "layout=1&page=flow&ua=android&remote=1&style=$style&theme=$theme&$variant"
+    done
+    check "remote on a PC $style $theme" "1100,800" "layout=1&page=flow&remote=1&rview=shop&style=$style&theme=$theme"
+  done
+done
+for size in 360,640 390,844 412,915; do
+  for variant in "remote=1&rch=shop&rview=chat" "remote=unclear&rch=shop&rview=chat" "remote=1&rch=api&rview=chat" "remote=1&rch=shop&rview=files" \
+    "remote=1&rview=pcs" "remote=1&rview=chans" "remote=1&rview=more" "remote=1&rpc=studio" "remote=1&rpc=home" "remote=broken" "remote=empty"; do
+    check "remote $size $variant" "$size" "layout=1&page=flow&ua=android&$variant"
+    check "remote large text $size $variant" "$size" "layout=1&page=flow&ua=android&rfs=130%25&$variant"
+  done
+done
+for lang in en id de es fr pt-BR hi bn ar ja zh-CN; do
+  for variant in "remote=1&rch=shop&rview=chat" "remote=1&rch=shop&rview=term" "remote=1&rview=menu" "remote=1&rpc=home" "remote=1&rpc=studio" "remote=empty"; do
+    check "remote $lang $variant" "360,780" "layout=1&page=flow&ua=android&lang=$lang&$variant"
+  done
+  for variant in "remote=1&rview=shop" "remote=1&rview=off"; do
+    check "remote on a PC $lang $variant" "1100,800" "layout=1&page=flow&lang=$lang&$variant"
+  done
+done
+for size in 900,700 1280,800 1920,1080; do
+  for variant in "remote=1&rview=here" "remote=1&rview=shop" "remote=1&rview=term" "remote=1&rview=off" "remote=broken&rview=shop"; do
+    check "remote on a PC $size $variant" "$size" "layout=1&page=flow&$variant"
   done
 done
 run_checks

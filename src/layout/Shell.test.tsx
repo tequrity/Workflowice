@@ -84,13 +84,15 @@ describe("window frame", () => {
 });
 
 describe("sections on the phone", () => {
-  it("Android has no Flow, the other sections are in place", () => {
-    const phone = navFor(true).map((n) => n.page);
-    expect(phone).not.toContain("flow");
-    expect(phone).toEqual(["chat", "report", "processes", "planner", "notes", "stats", "settings"]);
+  it("Android has Flow in the bar, and Stats and Settings under More", () => {
+    const { shown, more } = navFor(true);
+    expect(shown.map((n) => n.page)).toEqual(["chat", "report", "processes", "planner", "notes", "flow"]);
+    expect(more.map((n) => n.page)).toEqual(["stats", "settings"]);
   });
-  it("desktop has Flow", () => {
-    expect(navFor(false).map((n) => n.page)).toContain("flow");
+  it("desktop shows every section and has nothing under More", () => {
+    const { shown, more } = navFor(false);
+    expect(shown.map((n) => n.page)).toEqual(expect.arrayContaining(["flow", "stats", "settings"]));
+    expect(more).toEqual([]);
   });
 });
 

@@ -35,7 +35,8 @@ import { replayGate, type ReplayGate } from "../lib/replayGate";
 import { useApp } from "../state/app";
 import { luminance } from "../theme/tokens";
 
-const FONT = "'JetBrains Mono', 'Fira Code', 'Cascadia Mono', 'DejaVu Sans Mono', Consolas, monospace";
+/** The font of every terminal. */
+export const termFont = "'JetBrains Mono', 'Fira Code', 'Cascadia Mono', 'DejaVu Sans Mono', Consolas, monospace";
 
 /**
  * The terminal font finished loading. xterm measures a cell once, with whatever font is there at the time (often a
@@ -46,7 +47,8 @@ export function isTermFont(faces: Iterable<{ family: string }>): boolean {
   for (const f of faces) if (f.family.replace(/["']/g, "") === "JetBrains Mono") return true;
   return false;
 }
-function themeFromCss() {
+/** Terminal colours of the current style. */
+export function termThemeFromCss() {
   const css = getComputedStyle(document.documentElement);
   const v = (name: string, fallback: string) => css.getPropertyValue(name).trim() || fallback;
   const background = v("--term-bg", v("--card", "#ffffff"));
@@ -172,7 +174,7 @@ if (typeof document !== "undefined" && document.fonts?.addEventListener) {
     if (!isTermFont((ev as FontFaceSetLoadEvent).fontfaces)) return;
     for (const e of cache.values()) {
       // Same family as a different string, so xterm sees an option change and re-measures the cell.
-      e.t.options.fontFamily = e.t.options.fontFamily === FONT ? `${FONT} ` : FONT;
+      e.t.options.fontFamily = e.t.options.fontFamily === termFont ? `${termFont} ` : termFont;
       if (e.host.offsetWidth) fitToBox(e);
     }
   });
@@ -188,7 +190,12 @@ function fitToBox(e: Entry) {
 function create(id: number, appearance: Parameters<typeof cursorOptions>[0]): Entry {
   const host = document.createElement("div");
   host.className = "flow-term-box";
-  const t = new Terminal({ ...TERM_OPTIONS, fontFamily: FONT, theme: themeFromCss(), ...cursorOptions(appearance) });
+  const t = new Terminal({
+    ...TERM_OPTIONS,
+    fontFamily: termFont,
+    theme: termThemeFromCss(),
+    ...cursorOptions(appearance),
+  });
   const fit = new FitAddon();
   t.loadAddon(fit);
   const e: Entry = {
@@ -351,7 +358,7 @@ export function FlowTerminal({ channel, session }: { channel: FlowChannel; sessi
       const e = shown && cache.get(shown.id);
       if (e) fitToBox(e); // the program has to know: another font size means other columns and rows
       colors = requestAnimationFrame(() => {
-        const theme = themeFromCss();
+        const theme = termThemeFromCss();
         // New colors mean a new xterm <style> and a full-page style recalculation: only when they really differ.
         for (const e of cache.values())
           if (JSON.stringify(e.t.options.theme) !== JSON.stringify(theme)) e.t.options.theme = theme;

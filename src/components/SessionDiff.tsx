@@ -1,21 +1,22 @@
 // Changes during an agent session: what changed in the channel's folder since the commit the session started from,
 // committed or not, plus new files. Read-only.
 import { useCallback, useEffect, useState } from "react";
-import { api, type SessionDiff as Diff } from "../api";
+import type { SessionDiff as Diff } from "../api";
 import { useT } from "../i18n";
 import { diffLineKind, splitPatch } from "../lib/flow";
 import { useApp } from "../state/app";
 import { Icon } from "./Icon";
 
-export function SessionDiff({ channelId, onClose }: { channelId: number; onClose: () => void }) {
+/** `read`: the changes, here or on another computer; `null` if the folder isn't in git. Must stay the same function
+ *  while the channel does. Without `onClose` it is a part of a page. */
+export function SessionDiff({ read, onClose }: { read: () => Promise<Diff | null>; onClose?: () => void }) {
   const t = useT();
   const { fail } = useApp();
   const [diff, setDiff] = useState<Diff | null | undefined>(undefined);
   const [open, setOpen] = useState<Set<string>>(new Set());
   const load = useCallback(
     () =>
-      api
-        .flowDiff(channelId)
+      read()
         .then((d) => {
           setDiff(d);
           // Small diffs are expanded right away.
@@ -23,7 +24,7 @@ export function SessionDiff({ channelId, onClose }: { channelId: number; onClose
           setOpen(new Set(parts.reduce((n, p) => n + p.lines.length, 0) <= 400 ? parts.map((p) => p.path) : []));
         })
         .catch(fail),
-    [channelId, fail],
+    [read, fail],
   );
   useEffect(() => {
     void load();
@@ -60,9 +61,11 @@ export function SessionDiff({ channelId, onClose }: { channelId: number; onClose
         >
           <Icon name="restore" size={16} />
         </button>
-        <button className="icon-btn sm" title={t("common.close")} aria-label={t("common.close")} onClick={onClose}>
-          <Icon name="x" size={16} />
-        </button>
+        {onClose && (
+          <button className="icon-btn sm" title={t("common.close")} aria-label={t("common.close")} onClick={onClose}>
+            <Icon name="x" size={16} />
+          </button>
+        )}
       </div>
       {diff === undefined && <p className="muted">{t("common.loading")}</p>}
       {diff === null && <p className="muted">{t("diff.noGit")}</p>}

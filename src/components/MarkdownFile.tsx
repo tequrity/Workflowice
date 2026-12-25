@@ -2,9 +2,8 @@
 // file is saved in place, as is (`---` front matter at the top is left untouched).
 import { EditorContent, useEditor } from "@tiptap/react";
 import { useEffect, useRef, useState } from "react";
-import { api } from "../api";
 import { useT } from "../i18n";
-import { baseName } from "../lib/flow";
+import { baseName, isMarkdown } from "../lib/flow";
 import { joinFrontmatter, noteExtensions, splitFrontmatter } from "../lib/noteEditor";
 import { useApp } from "../state/app";
 import { EditorToolbar } from "./EditorToolbar";
@@ -12,7 +11,26 @@ import { Icon } from "./Icon";
 
 const SAVE_DELAY = 700;
 
-export function MarkdownFile({ path, onClose }: { path: string; onClose: () => void }) {
+/** Where the file is: here or on another computer. */
+export type TextSource = {
+  read: () => Promise<string>;
+  /** `null`: it can only be read. */
+  save: ((text: string) => Promise<unknown>) | null;
+};
+
+/** `source` must stay the same object while the file does. */
+export function MarkdownFile({
+  path,
+  source,
+  back,
+  onClose,
+}: {
+  path: string;
+  source: TextSource;
+  /** The label of the button that closes the file. */
+  back?: string;
+  onClose: () => void;
+}) {
   const t = useT();
   return (
     <div className="note-editor flow-md">
@@ -27,31 +45,36 @@ export function MarkdownFile({ path, onClose }: { path: string; onClose: () => v
         </strong>
         <button className="btn sm" onClick={onClose}>
           <Icon name="terminal" size={16} />
-          {t("flow.backToTerminal")}
+          {back ?? t("flow.backToTerminal")}
         </button>
       </div>
-      <Loader key={path} path={path} onFail={onClose} />
+      <Loader key={path} path={path} source={source} onFail={onClose} />
     </div>
   );
 }
 
-function Loader({ path, onFail }: { path: string; onFail: () => void }) {
+function Loader({ path, source, onFail }: { path: string; source: TextSource; onFail: () => void }) {
   const t = useT();
   const { fail } = useApp();
   const [text, setText] = useState<string | null>(null);
   useEffect(() => {
-    api
-      .flowRead(path)
+    source
+      .read()
       .then(setText)
       .catch((e) => {
         fail(e);
         onFail();
       });
-  }, [path, fail, onFail]);
-  return text === null ? <p className="muted">{t("common.loading")}</p> : <Loaded path={path} initial={text} />;
+  }, [source, fail, onFail]);
+  if (text !== null && !isMarkdown(path)) return <pre className="note-scroll mono-path file-text">{text}</pre>;
+  return text === null ? (
+    <p className="muted">{t("common.loading")}</p>
+  ) : (
+    <Loaded path={path} initial={text} save={source.save} />
+  );
 }
 
-function Loaded({ path, initial }: { path: string; initial: string }) {
+function Loaded({ path, initial, save: write }: { path: string; initial: string; save: TextSource["save"] }) {
   const t = useT();
   const { fail } = useApp();
   const front = useRef(splitFrontmatter(initial).front);
@@ -63,6 +86,7 @@ function Loaded({ path, initial }: { path: string; initial: string }) {
     extensions: noteExtensions(),
     content: splitFrontmatter(initial).body,
     contentType: "markdown",
+    editable: write !== null,
     editorProps: { attributes: { class: "md note-body", "aria-label": baseName(path) } },
     onUpdate: () => {
       setState("saving");
@@ -75,13 +99,12 @@ function Loaded({ path, initial }: { path: string; initial: string }) {
     save.current = () => {
       window.clearTimeout(timer.current);
       timer.current = undefined;
-      if (!editor) return;
-      api
-        .flowSave(path, joinFrontmatter(front.current, editor.getMarkdown()))
+      if (!editor || !write) return;
+      write(joinFrontmatter(front.current, editor.getMarkdown()))
         .then(() => setState("saved"))
         .catch(fail);
     };
-  }, [editor, path, fail]);
+  }, [editor, write, fail]);
 
   // Unsaved changes are written when the file is closed or switched.
   useEffect(
@@ -94,12 +117,14 @@ function Loaded({ path, initial }: { path: string; initial: string }) {
   if (!editor) return null;
   return (
     <>
-      <div className="row">
-        <EditorToolbar editor={editor} />
-        <span className="muted small grow" style={{ textAlign: "end" }} aria-live="polite">
-          {state === "saving" ? t("flow.saving") : state === "saved" ? t("flow.saved") : ""}
-        </span>
-      </div>
+      {write && (
+        <div className="row">
+          <EditorToolbar editor={editor} />
+          <span className="muted small grow" style={{ textAlign: "end" }} aria-live="polite">
+            {state === "saving" ? t("flow.saving") : state === "saved" ? t("flow.saved") : ""}
+          </span>
+        </div>
+      )}
       <div className="note-scroll">
         <EditorContent editor={editor} />
       </div>

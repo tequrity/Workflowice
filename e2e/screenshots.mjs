@@ -84,7 +84,7 @@ const PHONE = [
   ["phone-planner", "page=planner", 390, 844],
   ["phone-notes", "page=notes&theme=dark", 390, 844],
 ];
-// The Android user agent hides what a phone does not have (Flow).
+// The Android user agent gives the phone's pages: its Flow, and the sections under "More".
 const ANDROID =
   "Mozilla/5.0 (Linux; Android 15) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/140.0.0.0 Mobile Safari/537.36";
 

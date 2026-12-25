@@ -38,12 +38,15 @@ export function Modal({
   children,
   footer,
   wide,
+  sheet,
 }: {
   title: ReactNode;
   onClose: () => void;
   children: ReactNode;
   footer?: ReactNode;
   wide?: boolean;
+  /** At the bottom of a phone's screen, under the thumb. */
+  sheet?: boolean;
 }) {
   const t = useT();
   const ref = useRef<HTMLDivElement>(null);
@@ -94,8 +97,16 @@ export function Modal({
   // Into <body>: a card with blur (Frosted Glass) or a transform becomes the containing block for position: fixed, and
   // the dialog would shrink to the width of the card it was opened from.
   return createPortal(
-    <div className="backdrop" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
-      <div ref={ref} className={`modal raised ${wide ? "wide" : ""}`} role="dialog" aria-modal="true">
+    <div
+      className={`backdrop${sheet ? " at-bottom" : ""}`}
+      onMouseDown={(e) => e.target === e.currentTarget && onClose()}
+    >
+      <div
+        ref={ref}
+        className={`modal raised ${wide ? "wide" : ""}${sheet ? " sheet" : ""}`}
+        role="dialog"
+        aria-modal="true"
+      >
         <div className="modal-head">
           <h2>{title}</h2>
           <button className="icon-btn" data-close onClick={onClose} aria-label={t("common.close")}>

@@ -3,6 +3,7 @@ import { createElement, lazy, Suspense, useEffect, useState } from "react";
 import { api } from "./api";
 import { I18nProvider, useT } from "./i18n";
 import { FlowNotifier } from "./components/FlowNotifier";
+import { RemoteNotifier } from "./components/remote/RemoteNotifier";
 import { WorkGuard } from "./components/WorkGuard";
 import { installCopyOnSelect, setCopyOnSelect } from "./lib/copyOnSelect";
 import { Shell } from "./layout/Shell";
@@ -160,6 +161,7 @@ function Root() {
           {createElement(VIEWS.view(page), { key: restored })}
         </Suspense>
         <FlowNotifier />
+        <RemoteNotifier />
         <WorkGuard />
         <CopyOnSelect />
       </Shell>

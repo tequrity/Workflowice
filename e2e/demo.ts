@@ -2,6 +2,8 @@
 // data. Not included in the app build.
 // URL parameters: ?page=chat|report|processes|planner|stats|settings &theme=light|dark
 // &lang=uk|en|de|fr|es|pt-BR|id|hi|bn|ar|ja|zh-CN (ar is right-to-left) &locked=1
+import { demoRemote } from "./demo-remote";
+import { remoteLayout } from "./remote-layout";
 import { mockConvertFileSrc, mockIPC } from "@tauri-apps/api/mocks";
 import { DICTS, type Key } from "../src/i18n";
 import { resolveLink } from "../src/lib/notes";
@@ -1140,7 +1142,11 @@ function hubStatus() {
 
 const demoFiles = new Map<string, string>();
 const demoAtts = new Map<string, unknown>();
+const REMOTE = q.get("remote");
+if (REMOTE) settings.remoteOpen = { computer: q.get("rpc") ?? "laptop", channels: { laptop: q.get("rch") ?? "api" } };
+
 const handlers: Record<string, (a: Record<string, unknown>) => unknown> = {
+  ...demoRemote(REMOTE, !EN),
   app_info: () => ({ version: VERSION, dataDir: "~/.local/share/org.workflowice.Workflowice", portable: false }),
   app_settings_get: () => ({ uiLang: settings.lang, closeToTray: true, theme: q.get("theme") ?? "light" }),
   app_settings_set: (a) => a.settings,
@@ -2474,7 +2480,7 @@ mockIPC(
     if (!EN) return out;
     return out instanceof Promise ? out.then(toEn) : toEn(out);
   },
-  { shouldMockEvents: REC },
+  { shouldMockEvents: REC || REMOTE !== null },
 );
 mockConvertFileSrc("linux");
 // Note files in the demo come from the static folder e2e/media (banner, embedded photos).
@@ -2641,7 +2647,8 @@ const trackReal =
   };
 
 // The result goes to the data-layout attribute on <body>: "ok" or a list of bubbles that overflowed.
-if (q.get("layout")) {
+if (q.get("layout") && REMOTE) void remoteLayout();
+else if (q.get("layout")) {
   // Measure only a stable layout: fonts loaded, animations and transitions stopped in their final state. Otherwise the
   // cyber button shine (::after with translateX up to 330 %) inflates the main button's scrollWidth, even though the
   // label fits and the shine is clipped (overflow: hidden).

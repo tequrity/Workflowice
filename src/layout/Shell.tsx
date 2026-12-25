@@ -14,6 +14,8 @@ import { Icon, type IconName } from "../components/Icon";
 import { ProfileMenu } from "../components/Profiles";
 import { useT, type Key } from "../i18n";
 import { useFlowBadge } from "../lib/flowBadge";
+import { useRemoteWaiting } from "../lib/remoteStore";
+import { Modal } from "../components/ui";
 import { useApp, type Page } from "../state/app";
 import { applyAppearance, resolveMode } from "../theme/tokens";
 import { isAndroid } from "../lib/platform";
@@ -30,9 +32,13 @@ const NAV: { page: Page; icon: IconName; label: Key }[] = [
   { page: "settings", icon: "settings", label: "nav.settings" },
 ];
 
-/** Sections for this device: Android has no Flow, since agents run on desktop. */
+/** On a phone eight sections would be too narrow for a finger: the two least used ones are behind "More". */
+const BEHIND_MORE: Page[] = ["stats", "settings"];
+
 export function navFor(android: boolean) {
-  return android ? NAV.filter((n) => n.page !== "flow") : NAV;
+  return android
+    ? { shown: NAV.filter((n) => !BEHIND_MORE.includes(n.page)), more: NAV.filter((n) => BEHIND_MORE.includes(n.page)) }
+    : { shown: NAV, more: [] };
 }
 
 export function useReportTabName(): string {
@@ -45,7 +51,9 @@ export function useReportTabName(): string {
 /** Agents waiting for the user (yellow count) and a channel failure (red dot), visible from any page. */
 function FlowBadge() {
   const t = useT();
-  const b = useFlowBadge();
+  const local = useFlowBadge();
+  const remote = useRemoteWaiting();
+  const b = { waiting: local.waiting + remote, failed: local.failed };
   if (!b.waiting && !b.failed) return null;
   return (
     <span className="nav-badges">
@@ -103,6 +111,8 @@ export function Shell({
     };
   }, [rightOpen]);
   const wide = settings.navWide === true;
+  const nav = navFor(isAndroid());
+  const [more, setMore] = useState(false);
   return (
     <div className={`shell${wide ? " nav-wide" : ""}${rightOpen ? " right-open" : ""}`} data-page={page}>
       <nav className="side" aria-label="Workflowice">
@@ -110,7 +120,7 @@ export function Shell({
           <AppLogo />
           <span>Workflowice</span>
         </div>
-        {navFor(isAndroid()).map((n) => {
+        {nav.shown.map((n) => {
           const label = n.page === "report" ? reportName : t(n.label);
           return (
             <button
@@ -127,6 +137,17 @@ export function Shell({
             </button>
           );
         })}
+        {nav.more.length > 0 && (
+          <button
+            className="nav-item"
+            aria-current={nav.more.some((n) => n.page === page) ? "page" : undefined}
+            aria-haspopup="dialog"
+            aria-label={t("nav.more")}
+            onClick={() => setMore(true)}
+          >
+            <Icon name="more" />
+          </button>
+        )}
         <ProfileMenu onSwitch={onSwitch} onAdd={onAdd} />
         <button
           className="nav-item nav-toggle"
@@ -139,6 +160,28 @@ export function Shell({
           <span>{t("nav.collapse")}</span>
         </button>
       </nav>
+      {more && (
+        <Modal sheet title={t("nav.more")} onClose={() => setMore(false)}>
+          <div>
+            {nav.more.map((n) => (
+              <button
+                key={n.page}
+                className="mi"
+                aria-current={page === n.page ? "page" : undefined}
+                onClick={() => {
+                  setMore(false);
+                  setPage(n.page);
+                }}
+              >
+                <Icon name={n.icon} size={20} />
+                <span className="t">
+                  <b>{t(n.label)}</b>
+                </span>
+              </button>
+            ))}
+          </div>
+        </Modal>
+      )}
       <main className="main">
         {/* A crashed page shows an explanation in its place while the rail keeps working; another page resets the error. */}
         <ErrorBoundary

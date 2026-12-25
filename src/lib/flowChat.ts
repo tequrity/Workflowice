@@ -35,12 +35,13 @@ export function mergeFeed(prev: FeedItem[], v: FeedView): FeedItem[] {
 /** Which session the chat follows, per channel: one the person picked, or a fresh one after "New session" (until the
  *  agent writes it, the folder's latest is still the old session, which mustn't show). */
 export type Pin = { session: string } | { fresh: true; old: string | null };
-const pins = new Map<number, Pin>();
+/** By the channel's id, or for one on another computer by `channelKey`. */
+const pins = new Map<number | string, Pin>();
 
-export function pinOf(id: number): Pin | undefined {
+export function pinOf(id: number | string): Pin | undefined {
   return pins.get(id);
 }
-export function setPin(id: number, pin: Pin | undefined) {
+export function setPin(id: number | string, pin: Pin | undefined) {
   if (pin) pins.set(id, pin);
   else pins.delete(id);
 }

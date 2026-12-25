@@ -4,7 +4,7 @@ import { isTauri } from "@tauri-apps/api/core";
 import { useSaved } from "../lib/useSaved";
 import { listen } from "@tauri-apps/api/event";
 import { open as openDialog } from "@tauri-apps/plugin-dialog";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import {
   api,
@@ -38,6 +38,7 @@ import { ConversationSearch } from "../components/ConversationSearch";
 import { ConversationView } from "../components/ConversationView";
 import { LocalAgentView } from "../components/LocalAgentView";
 import { Confirm, Field, Modal } from "../components/ui";
+import { NameDialog } from "../components/NameDialog";
 import { useT, type Key } from "../i18n";
 import { TopBar } from "../layout/Shell";
 import {
@@ -62,6 +63,18 @@ import {
 import { refreshGit, useGit } from "../lib/gitStore";
 import { setPin, setViewOf, viewOf, type ChannelView } from "../lib/flowChat";
 import { isAgentCli } from "../lib/flowSessions";
+import { isAndroid } from "../lib/platform";
+import { pickChannel } from "../lib/remoteFlow";
+import { foldedOf, setWatched, toggleFold, type RemotePick } from "../lib/remotePick";
+import { refreshComputers, useStations, type Station } from "../lib/remoteStore";
+import { recall, remember } from "../lib/snapshot";
+import type { RemoteChannel } from "../api/remote";
+import { AddComputer } from "../components/remote/AddComputer";
+import { NewRemoteChannel } from "../components/remote/NewRemoteChannel";
+import { PhoneFlow } from "../components/remote/PhoneFlow";
+import { GroupHead, RemoteGroups } from "../components/remote/RemoteGroups";
+import { RemotePane } from "../components/remote/RemotePane";
+import { useRemoteActions } from "../components/remote/useRemoteActions";
 import { useApp } from "../state/app";
 
 /** Slot for the projects folder in the window's right column (see Shell). */
@@ -577,57 +590,19 @@ function Projects({
   );
 }
 
-function NameDialog({
-  title,
-  initial,
-  onClose,
-  onSave,
-}: {
-  title: string;
-  initial: string;
-  onClose: () => void;
-  onSave: (v: string) => void;
-}) {
-  const t = useT();
-  const [v, setV] = useState(initial);
-  return (
-    <Modal
-      title={title}
-      onClose={onClose}
-      footer={
-        <>
-          <button className="btn" onClick={onClose}>
-            {t("common.cancel")}
-          </button>
-          <button className="btn primary" disabled={!v.trim()} onClick={() => onSave(v)}>
-            {t("common.save")}
-          </button>
-        </>
-      }
-    >
-      <form
-        onSubmit={(e) => {
-          e.preventDefault();
-          if (v.trim()) onSave(v);
-        }}
-      >
-        <Field label={t("flow.namePrompt")}>
-          <input
-            className="input"
-            value={v}
-            maxLength={200}
-            onChange={(e) => setV(e.target.value)}
-            onFocus={(e) => e.currentTarget.select()}
-          />
-        </Field>
-      </form>
-    </Modal>
-  );
-}
+const searchHere = (q: string) => api.flowSearch(q).then((hits) => hits.map(({ file, ...h }) => ({ ...h, key: file })));
+
+/** The name of this computer's own group among the folded ones. */
+const HERE = "here";
 
 // ── Page ─────────────────────────────────────────────────────────────────────
 
+/** On a phone Flow shows the agents of the person's computers; on a computer its own and those of the others. */
 export default function Flow() {
+  return isAndroid() ? <PhoneFlow /> : <DesktopFlow />;
+}
+
+function DesktopFlow() {
   const t = useT();
   const { settings, setSetting, fail, helpOpen, setPage, dark } = useApp();
   const [channels, setChannels] = useState<FlowChannel[]>([]);
@@ -662,6 +637,30 @@ export default function Flow() {
   const [drag, setDrag] = useState<number | null>(null);
   const [over, setOver] = useState<{ id: number; after: boolean } | null>(null);
   const center = useRef<HTMLDivElement>(null);
+  // A channel of another computer, open instead of one here; kept while the person looks at other pages.
+  const stations = useStations(true);
+  const [far, setFarState] = useState<RemotePick | null>(() => recall<RemotePick>("remote.open") ?? null);
+  const setFar = useCallback((p: RemotePick | null) => {
+    remember("remote.open", p);
+    setFarState(p);
+  }, []);
+  const [folded, setFolded] = useState(foldedOf);
+  const [adding, setAdding] = useState(false);
+  const [making, setMaking] = useState<Station | null>(null);
+  const [farMenu, setFarMenu] = useState<{ ch: RemoteChannel; x: number; y: number } | null>(null);
+  const [farMenuOf, setFarMenuOf] = useState<string | null>(null);
+  const farAt = stations?.find((s) => s.computer.id === far?.computer) ?? null;
+  const farChannel = farAt?.channels ? pickChannel(farAt.channels, far?.uid) : null;
+  // The menu of the list may be of another computer than the one on the screen: each has its own actions.
+  const farActions = useRemoteActions(farAt, (uid) => farAt && setFar({ computer: farAt.computer.id, uid }));
+  const menuAt = stations?.find((s) => s.computer.id === farMenuOf) ?? null;
+  const menuActions = useRemoteActions(menuAt, (uid) => menuAt && setFar({ computer: menuAt.computer.id, uid }));
+  const farUid = farChannel?.uid ?? null;
+  const farId = farAt?.computer.id ?? null;
+  useEffect(() => {
+    setWatched(farId && farUid ? { computer: farId, uid: farUid } : null);
+    return () => setWatched(null);
+  }, [farId, farUid]);
 
   // Why a channel failed to start (agent not installed, etc.) - shown in the channel itself, not only as a notification.
   const [startErr, setStartErr] = useState<Record<number, string>>({});
@@ -713,6 +712,7 @@ export default function Flow() {
 
   const select = useCallback(
     (id: number) => {
+      setFar(null);
       picked();
       setCurrent(id);
       setMdPath(null);
@@ -721,7 +721,7 @@ export default function Flow() {
       setChannels((list) => list.map((c) => (c.id === id ? { ...c, unread: false, waiting: false } : c)));
       setSetting("flowOpen", id).catch(() => {});
     },
-    [setSetting, picked, setCurrent],
+    [setSetting, picked, setCurrent, setFar],
   );
 
   const start = useCallback(
@@ -858,23 +858,38 @@ export default function Flow() {
   // A pasted file that couldn't be kept (too big, disk full) is reported like other errors.
   useEffect(() => onFileError(fail), [fail]);
 
+  // The channels in the list, top to bottom: folded groups have no numbers.
+  const hereFolded = !!stations?.length && folded.includes(HERE);
+  const hereRows = useMemo(() => (hereFolded ? [] : channels), [hereFolded, channels]);
+  const farRows = useMemo(
+    () =>
+      (stations ?? [])
+        .filter((s) => !folded.includes(s.computer.id))
+        .flatMap((s) => (s.channels ?? []).map((c): RemotePick => ({ computer: s.computer.id, uid: c.uid }))),
+    [stations, folded],
+  );
   // Ctrl+1...9: channel by number (page hotkeys don't work while help is open).
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (helpOpen) return;
       if (isSearchKey(e)) {
+        // The other computer's page searches there.
+        if (farId) return;
         e.preventDefault();
         setSearching(true);
         return;
       }
       const i = channelHotkey(e);
-      if (i === null || !channels[i]) return;
+      if (i === null) return;
+      const there = farRows[i - hereRows.length];
+      if (hereRows[i]) select(hereRows[i].id);
+      else if (there) setFar(there);
+      else return;
       e.preventDefault();
-      select(channels[i].id);
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [channels, helpOpen, select]);
+  }, [hereRows, farRows, farId, helpOpen, select, setFar]);
 
   // Esc closes "Changes" and "Costs" unless a dialog or menu is on top and takes the Esc itself.
   useEffect(() => {
@@ -932,39 +947,51 @@ export default function Flow() {
       .catch(fail);
   };
 
+  const id = ch?.id ?? 0;
+  const readDiff = useCallback(() => api.flowDiff(id), [id]);
+  const readUsage = useCallback((days: number) => api.flowUsage(id, days), [id]);
+  const file = conv?.file ?? "";
+  const readConv = useCallback(() => api.flowConversation(file), [file]);
+  const mdSource = useMemo(
+    () => ({ read: () => api.flowRead(mdPath ?? ""), save: (text: string) => api.flowSave(mdPath ?? "", text) }),
+    [mdPath],
+  );
+  // The core reads the conversations beforehand, so that the first search is quick.
+  useEffect(() => {
+    if (searching) api.flowSearchWarm().catch(() => {});
+  }, [searching]);
   const state = ch ? channelState(ch) : null;
+  const top = (
+    <TopBar
+      title={ch ? ch.name : t("flow.title")}
+      sub={
+        ch && (
+          <>
+            {channelKind(agents, ch, t)}
+            {ch.dir && (
+              <>
+                {" "}
+                ·{" "}
+                <bdi dir="ltr" title={ch.dir}>
+                  {ch.dir}
+                </bdi>
+              </>
+            )}
+          </>
+        )
+      }
+    >
+      {/* Looks like a search field; opens conversation search (Ctrl+Shift+F). */}
+      <button className="search-field" title={`${t("search.title")} (Ctrl+Shift+F)`} onClick={() => setSearching(true)}>
+        <Icon name="search" size={16} />
+        <span className="grow">{t("search.button")}</span>
+        <kbd>Ctrl+Shift+F</kbd>
+      </button>
+    </TopBar>
+  );
   return (
     <>
-      <TopBar
-        title={ch ? ch.name : t("flow.title")}
-        sub={
-          ch && (
-            <>
-              {channelKind(agents, ch, t)}
-              {ch.dir && (
-                <>
-                  {" "}
-                  ·{" "}
-                  <bdi dir="ltr" title={ch.dir}>
-                    {ch.dir}
-                  </bdi>
-                </>
-              )}
-            </>
-          )
-        }
-      >
-        {/* Looks like a search field; opens conversation search (Ctrl+Shift+F). */}
-        <button
-          className="search-field"
-          title={`${t("search.title")} (Ctrl+Shift+F)`}
-          onClick={() => setSearching(true)}
-        >
-          <Icon name="search" size={16} />
-          <span className="grow">{t("search.button")}</span>
-          <kbd>Ctrl+Shift+F</kbd>
-        </button>
-      </TopBar>
+      {!farAt && top}
       <div className="flow">
         <nav
           className="flow-channels"
@@ -1008,14 +1035,23 @@ export default function Flow() {
               <Icon name="plus" size={16} />
             </button>
           </div>
+          {!!stations?.length && (
+            <GroupHead
+              name={t("remote.here")}
+              dot="running"
+              open={!hereFolded}
+              waiting={channels.filter((c) => c.waiting).length}
+              onClick={() => setFolded(toggleFold(HERE))}
+            />
+          )}
           {channels.length === 0 && (
             <p className="muted small" style={{ padding: "4px 8px" }}>
               {t("flow.noChannels")}
             </p>
           )}
-          {channels.map((c, i) => {
+          {hereRows.map((c, i) => {
             const st = channelState(c);
-            const on = c.id === ch?.id;
+            const on = !farAt && c.id === ch?.id;
             return (
               // Not a <button>: it contains its own close button.
               <div
@@ -1102,246 +1138,302 @@ export default function Flow() {
               </div>
             );
           })}
+          <RemoteGroups
+            stations={stations ?? []}
+            folded={folded}
+            pick={far && { computer: far.computer, uid: farUid }}
+            first={hereRows.length}
+            onPick={setFar}
+            onFold={(id) => setFolded(toggleFold(id))}
+            onMenu={(s, c, x, y) => {
+              setFarMenuOf(s.computer.id);
+              setFarMenu({ ch: c, x, y });
+            }}
+            onNew={setMaking}
+          />
+          <button className="btn ghost sm add-computer" onClick={() => setAdding(true)}>
+            <Icon name="pc" size={15} />
+            {t("remote.add")}
+          </button>
         </nav>
-        <section className="flow-center" ref={center}>
-          {conv ? (
-            <ConversationView file={conv.file} turn={conv.turn} query={conv.query} onClose={() => setConv(null)} />
-          ) : mdPath ? (
-            <MarkdownFile path={mdPath} onClose={() => setMdPath(null)} />
-          ) : ch && panel?.id === ch.id && panel.kind === "diff" ? (
-            <SessionDiff channelId={ch.id} onClose={() => setPanel(null)} />
-          ) : ch && panel?.id === ch.id && panel.kind === "costs" ? (
-            <ChannelCosts
-              channelId={ch.id}
-              agent={ch.agent}
-              onClose={() => setPanel(null)}
-              onPrices={() => setPage("settings")}
-            />
-          ) : ch && ch.agent === "local" ? (
-            <>
-              <div className="flow-head row">
-                <GitLine dir={ch.dir} full />
-                <span className="grow" />
-                {ch.dir && (
-                  <button
-                    className="btn sm"
-                    title={t("diff.title")}
-                    onClick={() => setPanel({ id: ch.id, kind: "diff" })}
-                  >
-                    <Icon name="history" size={15} />
-                    <span className="flow-head-label">{t("diff.button")}</span>
-                  </button>
-                )}
-                <button
-                  className="icon-btn sm"
-                  title={t("flow.editChannel")}
-                  aria-label={t("flow.editChannel")}
-                  onClick={() => setEdit({ ...ch })}
-                >
-                  <Icon name="settings" size={16} />
-                </button>
-              </div>
-              <LocalAgentView
-                key={ch.id}
-                channel={ch}
-                onSettings={() => {
-                  sessionStorage.setItem(SETTINGS_TAB_KEY, "local");
-                  setPage("settings");
-                }}
+        {farAt ? (
+          <RemotePane
+            key={farAt.computer.id}
+            station={farAt}
+            channel={farChannel}
+            slot={slot}
+            items={farActions.items}
+            onStart={farActions.start}
+            onHere={() => setFar(null)}
+          />
+        ) : (
+          <section className="flow-center" ref={center}>
+            {conv ? (
+              <ConversationView read={readConv} turn={conv.turn} query={conv.query} onClose={() => setConv(null)} />
+            ) : mdPath ? (
+              <MarkdownFile path={mdPath} source={mdSource} onClose={() => setMdPath(null)} />
+            ) : ch && panel?.id === ch.id && panel.kind === "diff" ? (
+              <SessionDiff read={readDiff} onClose={() => setPanel(null)} />
+            ) : ch && panel?.id === ch.id && panel.kind === "costs" ? (
+              <ChannelCosts
+                id={ch.id}
+                read={readUsage}
+                agent={ch.agent}
+                onClose={() => setPanel(null)}
+                onPrices={() => setPage("settings")}
               />
-            </>
-          ) : ch ? (
-            <>
-              <div className="flow-head row">
-                <span className={`flow-dot ${state}`} aria-label={t(`flow.state.${state}` as Key)} />
-                {!isTerminal(ch) && <GitLine dir={ch.dir} full />}
-                <span className="grow" />
-                {isAgentCli(ch) && (
-                  <div className="seg flow-view" role="group" aria-label={t("flow.chat.view.hint")}>
-                    {(["chat", "terminal"] as const).map((v) => (
-                      <button
-                        key={v}
-                        type="button"
-                        aria-pressed={viewOf(ch) === v}
-                        title={t(`flow.chat.view.${v}`)}
-                        onClick={() => chooseView(ch.id, v)}
-                      >
-                        <Icon name={v === "chat" ? "chat" : "terminal"} size={15} />
-                        <span className="flow-head-label">{t(`flow.chat.view.${v}`)}</span>
-                      </button>
-                    ))}
-                  </div>
-                )}
-                {ch.dir && !isTerminal(ch) && (
-                  <button
-                    className="btn sm"
-                    title={t("diff.title")}
-                    onClick={() => setPanel({ id: ch.id, kind: "diff" })}
-                  >
-                    <Icon name="history" size={15} />
-                    <span className="flow-head-label">{t("diff.button")}</span>
-                  </button>
-                )}
-                {!isTerminal(ch) && (
-                  <button
-                    className="btn sm flow-dup"
-                    title={t("cost.title")}
-                    onClick={() => setPanel({ id: ch.id, kind: "costs" })}
-                  >
-                    <Icon name="stats" size={15} />
-                    {t("cost.button")}
-                  </button>
-                )}
-                {/* The whole history as plain text, because terminal selection can't extend past the screen. */}
-                {/* The chat already shows the whole conversation as text. */}
-                {(ch.running || ch.exit !== null) && viewOf(ch) === "terminal" && (
-                  <button
-                    className="icon-btn sm"
-                    title={t("flow.textHint")}
-                    aria-label={t("flow.text")}
-                    onClick={() => setTextOf(ch.id)}
-                  >
-                    <Icon name="copy" size={16} />
-                  </button>
-                )}
-                {ch.running && ch.tmux && (
-                  <button
-                    className="icon-btn sm"
-                    title={t("flow.split")}
-                    aria-label={t("flow.split")}
-                    aria-haspopup="menu"
-                    onClick={(e) => {
-                      const r = e.currentTarget.getBoundingClientRect();
-                      setSplitMenu({ x: r.left, y: r.bottom + 4 });
-                    }}
-                  >
-                    <Icon name="terminal" size={16} />
-                  </button>
-                )}
-                {/* Quick commands are hints for the agent; a plain terminal shell would run them as commands. */}
-                {ch.running && !isTerminal(ch) && (
-                  <button
-                    className="btn sm"
-                    title={t("snip.menu")}
-                    aria-haspopup="menu"
-                    onClick={(e) => {
-                      const r = e.currentTarget.getBoundingClientRect();
-                      setSnipMenu({ x: r.left, y: r.bottom + 4 });
-                    }}
-                  >
-                    <Icon name="send" size={15} />
-                    <span className="flow-head-label">{t("snip.button")}</span>
-                  </button>
-                )}
-                {!isTerminal(ch) && (
-                  <button
-                    className="icon-btn sm"
-                    title={t("git.recheck")}
-                    aria-label={t("git.recheck")}
-                    onClick={() => void refreshGit([ch.dir], true, true)}
-                  >
-                    <Icon name="restore" size={16} />
-                  </button>
-                )}
-                {/* Launch and costs are also in "Controls" on the right; here they appear only in a narrow window without the right column. */}
-                {ch.running ? (
-                  <button className="btn sm flow-dup" onClick={() => void stop(ch.id)}>
-                    <Icon name="stop" size={15} />
-                    {t("flow.stop")}
-                  </button>
-                ) : (
-                  <button className="btn sm primary flow-dup" onClick={() => void start(ch.id)}>
-                    <Icon name="play" size={15} />
-                    {ch.exit !== null ? t("flow.restart") : t("flow.start")}
-                  </button>
-                )}
-                <button
-                  className="icon-btn sm"
-                  title={t("flow.sess.menu")}
-                  aria-label={t("flow.sess.menu")}
-                  onClick={(e) => {
-                    const r = e.currentTarget.getBoundingClientRect();
-                    setChanMenu({ ch, x: r.right - 220, y: r.bottom + 4 });
-                  }}
-                >
-                  <Icon name="more" size={16} />
-                </button>
-                <button
-                  className="icon-btn sm"
-                  title={t("flow.editChannel")}
-                  aria-label={t("flow.editChannel")}
-                  onClick={() => setEdit({ ...ch })}
-                >
-                  <Icon name="settings" size={16} />
-                </button>
-              </div>
-              <LongSessionHint ch={ch} onNew={sessionMenu.newSession} />
-              {agentThemeStale(ch, dark) && (
-                <div className="flow-theme-note row small" role="status">
-                  <Icon name={dark ? "moon" : "sun"} size={15} />
-                  <span className="grow">{t(dark ? "flow.themeStaleDark" : "flow.themeStaleLight")}</span>
-                  <button className="btn sm" disabled={restarting === ch.id} onClick={() => void restart(ch.id)}>
-                    <Icon name="restore" size={15} />
-                    {t("flow.themeRestart")}
-                  </button>
-                </div>
-              )}
-              {!ch.running && startErr[ch.id] && (
-                <p className="flow-note small row" role="alert">
-                  <span className="grow">{startErr[ch.id]}</span>
-                  {!isTerminal(ch) && ch.agent !== "custom" && (
+            ) : ch && ch.agent === "local" ? (
+              <>
+                <div className="flow-head row">
+                  <GitLine dir={ch.dir} full />
+                  <span className="grow" />
+                  {ch.dir && (
                     <button
                       className="btn sm"
-                      onClick={() => {
-                        sessionStorage.setItem(SETTINGS_TAB_KEY, "agents");
-                        setPage("settings");
-                      }}
+                      title={t("diff.title")}
+                      onClick={() => setPanel({ id: ch.id, kind: "diff" })}
                     >
-                      {t("flow.openAgents")}
+                      <Icon name="history" size={15} />
+                      <span className="flow-head-label">{t("diff.button")}</span>
                     </button>
                   )}
-                </p>
-              )}
-              {ch.running && ch.installingSince != null && (
-                <p className="flow-note muted small" role="status">
-                  <InstallClock since={ch.installingSince} />
-                </p>
-              )}
-              {!ch.running && !startErr[ch.id] && (
-                <p className="flow-note muted small" role="status">
-                  {ch.exit !== null
-                    ? (() => {
-                        const n = exitNote(ch.exit, stoppedIds.has(ch.id));
-                        return t(n.key, n);
-                      })()
-                    : t("flow.idle", {
-                        agent: isTerminal(ch)
-                          ? t("flow.terminal")
-                          : agentName(agents, ch.agent, ch.command || t("flow.agentCustom"), t),
-                        dir: ch.dir,
-                      })}
-                </p>
-              )}
-              {/* The chat lies over the terminal, which stays laid out at its size (the agent's screen doesn't reflow)
-                  and hidden, so it can't take focus or keys. */}
-              <div className={`flow-stage${viewOf(ch) === "chat" ? " chat" : ""}`}>
-                <FlowTerminal channel={ch} session={sessions[ch.id] ?? 0} />
-                {viewOf(ch) === "chat" && (
-                  <FlowChat key={ch.id} channel={ch} onTerminal={() => chooseView(ch.id, "terminal")} />
+                  <button
+                    className="icon-btn sm"
+                    title={t("flow.editChannel")}
+                    aria-label={t("flow.editChannel")}
+                    onClick={() => setEdit({ ...ch })}
+                  >
+                    <Icon name="settings" size={16} />
+                  </button>
+                </div>
+                <LocalAgentView
+                  key={ch.id}
+                  channel={ch}
+                  onSettings={() => {
+                    sessionStorage.setItem(SETTINGS_TAB_KEY, "local");
+                    setPage("settings");
+                  }}
+                />
+              </>
+            ) : ch ? (
+              <>
+                <div className="flow-head row">
+                  <span className={`flow-dot ${state}`} aria-label={t(`flow.state.${state}` as Key)} />
+                  {!isTerminal(ch) && <GitLine dir={ch.dir} full />}
+                  <span className="grow" />
+                  {isAgentCli(ch) && (
+                    <div className="seg flow-view" role="group" aria-label={t("flow.chat.view.hint")}>
+                      {(["chat", "terminal"] as const).map((v) => (
+                        <button
+                          key={v}
+                          type="button"
+                          aria-pressed={viewOf(ch) === v}
+                          title={t(`flow.chat.view.${v}`)}
+                          onClick={() => chooseView(ch.id, v)}
+                        >
+                          <Icon name={v === "chat" ? "chat" : "terminal"} size={15} />
+                          <span className="flow-head-label">{t(`flow.chat.view.${v}`)}</span>
+                        </button>
+                      ))}
+                    </div>
+                  )}
+                  {ch.dir && !isTerminal(ch) && (
+                    <button
+                      className="btn sm"
+                      title={t("diff.title")}
+                      onClick={() => setPanel({ id: ch.id, kind: "diff" })}
+                    >
+                      <Icon name="history" size={15} />
+                      <span className="flow-head-label">{t("diff.button")}</span>
+                    </button>
+                  )}
+                  {!isTerminal(ch) && (
+                    <button
+                      className="btn sm flow-dup"
+                      title={t("cost.title")}
+                      onClick={() => setPanel({ id: ch.id, kind: "costs" })}
+                    >
+                      <Icon name="stats" size={15} />
+                      {t("cost.button")}
+                    </button>
+                  )}
+                  {/* The whole history as plain text, because terminal selection can't extend past the screen. */}
+                  {/* The chat already shows the whole conversation as text. */}
+                  {(ch.running || ch.exit !== null) && viewOf(ch) === "terminal" && (
+                    <button
+                      className="icon-btn sm"
+                      title={t("flow.textHint")}
+                      aria-label={t("flow.text")}
+                      onClick={() => setTextOf(ch.id)}
+                    >
+                      <Icon name="copy" size={16} />
+                    </button>
+                  )}
+                  {ch.running && ch.tmux && (
+                    <button
+                      className="icon-btn sm"
+                      title={t("flow.split")}
+                      aria-label={t("flow.split")}
+                      aria-haspopup="menu"
+                      onClick={(e) => {
+                        const r = e.currentTarget.getBoundingClientRect();
+                        setSplitMenu({ x: r.left, y: r.bottom + 4 });
+                      }}
+                    >
+                      <Icon name="terminal" size={16} />
+                    </button>
+                  )}
+                  {/* Quick commands are hints for the agent; a plain terminal shell would run them as commands. */}
+                  {ch.running && !isTerminal(ch) && (
+                    <button
+                      className="btn sm"
+                      title={t("snip.menu")}
+                      aria-haspopup="menu"
+                      onClick={(e) => {
+                        const r = e.currentTarget.getBoundingClientRect();
+                        setSnipMenu({ x: r.left, y: r.bottom + 4 });
+                      }}
+                    >
+                      <Icon name="send" size={15} />
+                      <span className="flow-head-label">{t("snip.button")}</span>
+                    </button>
+                  )}
+                  {!isTerminal(ch) && (
+                    <button
+                      className="icon-btn sm"
+                      title={t("git.recheck")}
+                      aria-label={t("git.recheck")}
+                      onClick={() => void refreshGit([ch.dir], true, true)}
+                    >
+                      <Icon name="restore" size={16} />
+                    </button>
+                  )}
+                  {/* Launch and costs are also in "Controls" on the right; here they appear only in a narrow window without the right column. */}
+                  {ch.running ? (
+                    <button className="btn sm flow-dup" onClick={() => void stop(ch.id)}>
+                      <Icon name="stop" size={15} />
+                      {t("flow.stop")}
+                    </button>
+                  ) : (
+                    <button className="btn sm primary flow-dup" onClick={() => void start(ch.id)}>
+                      <Icon name="play" size={15} />
+                      {ch.exit !== null ? t("flow.restart") : t("flow.start")}
+                    </button>
+                  )}
+                  <button
+                    className="icon-btn sm"
+                    title={t("flow.sess.menu")}
+                    aria-label={t("flow.sess.menu")}
+                    onClick={(e) => {
+                      const r = e.currentTarget.getBoundingClientRect();
+                      setChanMenu({ ch, x: r.right - 220, y: r.bottom + 4 });
+                    }}
+                  >
+                    <Icon name="more" size={16} />
+                  </button>
+                  <button
+                    className="icon-btn sm"
+                    title={t("flow.editChannel")}
+                    aria-label={t("flow.editChannel")}
+                    onClick={() => setEdit({ ...ch })}
+                  >
+                    <Icon name="settings" size={16} />
+                  </button>
+                </div>
+                <LongSessionHint ch={ch} onNew={sessionMenu.newSession} />
+                {agentThemeStale(ch, dark) && (
+                  <div className="flow-theme-note row small" role="status">
+                    <Icon name={dark ? "moon" : "sun"} size={15} />
+                    <span className="grow">{t(dark ? "flow.themeStaleDark" : "flow.themeStaleLight")}</span>
+                    <button className="btn sm" disabled={restarting === ch.id} onClick={() => void restart(ch.id)}>
+                      <Icon name="restore" size={15} />
+                      {t("flow.themeRestart")}
+                    </button>
+                  </div>
                 )}
-              </div>
-              {viewOf(ch) === "terminal" && (
-                <p className="muted small flow-hint">{t(ch.tmux ? "flow.copyHintTmux" : "flow.copyHint")}</p>
-              )}
-            </>
-          ) : (
-            <p className="muted" style={{ padding: 22 }}>
-              {t("flow.noChannels")}
-            </p>
-          )}
-        </section>
+                {!ch.running && startErr[ch.id] && (
+                  <p className="flow-note small row" role="alert">
+                    <span className="grow">{startErr[ch.id]}</span>
+                    {!isTerminal(ch) && ch.agent !== "custom" && (
+                      <button
+                        className="btn sm"
+                        onClick={() => {
+                          sessionStorage.setItem(SETTINGS_TAB_KEY, "agents");
+                          setPage("settings");
+                        }}
+                      >
+                        {t("flow.openAgents")}
+                      </button>
+                    )}
+                  </p>
+                )}
+                {ch.running && ch.installingSince != null && (
+                  <p className="flow-note muted small" role="status">
+                    <InstallClock since={ch.installingSince} />
+                  </p>
+                )}
+                {!ch.running && !startErr[ch.id] && (
+                  <p className="flow-note muted small" role="status">
+                    {ch.exit !== null
+                      ? (() => {
+                          const n = exitNote(ch.exit, stoppedIds.has(ch.id));
+                          return t(n.key, n);
+                        })()
+                      : t("flow.idle", {
+                          agent: isTerminal(ch)
+                            ? t("flow.terminal")
+                            : agentName(agents, ch.agent, ch.command || t("flow.agentCustom"), t),
+                          dir: ch.dir,
+                        })}
+                  </p>
+                )}
+                {/* The chat lies over the terminal, which stays laid out at its size (the agent's screen doesn't reflow)
+                  and hidden, so it can't take focus or keys. */}
+                <div className={`flow-stage${viewOf(ch) === "chat" ? " chat" : ""}`}>
+                  <FlowTerminal channel={ch} session={sessions[ch.id] ?? 0} />
+                  {viewOf(ch) === "chat" && (
+                    <FlowChat key={ch.id} channel={ch} onTerminal={() => chooseView(ch.id, "terminal")} />
+                  )}
+                </div>
+                {viewOf(ch) === "terminal" && (
+                  <p className="muted small flow-hint">{t(ch.tmux ? "flow.copyHintTmux" : "flow.copyHint")}</p>
+                )}
+              </>
+            ) : (
+              <p className="muted" style={{ padding: 22 }}>
+                {t("flow.noChannels")}
+              </p>
+            )}
+          </section>
+        )}
       </div>
-      {slot &&
+      {farMenu && <ActionMenu menu={farMenu} onClose={() => setFarMenu(null)} items={menuActions.items(farMenu.ch)} />}
+      {farActions.dialogs}
+      {menuActions.dialogs}
+      {making && (
+        <NewRemoteChannel
+          station={making}
+          onClose={() => setMaking(null)}
+          onMade={(uid) => {
+            setMaking(null);
+            setFar({ computer: making.computer.id, uid });
+          }}
+        />
+      )}
+      {adding && (
+        <Modal title={t("remote.add")} onClose={() => setAdding(false)}>
+          <AddComputer
+            onCancel={() => setAdding(false)}
+            onDone={(c) => {
+              setAdding(false);
+              void refreshComputers().catch(fail);
+              setFar({ computer: c.id, uid: null });
+            }}
+          />
+        </Modal>
+      )}
+      {!farAt &&
+        slot &&
         createPortal(
           <>
             {ch && (
@@ -1519,10 +1611,13 @@ export default function Flow() {
       )}
       {searching && (
         <ConversationSearch
+          search={searchHere}
+          title={t("search.title")}
+          hint={t("search.hint")}
           onClose={() => setSearching(false)}
           onOpen={(h, query) => {
             setSearching(false);
-            setConv({ file: h.file, turn: h.turn, query });
+            setConv({ file: h.key, turn: h.turn, query });
           }}
         />
       )}

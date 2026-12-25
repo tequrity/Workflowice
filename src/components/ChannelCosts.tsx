@@ -2,7 +2,7 @@
 // "Settings → Flow". For Pro/Max subscriptions it is only an estimate.
 import { costDays } from "./FlowMetrics";
 import { useEffect, useState } from "react";
-import { api, type FlowUsage } from "../api";
+import type { FlowUsage } from "../api";
 import { useT } from "../i18n";
 import { byDay, compactTokens, costOf, money, pricesFrom, tokensOf } from "../lib/costs";
 import { SETTINGS_TAB_KEY } from "../lib/flow";
@@ -12,12 +12,16 @@ import { Icon } from "./Icon";
 const PERIODS = [1, 7, 30] as const;
 
 export function ChannelCosts({
-  channelId,
+  id,
+  read,
   agent,
   onClose,
   onPrices,
 }: {
-  channelId: number;
+  /** The channel; a new one needs new numbers. */
+  id: number | string;
+  /** What it used in the last days, here or on another computer. */
+  read: (days: number) => Promise<FlowUsage[]>;
   agent: string;
   onClose: () => void;
   onPrices: () => void;
@@ -30,20 +34,19 @@ export function ChannelCosts({
   };
   // The response is tied to its request: until the new one arrives, show "loading" rather than the old period.
   const [got, setGot] = useState<{ key: string; rows: FlowUsage[] } | null>(null);
-  const key = `${channelId}:${days}`;
+  const key = `${id}:${days}`;
   const rows = got?.key === key ? got.rows : undefined;
   useEffect(() => {
     let live = true;
-    api
-      .flowUsage(channelId, days)
+    read(days)
       .then((r) => {
-        if (live) setGot({ key: `${channelId}:${days}`, rows: r });
+        if (live) setGot({ key: `${id}:${days}`, rows: r });
       })
       .catch(fail);
     return () => {
       live = false;
     };
-  }, [channelId, days, fail]);
+  }, [id, read, days, fail]);
 
   const prices = pricesFrom(settings.flowPrices);
   const daysList = rows ? byDay(rows, prices) : [];
