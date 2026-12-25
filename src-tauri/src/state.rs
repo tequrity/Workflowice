@@ -2,7 +2,7 @@
 
 use crate::tr;
 use std::path::{Path, PathBuf};
-use std::sync::Mutex;
+use std::sync::{Mutex, OnceLock};
 
 use rusqlite::Connection;
 use serde::{Deserialize, Serialize};
@@ -63,7 +63,12 @@ pub struct AppState {
     pub terminals: crate::flow::pty::Terminals,
     /// `install-id` of this installation; `None` disables the copy check (tests, read failure).
     pub install_id: Option<String>,
+    /// Called with `true` after a profile was opened and with `false` before it is locked, for what may run only
+    /// meanwhile (remote access). Set once at startup.
+    pub on_session: OnceLock<SessionHook>,
 }
+
+pub type SessionHook = Box<dyn Fn(bool) + Send + Sync>;
 
 const APP_SETTINGS_FILE: &str = "app-settings.json";
 use crate::APP_VERSION;
@@ -126,6 +131,7 @@ impl AppState {
             #[cfg(desktop)]
             terminals: Default::default(),
             install_id: None,
+            on_session: OnceLock::new(),
         })
     }
 
@@ -281,7 +287,15 @@ impl AppState {
             files,
             dir,
         });
+        drop(guard);
+        self.tell_session(true);
         Ok(())
+    }
+
+    fn tell_session(&self, open: bool) {
+        if let Some(f) = self.on_session.get() {
+            f(open);
+        }
     }
 
     /// Signs in to a profile. If it is already open (window reloaded, F5), the session and agents stay as they were; if
@@ -317,6 +331,8 @@ impl AppState {
     }
 
     pub fn lock(&self) {
+        // First whoever works from another device: nothing of theirs may outlive the session.
+        self.tell_session(false);
         // Agents run on behalf of the profile and stop along with it.
         #[cfg(desktop)]
         {
@@ -347,6 +363,8 @@ impl AppState {
     /// Moves the profile store to another folder (the "Reports folder" setting): copy → verify → switch → delete the
     /// old one. A failure before the switch leaves everything as it was.
     pub fn move_storage(&self, new_parent: &Path) -> AppResult<ProfileMeta> {
+        // The profile is closed for the time of the copy.
+        self.tell_session(false);
         let mut guard = self
             .session
             .lock()
@@ -415,6 +433,23 @@ mod tests {
         let mut s = AppState::new(d.path().join("data"), false, d.path().join("tmp")).unwrap();
         s.kdf = KdfParams::fast_for_tests();
         (d, s)
+    }
+
+    #[test]
+    fn whoever_depends_on_an_open_profile_is_told_when_it_opens_and_before_it_locks() {
+        let (_d, s) = state();
+        let (tx, rx) = std::sync::mpsc::channel();
+        let _ = s
+            .on_session
+            .set(Box::new(move |open| tx.send(open).unwrap()));
+        let (meta, nv) = s
+            .profiles
+            .create("alice", "Alice", "secret-pass-1", s.kdf)
+            .unwrap();
+        s.unlock(meta, nv.data_key).unwrap();
+        assert_eq!(rx.try_iter().last(), Some(true));
+        s.lock();
+        assert_eq!(rx.try_iter().last(), Some(false));
     }
 
     #[test]

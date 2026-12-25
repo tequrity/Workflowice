@@ -10,6 +10,7 @@ pub mod local_messages;
 pub mod messages;
 pub mod overnight;
 pub mod processes;
+pub mod remote;
 pub mod reports;
 pub mod series;
 pub mod settings;

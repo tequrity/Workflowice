@@ -286,6 +286,8 @@ const MIGRATIONS: &[&str] = &[
     CREATE TRIGGER flow_channels_uid_fixed BEFORE UPDATE OF uid ON flow_channels
     BEGIN SELECT RAISE(ABORT, 'uid is permanent'); END;
     "#,
+    // 22 (0.65.0): remote Flow — this device's key, the devices let in, known computers, the log.
+    crate::store::remote::MIGRATION,
 ];
 
 /// Extra steps for profiles that existed before the given schema version; a newly created profile skips them. 17:
@@ -981,5 +983,57 @@ mod tests {
             left, 1,
             "steps of an entry without a timer stay on the entry"
         );
+    }
+
+    #[test]
+    fn upgrade_from_0_64_keeps_channels_and_leaves_remote_access_off_with_no_devices() {
+        let d = tempfile::tempdir().unwrap();
+        let p = d.path().join("data.db");
+        let key = crypto::random_key();
+        let mut c = open(&p, &key).unwrap();
+        migrate_with(&mut c, &p, d.path(), &MIGRATIONS[..20]).unwrap();
+        c.execute(
+            "INSERT INTO flow_channels(name, dir, agent, created_at) VALUES ('Site', '/p/site', 'claude', 1)",
+            [],
+        )
+        .unwrap();
+        // Another computer trusted by 0.62 for conversations: that trust gives no remote access.
+        c.execute("INSERT INTO local_peers(id, name) VALUES ('k', 'PC')", [])
+            .unwrap();
+        migrate(&mut c, &p, &d.path().join("backups")).unwrap();
+        assert_eq!(crate::store::channels::list(&c).unwrap()[0].name, "Site");
+        use crate::store::remote;
+        assert!(!remote::is_on(&c).unwrap());
+        assert!(remote::devices(&c).unwrap().is_empty());
+        assert!(remote::hosts(&c).unwrap().is_empty());
+        let all = crate::store::settings::all(&c).unwrap();
+        assert!(all.keys().all(|k| !k.contains("remote")), "{all:?}");
+    }
+
+    #[test]
+    fn remote_access_is_never_synced() {
+        let c = open_memory_for_tests();
+        let of = |t: &str| {
+            c.query_row(
+                "SELECT count(*) FROM sqlite_master WHERE type = 'trigger' AND tbl_name = ?1 AND name LIKE 'sync%'",
+                [t],
+                |r| r.get::<_, i64>(0),
+            )
+            .unwrap()
+        };
+        assert!(of("messages") > 0);
+        for t in [
+            "remote_meta",
+            "remote_devices",
+            "remote_hosts",
+            "remote_log",
+            "remote_revoked",
+        ] {
+            assert_eq!(of(t), 0, "{t}");
+            assert!(
+                crate::sync::schema::SPECS.iter().all(|s| s.table != t),
+                "{t}"
+            );
+        }
     }
 }

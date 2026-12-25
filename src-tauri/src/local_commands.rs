@@ -13,6 +13,8 @@ use tauri::{AppHandle, Emitter, Manager, State};
 
 use crate::error::{AppError, AppResult};
 use crate::flow::agents;
+use crate::flow::events::{self, FlowEvent};
+use crate::flow_service::Flow;
 use crate::local::agent::{self, Ask, Decision, Event, Host, Setup};
 use crate::local::client::{self, Endpoint};
 use crate::local::server::{self, Running, Status};
@@ -436,28 +438,32 @@ fn project_of(state: &AppState, channel: i64) -> AppResult<(String, String, bool
 }
 
 /// The conversations of a channel's project.
-#[derive(Serialize)]
+#[derive(Serialize, Default)]
 #[serde(rename_all = "camelCase")]
 pub struct Conversations {
-    project: String,
+    pub project: String,
     /// The project found from the folder (shown when the project was set by hand).
     auto: String,
     manual: bool,
-    list: Vec<ConvItem>,
+    pub list: Vec<ConvItem>,
 }
 
 #[derive(Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct ConvItem {
     #[serde(flatten)]
-    info: local_messages::ConvInfo,
+    pub info: local_messages::ConvInfo,
     /// A turn is running in it on another of the person's computers.
-    busy_elsewhere: bool,
+    pub busy_elsewhere: bool,
 }
 
 #[tauri::command]
 pub async fn local_conversations(state: S<'_>, channel: i64) -> AppResult<Conversations> {
-    let (project, auto, manual) = project_of(&state, channel)?;
+    conversations(&state, channel)
+}
+
+pub fn conversations(state: &AppState, channel: i64) -> AppResult<Conversations> {
+    let (project, auto, manual) = project_of(state, channel)?;
     let list = state.with(|s| {
         local_messages::adopt(&s.conn, channel, &project)?;
         local_messages::conversations(&s.conn, &project)
@@ -488,6 +494,16 @@ pub async fn local_history(state: S<'_>, conversation: String) -> AppResult<Vec<
     state.with(|s| local_messages::list(&s.conn, &conversation))
 }
 
+/// Another device names a channel and a conversation: the conversation must be one of the channel's project.
+pub fn check_in(state: &AppState, channel: i64, conversation: &str) -> AppResult<()> {
+    let (project, ..) = project_of(state, channel)?;
+    let of = state.with(|s| local_messages::project_of(&s.conn, conversation))?;
+    match of == Some(project) {
+        true => Ok(()),
+        false => Err(AppError::NotFound(crate::tr!(WhatConversation))),
+    }
+}
+
 /// Delete a conversation here and on the person's other computers.
 #[tauri::command]
 pub async fn local_delete(state: S<'_>, local: L<'_>, conversation: String) -> AppResult<()> {
@@ -500,25 +516,29 @@ pub async fn local_delete(state: S<'_>, local: L<'_>, conversation: String) -> A
 }
 
 /// Channels with a turn in progress, and the questions waiting for an answer (after the window was reloaded).
-#[derive(Serialize)]
+#[derive(Serialize, Default)]
 #[serde(rename_all = "camelCase")]
 pub struct Busy {
     channels: Vec<i64>,
     /// Per channel with a turn running: its conversation.
-    conversations: HashMap<i64, String>,
-    asks: Vec<AskView>,
+    pub conversations: HashMap<i64, String>,
+    pub asks: Vec<AskView>,
 }
 
 #[derive(Serialize, Clone)]
 #[serde(rename_all = "camelCase")]
 pub struct AskView {
-    id: u64,
-    channel: i64,
-    ask: Ask,
+    pub id: u64,
+    pub channel: i64,
+    pub ask: Ask,
 }
 
 #[tauri::command]
 pub async fn local_busy(local: L<'_>) -> AppResult<Busy> {
+    Ok(busy(&local))
+}
+
+pub fn busy(local: &LocalState) -> Busy {
     let (channels, conversations) = local
         .turns
         .lock()
@@ -542,23 +562,32 @@ pub async fn local_busy(local: L<'_>) -> AppResult<Busy> {
                 .collect()
         })
         .unwrap_or_default();
-    Ok(Busy {
+    Busy {
         channels,
         conversations,
         asks,
-    })
+    }
 }
 
 /// The user's message: starts a turn in the background.
 #[tauri::command]
 pub async fn local_send(
     app: AppHandle,
-    state: S<'_>,
-    local: L<'_>,
     channel: i64,
     conversation: Option<String>,
     text: String,
 ) -> AppResult<String> {
+    send(&app, channel, conversation, &text)
+}
+
+pub fn send(
+    app: &AppHandle,
+    channel: i64,
+    conversation: Option<String>,
+    text: &str,
+) -> AppResult<String> {
+    let app = app.clone();
+    let (state, local) = (app.state::<AppState>(), app.state::<LocalState>());
     let text = text.trim().to_string();
     if let Some(conv) = conversation.as_ref()
         && crate::local_peers::busy_elsewhere().contains(conv)
@@ -633,10 +662,12 @@ pub async fn local_send(
         allow_commands: c.allow_commands,
     };
     let conv_turn = conv.clone();
+    let app = app.clone();
     tauri::async_runtime::spawn(async move {
         let host = TauriHost {
             app: app.clone(),
             channel,
+            uid: ch.uid,
             conversation: conv_turn.clone(),
             stop: rx.clone(),
         };
@@ -655,6 +686,10 @@ pub async fn local_send(
 
 #[tauri::command]
 pub async fn local_turn_stop(local: L<'_>, channel: i64) -> AppResult<()> {
+    stop_turn(&local, channel)
+}
+
+pub fn stop_turn(local: &LocalState, channel: i64) -> AppResult<()> {
     if let Some((t, _)) = local.turns.lock().map_err(other)?.get(&channel) {
         let _ = t.send(true);
     }
@@ -670,9 +705,22 @@ pub async fn local_answer(local: L<'_>, id: u64, decision: Decision) -> AppResul
     Ok(())
 }
 
+/// An answer from another device: only to a question of this channel, and an error if it is no longer open.
+pub fn answer_in(local: &LocalState, channel: i64, id: u64, decision: Decision) -> AppResult<()> {
+    let mut asks = local.asks.lock().map_err(other)?;
+    let gone = || AppError::Conflict(crate::tr!(AgentScreenChanged));
+    if asks.get(&id).is_none_or(|p| p.channel != channel) {
+        return Err(gone());
+    }
+    let p = asks.remove(&id).ok_or_else(gone)?;
+    p.answer.send(decision).map_err(|_| gone())
+}
+
 struct TauriHost {
     app: AppHandle,
     channel: i64,
+    /// The channel's permanent name.
+    uid: String,
     conversation: String,
     stop: tokio::sync::watch::Receiver<bool>,
 }
@@ -694,6 +742,14 @@ impl Host for TauriHost {
     }
 
     fn emit(&self, event: Event) {
+        if let Some(flow) = self.app.try_state::<Flow>() {
+            flow.events()
+                .emit(&FlowEvent::OwnAgent(events::OwnAgentEvent {
+                    uid: self.uid.clone(),
+                    conversation: self.conversation.clone(),
+                    event: serde_json::to_value(&event).unwrap_or_default(),
+                }));
+        }
         let _ = self.app.emit(
             AGENT_EVENT,
             Out {
@@ -741,6 +797,37 @@ mod tests {
         assert_eq!(c.source, "local");
         assert_eq!(c.context, DEFAULT_CONTEXT);
         assert!(!c.allow_writes && !c.allow_commands);
+    }
+
+    #[test]
+    fn another_device_answers_only_an_open_question_of_the_channel_it_names() {
+        let local = LocalState::default();
+        let (tx, mut rx) = tokio::sync::oneshot::channel();
+        local.asks.lock().unwrap().insert(
+            7,
+            Pending {
+                channel: 1,
+                ask: Ask::Command {
+                    command: "ls".into(),
+                },
+                answer: tx,
+            },
+        );
+        assert!(
+            answer_in(&local, 2, 7, Decision::Allow).is_err(),
+            "another channel"
+        );
+        assert!(
+            answer_in(&local, 1, 8, Decision::Allow).is_err(),
+            "no such question"
+        );
+        assert!(rx.try_recv().is_err());
+        answer_in(&local, 1, 7, Decision::Deny).unwrap();
+        assert_eq!(rx.try_recv(), Ok(Decision::Deny));
+        assert!(
+            answer_in(&local, 1, 7, Decision::Allow).is_err(),
+            "answered already"
+        );
     }
 
     #[test]

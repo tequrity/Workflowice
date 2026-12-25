@@ -5,6 +5,8 @@
 shallow-module workflowice_lib::commands
 # One module per table; each shows the queries that the commands and sync call.
 shallow-module workflowice_lib::store
+# The same reason: a file per table; remote access is the sixteenth, one over the limit.
+wide-directory src/store/
 # The crate root: one file per area, the larger areas already have their own directories.
 wide-directory src/
 # One file per Flow concern (terminals, agents, git, usage, logs...); 17 files, two over the limit.

@@ -48,6 +48,7 @@ mod quit;
 #[cfg(desktop)]
 pub mod relaunch;
 mod reminders;
+pub mod remote;
 pub mod state;
 pub mod store;
 pub mod sync;
@@ -81,6 +82,39 @@ struct Location {
     config_dir: Option<PathBuf>,
     /// The user chose the folder (pointer); it may be missing if the disk isn't connected.
     from_pointer: bool,
+}
+
+/// Remote Flow lives with the open profile: it hears when one opens and closes. Before anything opens a profile.
+fn start_remote(app: &tauri::AppHandle) {
+    let rt = tauri::async_runtime::handle().inner().clone();
+    let client =
+        remote::client::RemoteClient::new(remote::client_commands::App(app.clone()), rt.clone());
+    app.manage(client.clone());
+    #[cfg(desktop)]
+    let host = {
+        use tauri::Emitter;
+        let page = app.clone();
+        let host = remote::host::RemoteHost::new(
+            app.state::<flow_service::Flow>().inner().clone(),
+            std::sync::Arc::new(remote::host::own_agent::AppAgent(app.clone())),
+            Default::default(),
+            rt,
+            std::sync::Arc::new(move || {
+                let _ = page.emit(remote::host_commands::CHANGED_EVENT, ());
+            }),
+            std::sync::Arc::new(remote::host::OnlyHere),
+        );
+        app.manage(host.clone());
+        host
+    };
+    let _ = app
+        .state::<AppState>()
+        .on_session
+        .set(Box::new(move |open| {
+            #[cfg(desktop)]
+            host.session(open);
+            client.session(open);
+        }));
 }
 
 /// Data folder: `WORKFLOWICE_DATA_DIR` → portable mode (`data/` + `portable.txt` next to the app or the AppImage file)
@@ -393,6 +427,7 @@ pub fn run() {
             app.manage(flow_commands::service(app.handle()));
             #[cfg(desktop)]
             app.manage(local_commands::LocalState::default());
+            start_remote(app.handle());
             #[cfg(desktop)]
             local_peers::start(app.handle());
             // Restart after an update: the same profile opens without a password.
@@ -703,6 +738,45 @@ pub fn run() {
             flow_commands::flow_agent_key_set,
             #[cfg(desktop)]
             flow_commands::flow_agent_install,
+            #[cfg(desktop)]
+            remote::host_commands::remote_host_state,
+            #[cfg(desktop)]
+            remote::host_commands::remote_host_switch,
+            #[cfg(desktop)]
+            remote::host_commands::remote_host_pair,
+            #[cfg(desktop)]
+            remote::host_commands::remote_host_pair_cancel,
+            #[cfg(desktop)]
+            remote::host_commands::remote_host_approve,
+            #[cfg(desktop)]
+            remote::host_commands::remote_host_refuse,
+            #[cfg(desktop)]
+            remote::host_commands::remote_host_set_level,
+            #[cfg(desktop)]
+            remote::host_commands::remote_host_revoke,
+            #[cfg(desktop)]
+            remote::host_commands::remote_host_disconnect_all,
+            #[cfg(desktop)]
+            remote::host_commands::remote_host_log,
+            remote::client_commands::remote_computers,
+            remote::client_commands::remote_probe,
+            remote::client_commands::remote_pair_start,
+            remote::client_commands::remote_pair_confirm,
+            remote::client_commands::remote_pair_cancel,
+            remote::client_commands::remote_call,
+            remote::client_commands::remote_challenge,
+            remote::client_commands::remote_confirm,
+            remote::client_commands::remote_attach,
+            remote::client_commands::remote_input,
+            remote::client_commands::remote_resize,
+            remote::client_commands::remote_detach,
+            remote::client_commands::remote_watch,
+            remote::client_commands::remote_unwatch,
+            remote::client_commands::remote_upload,
+            remote::client_commands::remote_save_text,
+            remote::client_commands::remote_wake,
+            remote::client_commands::remote_disconnect,
+            remote::client_commands::remote_forget,
             sync_commands::sync_status,
             sync_commands::sync_direct_set,
             sync_commands::sync_copied_dismiss,
@@ -763,7 +837,11 @@ pub fn run() {
             tauri::RunEvent::WindowEvent {
                 event: tauri::WindowEvent::Resumed,
                 ..
-            } => sync_runtime::set_background(app, false),
+            } => {
+                sync_runtime::set_background(app, false);
+                let client = app.state::<remote::client::RemoteClient>().inner().clone();
+                tauri::async_runtime::spawn(async move { client.wake().await });
+            }
             _ => {}
         });
 }

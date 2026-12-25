@@ -65,6 +65,7 @@ pub fn check(conn: &Connection, profile_dir: &Path, install: &str) -> AppResult<
         Some(_) => {
             // Order matters: the `install` mark goes last, so after a failure midway the next open repeats the check.
             outbox::forget_conn(conn, false)?;
+            crate::store::remote::forget_copy(conn)?;
             conn.execute("DELETE FROM sync_meta WHERE k = 'device'", [])?;
             outbox::set_meta(conn, COPIED, "1")?;
             remove_hub_db(profile_dir);
@@ -216,6 +217,21 @@ mod tests {
         assert_ne!(new_dev, old_dev);
         // Reopening with the same installation no longer unlinks anything.
         assert_eq!(check(&c, d.path(), HERE).unwrap(), Check::Same);
+    }
+
+    #[test]
+    fn a_copy_gets_a_new_remote_key_and_loses_remote_access() {
+        use crate::store::remote::{self, Kind, Level};
+        for (install, kept) in [(HERE, true), (OTHER, false)] {
+            let (d, c) = connected(Some(install));
+            let key = remote::secret(&c).unwrap();
+            remote::set_on(&c, true).unwrap();
+            remote::admit(&c, "k", "PC", Kind::Computer, Level::Control, None, 1).unwrap();
+            check(&c, d.path(), HERE).unwrap();
+            assert_eq!(remote::is_on(&c).unwrap(), kept);
+            assert_eq!(remote::devices(&c).unwrap().len(), usize::from(kept));
+            assert_eq!(*remote::secret(&c).unwrap() == *key, kept);
+        }
     }
 
     #[test]

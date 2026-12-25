@@ -11,7 +11,7 @@ mod service;
 mod sessions;
 mod terminal;
 #[cfg(all(test, unix))]
-mod tests;
+pub(crate) mod tests;
 
 pub use self::channels::ChannelView;
 pub use self::feed::{FeedAsk, FeedView};

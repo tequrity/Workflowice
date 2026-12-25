@@ -222,6 +222,19 @@ impl Text {
         }
     }
 
+    /// A keyed text named by another device. `None`: this version doesn't have it. Variables it doesn't have are left
+    /// out, and missing ones are empty.
+    pub fn named(key: &str, params: &std::collections::BTreeMap<String, String>) -> Option<Self> {
+        let m = MSGS.iter().copied().find(|m| m.key() == key)?;
+        let vars = t(Lang::En, m)
+            .split('{')
+            .skip(1)
+            .filter_map(|p| p.split_once('}').map(|(name, _)| name))
+            .map(|name| (name, params.get(name).cloned().unwrap_or_default()))
+            .collect();
+        Some(Text::Key(m, vars))
+    }
+
     pub fn msg(&self) -> Option<Msg> {
         match self {
             Text::Key(m, _) => Some(*m),
@@ -342,6 +355,19 @@ mod tests {
             fmt(Lang::De, Msg::ReminderAt, &[("time", "14:30")]),
             "Erinnerung für 14:30 – öffnen Sie Workflowice"
         );
+    }
+
+    #[test]
+    fn a_text_named_by_another_device_is_shown_in_this_ones_language() {
+        let params = |k: &str| [(k.to_string(), "x".to_string())].into();
+        set_current(Lang::De);
+        let t = Text::named("UnknownAgent", &params("agent")).unwrap();
+        assert_eq!(t, crate::tr!(UnknownAgent, agent = "x"));
+        assert_eq!(
+            Text::named("UnknownAgent", &params("other")).unwrap(),
+            crate::tr!(UnknownAgent, agent = "")
+        );
+        assert_eq!(Text::named("NoSuchText", &params("agent")), None);
     }
 
     #[test]

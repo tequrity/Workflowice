@@ -40,6 +40,7 @@ impl EventSink for App {
         let _ = match event {
             FlowEvent::Status(s) => self.0.emit(STATUS_EVENT, s),
             FlowEvent::Channels(c) => self.0.emit(CHANNELS_EVENT, c),
+            FlowEvent::OwnAgent(_) => Ok(()),
         };
     }
 }

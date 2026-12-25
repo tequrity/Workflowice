@@ -8,7 +8,7 @@ Windows and Android apps. An optional sync server is a separate Rust program.
 | Part | Location | Role |
 |---|---|---|
 | Core | `src-tauri/` | profiles, encryption, storage, reports, reminders, notes, Flow, sync |
-| Interface | `src/` (React, TypeScript, Vite) | sign-in screens, pages, themes, languages; calls the core only through `src/api/index.ts` |
+| Interface | `src/` (React, TypeScript, Vite) | sign-in screens, pages, themes, languages; calls the core only through `src/api/` |
 | Sync server | `server/` (axum, SQLite, Docker) | stores encrypted changes and passes them between devices |
 | Android project | `src-tauri/gen/android/` | Gradle project, manifest and small Kotlin bridges |
 | Tooling | `Workflowice.sh`, `scripts/` | setup, development, tests, packaging, server deployment |
@@ -28,12 +28,13 @@ Windows and Android apps. An optional sync server is a separate Rust program.
 | Sync | `sync/`, the background loop in `sync_runtime.rs`, and `sync_commands.rs`; sharing from a PC in `hub/` and `hub_commands.rs` |
 | Localized messages | `i18n.rs`, `i18n/texts.rs`; errors in `error.rs` carry a key and variables, and become text in the current language |
 | Flow service | `flow_service/` — everything Flow can do for a client: channels, launch, terminal, chat, sessions, files |
+| Remote Flow | `remote/` — messages between devices (`wire.rs`), the computer that lets others in (`host/`, desktop only), the device that calls (`client/`); who is let in: `store/remote.rs`; transport: `workflowice_direct::remote` |
 | Commands for the interface | `commands/` (one module per domain), `flow_commands.rs`, `flow_sessions.rs` |
 
 ### Layers
 
 Modules must not form cycles. Storage (`store/`) knows nothing about Flow or the app state. `flow/` contains domain logic
-only, without the app state or Tauri events. The top layer — the command modules, `flow_service/`, `flow_logs.rs`,
+only, without the app state or Tauri events. The top layer — the command modules, `flow_service/`, `remote/`, `flow_logs.rs`,
 `flow_worklog.rs`, `state.rs` and `lib.rs` — connects everything. `./Workflowice.sh check-structure`, also part of `test`, fails on a
 new cycle.
 
@@ -53,6 +54,7 @@ Data is stored apart from the program, so updates never touch it. The data direc
 | Language and theme of the sign-in screen, tray setting | `app-settings.json` | none — no user records |
 | Profile keys | `profiles/<id>/vault.json` | the data key is wrapped with a password-derived key (Argon2id) and with the recovery key (XChaCha20-Poly1305) |
 | Entries, tasks, reports, events, steps, notes, search index, settings, Flow channels, agent API keys | `profiles/<id>/data.db` | SQLCipher with the data key |
+| Remote Flow: this computer's keys, devices let in, revoked keys, known computers, log | `profiles/<id>/data.db`, tables `remote_*` | the same; never synced, and out of reach of the settings commands |
 | Attachments, avatar, custom sounds | `profiles/<id>/files/<uuid>.bin` | XChaCha20-Poly1305; each chunk is authenticated with its number and an end marker |
 | Backups made before migrations | `profiles/<id>/backups/` | same as the database |
 | Data of sync sharing from this PC | `profiles/<id>/hub/` | database encrypted with the profile key; the shared APK is not secret |
@@ -74,7 +76,7 @@ separate tmux server (`tmux -L workflowice`), so they survive closing the window
 process tree: the session on Linux, a Job Object on Windows. Working time, requests and commits are saved as
 tasks: they appear in the statistics, but not in the report, which covers the user's own work.
 
-Flow can serve more than one client, though today the only one is the app's window:
+Flow can serve more than one client: the app's window and, through `remote/`, the person's other devices:
 
 - **Service.** `flow_service::Flow` has every operation and knows nothing about Tauri. It finds the app state through the
   `Host` trait and reports events (channel status, changes of the channel list) to subscribed `EventSink`s. The Tauri
@@ -92,6 +94,33 @@ Flow can serve more than one client, though today the only one is the app's wind
   increases `revision`, and saving a stale one is refused.
 - **Files.** `flow/projects.rs` opens everything relative to a handle of the projects folder (`cap-std`), so replacing a
   folder with a link halfway through doesn't lead outside. Remote callers can't reach `.git` either.
+
+### Remote Flow
+
+A phone or another computer works with this computer's channels over a direct, encrypted QUIC connection. The "control"
+level is as good as a shell, so the computer decides everything, in Rust, and refuses by default. There is no user
+interface for it yet.
+
+- **Messages.** `wire.rs` is a closed set of operations with one version number; an unknown operation or field is refused.
+  `Op::needs` gives the level of each one in a match without a wildcard, so a new operation doesn't compile until it has
+  one. Channels are named by `uid`, paths are relative to the projects folder. Long texts come in parts.
+- **Who is let in.** The host is off until the person turns it on, and runs only while the profile is open. A device is
+  let in by pairing: a QR (phones) or an address with a code, the same four words on both screens, and the person's
+  choice of a level. The page answers a request the host holds, by the host's own number; no command takes a key.
+- **The gate** (`host/gate.rs`) is asked for every operation, every piece of terminal input and every frame that goes
+  out, so a changed level or a revocation acts on open sessions at once. It also limits the rate and the parallel work of
+  each device.
+- **Presence.** A phone signs a fresh number, bound to this connection and both keys, with a key its hardware uses only
+  after a fingerprint or the screen lock. Without that it gets nothing. It lapses after 15 minutes without an action, and
+  after 8 hours in any case. Computers don't confirm; the kind of a device is fixed when it pairs.
+- **Revoking.** A revoked key never comes back: the device learns while pairing that it needs new keys. `SharedList`
+  (`host/revoked.rs`) connects the host to the list the person's computers share. The host reads it before the first
+  connection and doesn't start if it can't; the list can only take access away.
+- **Never from afar:** settings, agent keys and installation, commands of the person's own, the model server, the
+  clipboard, import and export by path. A channel with an own command can be watched and stopped, but not started.
+- **The calling side** keeps one connection per computer and never waits for one because of another. It doesn't repeat an
+  operation by itself: after a break the page hears that the outcome is unknown. A terminal goes on from the last byte it
+  has. A copy of the profile gets new keys and loses the grants; without an installation number neither side runs.
 
 ## Sync
 

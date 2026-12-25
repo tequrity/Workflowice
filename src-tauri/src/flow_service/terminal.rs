@@ -77,7 +77,7 @@ impl Flow {
     }
 
     /// Send the agent a message: paste and Enter as one action. Escape sequences and control characters are removed, so
-    /// the text stays a text whatever is in it.
+    /// the text stays a text whatever is in it. Refused while the agent asks a question: Enter would answer it.
     pub fn send_message(&self, id: i64, caller: Caller, text: &str) -> AppResult<()> {
         let text = message::clean(text);
         let text = text.trim_end();
@@ -89,6 +89,8 @@ impl Flow {
         {
             tm.leave_history(&name);
         }
+        // Whether the agent asks something is judged by the whole screen.
+        self.screen_snapshot(id)?;
         self.state().terminals.message(id, caller, text)
     }
 

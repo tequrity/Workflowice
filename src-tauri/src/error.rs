@@ -31,6 +31,9 @@ pub enum AppError {
     /// The sync server is unreachable: not a failure, sync retries later.
     #[error("{0}")]
     Offline(Text),
+    /// Work on another computer (remote Flow) didn't succeed: a stable code for the page and the reason.
+    #[error("{1}")]
+    Remote(&'static str, Text),
     #[error("{0}")]
     Other(Text),
 }
@@ -59,6 +62,7 @@ impl AppError {
             AppError::Io(_) => "io",
             AppError::Json(_) => "json",
             AppError::Offline(_) => "offline",
+            AppError::Remote(code, _) => code,
             AppError::Other(_) => "other",
         }
     }
@@ -71,6 +75,7 @@ impl AppError {
             | AppError::Conflict(t)
             | AppError::Crypto(t)
             | AppError::Offline(t)
+            | AppError::Remote(_, t)
             | AppError::Other(t) => Some(t),
             _ => None,
         }
@@ -91,6 +96,7 @@ impl AppError {
             AppError::Invalid(t)
             | AppError::Conflict(t)
             | AppError::Offline(t)
+            | AppError::Remote(_, t)
             | AppError::Other(t) => t.msg().map(|m| (m, t.vars().to_vec())),
         }
     }
@@ -110,6 +116,7 @@ impl AppError {
             AppError::Invalid(t)
             | AppError::Conflict(t)
             | AppError::Offline(t)
+            | AppError::Remote(_, t)
             | AppError::Other(t) => (t.msg(), log_text(t)),
             _ => match self.key_and_vars(i18n::Lang::En) {
                 Some((m, v)) => (Some(m), log_msg(m, &v)),
@@ -223,8 +230,17 @@ impl serde::Serialize for AppError {
     fn serialize<S: serde::Serializer>(&self, s: S) -> Result<S::Ok, S::Error> {
         // An error shown to the user also goes to the app log: "Not found" and input hints as warnings, real failures
         // as errors.
-        match self.code() {
-            "not_found" | "invalid" | "conflict" | "locked" | "offline" => {
+        match self {
+            // The page asks again and again while a computer is off.
+            AppError::Remote("remote_offline" | "remote_confirm", _) => {
+                log::debug!("{}", self.log_line())
+            }
+            AppError::NotFound(_)
+            | AppError::Invalid(_)
+            | AppError::Conflict(_)
+            | AppError::Locked
+            | AppError::Offline(_)
+            | AppError::Remote(..) => {
                 log::warn!("{}", self.log_line())
             }
             _ => log::error!("{}", self.log_line()),

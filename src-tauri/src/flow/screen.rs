@@ -76,6 +76,112 @@ pub struct Snapshot {
     pub hash: String,
 }
 
+/// Marks the chosen option of a menu.
+const CHOSEN: [char; 7] = ['❯', '›', '>', '▶', '●', '◉', '→'];
+/// How a question's options begin.
+const ANSWERS: [&str; 16] = [
+    "yes", "no", "allow", "deny", "reject", "cancel", "approve", "accept", "decline", "don't",
+    "skip", "proceed", "continue", "always", "trust", "exit",
+];
+/// What the line under a question says. "Esc to cancel" alone isn't one: Gemini shows it while it works.
+const HINTS: [&str; 7] = [
+    "enter to confirm",
+    "enter to select",
+    "enter to submit",
+    "enter to continue",
+    "enter to approve",
+    "to navigate",
+    "permission required",
+];
+
+/// A line of the screen without the frame around it.
+fn unframed(line: &str) -> &str {
+    line.trim_matches(|c: char| c.is_whitespace() || matches!(c, '│' | '┃' | '|' | '║'))
+}
+
+/// `1. Yes` → 1.
+fn number(option: &str) -> Option<u32> {
+    let end = option.find(|c: char| !c.is_ascii_digit())?;
+    let rest = &option[end..];
+    let n = option[..end].parse().ok()?;
+    (end <= 2 && (rest.starts_with(". ") || rest.starts_with(") "))).then_some(n)
+}
+
+fn is_answer(option: &str) -> bool {
+    let o = option.to_lowercase();
+    let o = match number(&o) {
+        Some(_) => o.split_once(' ').map_or("", |(_, t)| t.trim_start()),
+        None => o.as_str(),
+    };
+    ANSWERS.iter().any(|a| {
+        o.strip_prefix(a)
+            .is_some_and(|rest| !rest.starts_with(|c: char| c.is_alphanumeric()))
+    })
+}
+
+/// `[y/N]`, `(yes/no)` at the end of what a program prints before it waits.
+fn is_yes_no(line: &str) -> bool {
+    let l = line.to_lowercase();
+    let l = l.trim_end_matches(|c: char| c.is_whitespace() || matches!(c, ':' | '?' | '█'));
+    [
+        "[y/n]", "(y/n)", "[yes/no]", "(yes/no)", "(y/n/a)", "[y/n/a]",
+    ]
+    .iter()
+    .any(|q| l.ends_with(q))
+}
+
+impl Snapshot {
+    /// Whether the program shows a question whose highlighted answer Enter would confirm. A guess from what agents
+    /// draw (a menu with a marked option, a hint what Enter does, `[y/N]`), and it errs towards "yes": then the person
+    /// answers with a key or in the terminal.
+    ///
+    /// `own`: a message just pasted; its lines, now on the screen, aren't a question.
+    pub fn asks(&self, own: &str) -> bool {
+        let lines: Vec<&str> = self.lines.iter().map(|l| unframed(l)).collect();
+        let is_own = |t: &str| !t.is_empty() && own.contains(t);
+        let near = |i: usize| {
+            [i.checked_sub(1), Some(i + 1)]
+                .into_iter()
+                .flatten()
+                .filter_map(|i| lines.get(i))
+                .map(|l| l.trim_start_matches(CHOSEN).trim_start())
+                .collect::<Vec<_>>()
+        };
+        let menu = lines.iter().enumerate().any(|(i, line)| {
+            let Some(mark) = line.chars().next().filter(|c| CHOSEN.contains(c)) else {
+                return false;
+            };
+            let option = line[mark.len_utf8()..].trim_start();
+            if is_own(option) {
+                return false;
+            }
+            let around = near(i);
+            match number(option) {
+                // Claude Code begins its answers with the same dot, and an answer may be a numbered list.
+                Some(_) if mark == '●' => {
+                    is_answer(option) || around.iter().any(|o| number(o).is_some() && is_answer(o))
+                }
+                Some(_) => true,
+                None => is_answer(option) && around.iter().any(|o| is_answer(o)),
+            }
+        });
+        // Options in one row: "Allow once   Allow always   Reject".
+        let row = |l: &str| {
+            let l = l.to_lowercase();
+            l.contains("allow once") && (l.contains("reject") || l.contains("deny"))
+        };
+        let hint = lines.iter().any(|l| {
+            let low = l.to_lowercase();
+            !is_own(l) && (row(l) || HINTS.iter().any(|h| low.contains(h)))
+        });
+        let last = match self.cursor {
+            Some((y, _)) => lines.get(usize::from(y)).copied(),
+            None => lines.iter().rev().find(|l| !l.is_empty()).copied(),
+        };
+        menu || hint || last.is_some_and(|l| is_yes_no(l) && !is_own(l))
+    }
+}
+
 /// The only keys a client may press this way: what agents ask with (menus with numbers and arrows, yes or no).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
@@ -196,6 +302,48 @@ mod tests {
             shown("Yes \x1b[44mNo\x1b[0m").hash,
             "chosen by the background"
         );
+    }
+
+    #[test]
+    fn questions_of_agents_are_noticed() {
+        for ask in [
+            "Do you want to proceed?\r\n❯ 1. Yes\r\n  2. No, tell Claude what to do",
+            "│ ❯ 2. Yes, and don't ask again │",
+            "Allow command?\r\n› 1. Yes, proceed (y)\r\n  2. No (esc)",
+            "Apply this change?\r\n● 1. Yes, allow once\r\n  2. Yes, allow always",
+            "Pick a model\r\n> 3. Large",
+            "Trust it?\r\n❯ Yes\r\n  No",
+            "Trust it?\r\n  Yes\r\n❯ No, exit",
+            "△ Permission required\r\n Allow once  Allow always  Reject",
+            "Theme: dark\r\nEnter to confirm · Esc to exit",
+            "Remove 3 packages? [y/N] ",
+            "Are you sure (yes/no)?",
+        ] {
+            assert!(shown(ask).asks(""), "{ask}");
+        }
+    }
+
+    #[test]
+    fn an_agent_that_waits_for_a_message_or_works_asks_nothing() {
+        for idle in [
+            "",
+            "● Done.\r\n\r\n❯ ",
+            "● 1. First thing\r\n  2. Second thing\r\n❯ ",
+            "Steps:\r\n1. Build\r\n2. Test\r\n> Try \"fix it\"",
+            "⠏ Thinking... (esc to cancel, 5s)",
+            "Use [y/n] to answer\r\n$ ",
+            "Now 5 > 3 and no\r\n$ ",
+        ] {
+            assert!(!shown(idle).asks(""), "{idle}");
+        }
+    }
+
+    #[test]
+    fn a_pasted_message_is_not_taken_for_a_question() {
+        let own = "1. Fix the menu\n2. Yes, and test";
+        let s = shown("❯ 1. Fix the menu\r\n  2. Yes, and test");
+        assert!(s.asks("") && !s.asks(own));
+        assert!(shown("Delete?\r\n❯ 1. Yes\r\n  2. No").asks(own));
     }
 
     #[test]

@@ -244,6 +244,15 @@ pub fn not_installed(agent: &str, env: &HashMap<String, String>) -> Option<Strin
         .then(|| tr!(AgentNotInstalled, agent = a.name).to_string())
 }
 
+/// The agent's own command that compacts its conversation (the page has the same list in `flowSessions.ts`).
+pub fn compact_command(id: &str) -> Option<&'static str> {
+    match id {
+        "claude" | "codex" | "opencode" => Some("/compact"),
+        "gemini" => Some("/compress"),
+        _ => None,
+    }
+}
+
 pub fn is_known(id: &str) -> bool {
     id == CUSTOM || id == LOCAL || AGENTS.iter().any(|a| a.id == id)
 }

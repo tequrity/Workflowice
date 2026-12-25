@@ -36,7 +36,7 @@ impl Host for TestHost {
 }
 
 #[derive(Default)]
-struct Kept(Mutex<Vec<FlowEvent>>);
+pub(crate) struct Kept(Mutex<Vec<FlowEvent>>);
 
 impl EventSink for Kept {
     fn emit(&self, e: &FlowEvent) {
@@ -48,7 +48,7 @@ impl Kept {
     fn changes(&self) -> Vec<(Change, Option<i64>)> {
         let of = |e: &FlowEvent| match e {
             FlowEvent::Channels(c) => Some((c.change, c.id)),
-            FlowEvent::Status(_) => None,
+            _ => None,
         };
         self.0.lock().unwrap().iter().filter_map(of).collect()
     }
@@ -56,20 +56,20 @@ impl Kept {
     fn statuses(&self) -> Vec<StatusKind> {
         let of = |e: &FlowEvent| match e {
             FlowEvent::Status(s) => Some(s.kind),
-            FlowEvent::Channels(_) => None,
+            _ => None,
         };
         self.0.lock().unwrap().iter().filter_map(of).collect()
     }
 }
 
-struct Bench {
-    flow: Flow,
+pub(crate) struct Bench {
+    pub flow: Flow,
     events: Arc<Kept>,
-    dir: tempfile::TempDir,
+    pub dir: tempfile::TempDir,
 }
 
 /// The service with an open profile, in a folder of its own.
-fn bench(in_tmux: bool) -> Bench {
+pub(crate) fn bench(in_tmux: bool) -> Bench {
     let dir = tempfile::tempdir().unwrap();
     let mut state = AppState::new(
         dir.path().join("data"),
@@ -78,6 +78,7 @@ fn bench(in_tmux: bool) -> Bench {
     )
     .unwrap();
     state.kdf = KdfParams::fast_for_tests();
+    state.install_id = Some("0123456789abcdef0123456789abcdef".into());
     let (meta, nv) = state
         .profiles
         .create("alice", "Аліса", "secret-pass-1", state.kdf)
@@ -97,30 +98,30 @@ fn bench(in_tmux: bool) -> Bench {
 }
 
 impl Bench {
-    fn projects(&self) -> PathBuf {
+    pub fn projects(&self) -> PathBuf {
         self.dir.path().join("projects")
     }
 
     /// A channel with a command of its own.
-    fn channel(&self, command: &str) -> Channel {
+    pub fn channel(&self, command: &str) -> Channel {
         let dir = self.projects();
         self.flow
             .create_channel("Канал", &dir.to_string_lossy(), agents::CUSTOM, command)
             .unwrap()
     }
 
-    fn start(&self, command: &str) -> i64 {
+    pub fn start(&self, command: &str) -> i64 {
         let id = self.channel(command).id;
         self.flow.start(id, (100, 30), StartFrom::Continue).unwrap();
         id
     }
 
-    fn view(&self, id: i64) -> ChannelView {
+    pub fn view(&self, id: i64) -> ChannelView {
         let list = self.flow.channels().unwrap();
         list.into_iter().find(|c| c.channel.id == id).unwrap()
     }
 
-    fn shows(&self, id: i64, text: &str) -> bool {
+    pub fn shows(&self, id: i64, text: &str) -> bool {
         let s = self.flow.screen_snapshot(id).unwrap();
         s.lines.iter().any(|l| l.contains(text))
     }
@@ -148,7 +149,7 @@ impl Drop for Bench {
     }
 }
 
-fn wait_until(what: &str, f: impl Fn() -> bool) {
+pub(crate) fn wait_until(what: &str, f: impl Fn() -> bool) {
     let deadline = Instant::now() + Duration::from_secs(15);
     while !f() {
         assert!(Instant::now() < deadline, "never: {what}");

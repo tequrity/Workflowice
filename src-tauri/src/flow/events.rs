@@ -56,6 +56,18 @@ pub struct ChannelsChanged {
 pub enum FlowEvent {
     Status(Status),
     Channels(ChannelsChanged),
+    /// For clients other than the app's window, which hears about its own agent directly.
+    OwnAgent(OwnAgentEvent),
+}
+
+/// Something happened in a turn of the own agent.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct OwnAgentEvent {
+    /// The channel's.
+    pub uid: String,
+    pub conversation: String,
+    /// `local::agent::Event` as the page gets it.
+    pub event: serde_json::Value,
 }
 
 /// A client's end. Called on the thread where the event happened, so it must not wait for the client: a remote one puts

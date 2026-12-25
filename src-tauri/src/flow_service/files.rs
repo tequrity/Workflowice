@@ -28,7 +28,8 @@ fn conversations() -> Option<PathBuf> {
 }
 
 impl Flow {
-    fn root(&self) -> AppResult<PathBuf> {
+    /// The projects folder as set by the user.
+    pub fn root(&self) -> AppResult<PathBuf> {
         self.state()
             .with(|s| settings::get(&s.conn, ROOT_SETTING))?
             .as_ref()

@@ -59,9 +59,23 @@ const LOCAL_GRACE: Duration = Duration::from_millis(100);
 const EMULATOR_IDLE: Duration = Duration::from_secs(300);
 /// The pause between a pasted message and Enter: agents take an Enter that comes with the paste for a line break.
 const PASTE_PAUSE: Duration = Duration::from_millis(80);
+/// Input without a second part.
+const NOTHING_MORE: Option<LastPart> = None;
+type LastPart = fn(&mut Shared) -> AppResult<Vec<u8>>;
 
-/// App-wide process run number: a `Mark` from a previous run of the same channel doesn't match.
-static EPOCH: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(1);
+/// Number of a process run: a `Mark` from a previous run of the same channel doesn't match, not even one that a remote
+/// viewer kept from before this app was restarted. So counting begins with the time of the start; the page can still
+/// hold it exactly (below 2^53).
+fn next_epoch() -> u64 {
+    static EPOCH: std::sync::LazyLock<AtomicU64> = std::sync::LazyLock::new(|| {
+        AtomicU64::new(
+            u64::try_from(crate::store::now_ms())
+                .unwrap_or(1)
+                .saturating_mul(1000),
+        )
+    });
+    EPOCH.fetch_add(1, Ordering::Relaxed)
+}
 /// Viewer attach numbers are global so they don't collide between channel runs.
 static ATTACHES: AtomicU64 = AtomicU64::new(0);
 
@@ -474,7 +488,7 @@ impl Terminals {
         let shared = Arc::new(Channel {
             shared: Mutex::new(Shared {
                 buf: VecDeque::new(),
-                epoch: EPOCH.fetch_add(1, std::sync::atomic::Ordering::Relaxed),
+                epoch: next_epoch(),
                 total: 0,
                 size: (initial.cols, initial.rows),
                 modes: Default::default(),
@@ -753,17 +767,27 @@ impl Terminals {
     }
 
     pub fn write_as(&self, id: i64, caller: Caller, data: &[u8]) -> AppResult<()> {
-        self.send(id, caller, |_| Ok(data.to_vec()), None)
+        self.send(id, caller, |_| Ok(data.to_vec()), NOTHING_MORE)
     }
 
     /// A message for the program: pasted whole (`text` is already [`super::message::clean`]), then Enter. Nothing else
-    /// typed into the channel can get in between.
+    /// typed into the channel can get in between. While the program asks something, Enter would confirm the highlighted
+    /// answer, so nothing is sent; if the question comes up right after the paste, the Enter isn't pressed.
     pub fn message(&self, id: i64, caller: Caller, text: &str) -> AppResult<()> {
         let paste = |s: &mut Shared| {
             s.running()?;
+            if s.emulator().0.snapshot().asks("") {
+                return Err(AppError::Conflict(tr!(AgentAsks)));
+            }
             Ok(super::message::paste(text, s.modes.on(2004)))
         };
-        self.send(id, caller, paste, Some(b"\r"))
+        let enter = |s: &mut Shared| {
+            if s.emulator().0.snapshot().asks(text) {
+                return Err(AppError::Conflict(tr!(AgentAsks)));
+            }
+            Ok(b"\r".to_vec())
+        };
+        self.send(id, caller, paste, Some(enter))
     }
 
     /// Press a key on the screen the person saw. `seen` is that screen's [`Snapshot::hash`]; if the program shows
@@ -780,7 +804,7 @@ impl Terminals {
             }
             Ok(key.bytes(s.modes.on(1)).to_vec())
         };
-        self.send(id, caller, bytes, None)
+        self.send(id, caller, bytes, NOTHING_MORE)
     }
 
     /// Write what `data` makes of the channel's current state, then, after a pause, `last`.
@@ -789,7 +813,7 @@ impl Terminals {
         id: i64,
         caller: Caller,
         data: impl FnOnce(&mut Shared) -> AppResult<Vec<u8>>,
-        last: Option<&[u8]>,
+        last: Option<impl FnOnce(&mut Shared) -> AppResult<Vec<u8>>>,
     ) -> AppResult<()> {
         let (writer, shared, on_event) = self.term(id, |t| {
             Ok((t.writer.clone(), t.shared.clone(), t.on_event.clone()))
@@ -808,7 +832,8 @@ impl Terminals {
         w.write_all(&data).and_then(|_| w.flush()).map_err(err)?;
         if let Some(last) = last {
             std::thread::sleep(PASTE_PAUSE);
-            w.write_all(last).and_then(|_| w.flush()).map_err(err)?;
+            let last = last(&mut *shared.lock().map_err(err)?)?;
+            w.write_all(&last).and_then(|_| w.flush()).map_err(err)?;
         }
         Ok(())
     }
@@ -1948,6 +1973,53 @@ mod tests {
     }
 
     #[test]
+    fn a_message_does_not_answer_an_open_question() {
+        let t = Terminals::default();
+        t.start(
+            54,
+            &sh("printf 'Delete?\\r\\n❯ 1. Yes\\r\\n  2. No\\r\\n'; read a; printf \"got<$a>\"; sleep 30"),
+            (80, 24),
+            |_| {},
+            |_| {},
+        )
+        .unwrap();
+        let shows = |text: &str| {
+            let s = t.snapshot(54).unwrap().0;
+            s.lines.iter().any(|l| l.contains(text))
+        };
+        wait_until("the question", || shows("2. No"));
+        let e = t.message(54, Caller::Remote, "go on").unwrap_err();
+        assert!(e.is(crate::i18n::Msg::AgentAsks), "{e}");
+        std::thread::sleep(PASTE_PAUSE * 3);
+        assert!(!shows("got<") && !shows("go on"), "nothing was typed");
+        t.close_all();
+    }
+
+    #[test]
+    fn a_question_that_comes_up_after_the_paste_is_not_confirmed() {
+        let t = Terminals::default();
+        // Asks as soon as the paste arrives; what comes next is printed.
+        t.start(
+            55,
+            &sh("stty raw -echo; printf READY; dd bs=1 count=5 >/dev/null 2>&1; printf '\\r\\n❯ 1. Yes\\r\\n  2. No\\r\\n'; dd bs=1 count=1 2>/dev/null | od -An -c; sleep 30"),
+            (80, 24),
+            |_| {},
+            |_| {},
+        )
+        .unwrap();
+        let shows = |text: &str| {
+            let s = t.snapshot(55).unwrap().0;
+            s.lines.iter().any(|l| l.contains(text))
+        };
+        wait_until("ready", || shows("READY"));
+        let e = t.message(55, Caller::Remote, "hello").unwrap_err();
+        assert!(e.is(crate::i18n::Msg::AgentAsks), "{e}");
+        std::thread::sleep(PASTE_PAUSE * 3);
+        assert!(!shows("\\r"), "Enter was not pressed");
+        t.close_all();
+    }
+
+    #[test]
     fn a_key_is_pressed_only_on_the_screen_the_person_saw() {
         let t = Terminals::default();
         t.start(
@@ -2063,5 +2135,11 @@ mod tests {
                 assert!(t.running().is_empty());
             }
         }
+    }
+
+    #[test]
+    fn run_numbers_do_not_repeat_after_a_restart_and_fit_the_page() {
+        let (a, b) = (next_epoch(), next_epoch());
+        assert!(b > a && a > 1_600_000_000_000_000 && b < 1 << 53);
     }
 }
