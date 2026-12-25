@@ -952,10 +952,12 @@ span.ink-wrap, span.ink-in { display: inline-block; }
 .day-tl-row:not(.day-tl-axis):hover { background: color-mix(in srgb, var(--accent) 6%, transparent); border-radius: 8px; }
 /* 4 stats in a row or 2×2, never 3 + 1 (an orphan in the second row). */
 .stats-kpis { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
-@media (max-width: 1180px) { .stats-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
-.kpi-value { font-size: 1.6em; font-weight: 800; letter-spacing: -0.02em; }
+@media (max-width: 1360px) { .stats-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+/* The number shrinks with its tile, so that "126 Std. 22 Min." never sticks out of it. */
+.stats-kpis > * { container-type: inline-size; }
+.kpi-value { font-size: 1.6em; font-size: min(1.6em, 11cqi); font-weight: 800; letter-spacing: -0.02em; }
 @media (max-width: 560px) {
-  .kpi-value { font-size: 1.25em; }
+  .kpi-value { font-size: 1.25em; font-size: min(1.25em, 11cqi); }
   /* Day timeline on a phone: name and total above a full-width bar. */
   .day-tl-row { grid-template-columns: 1fr auto; row-gap: 4px; padding: 4px 0; }
   .day-tl-row > .day-tl-track { grid-column: 1 / -1; grid-row: 2; min-height: 18px; }

@@ -150,6 +150,7 @@ const THEMED_PREVIEW: Partial<Record<StyleId, { bg: string; panel: string; a: st
   grimoire: { bg: "#07060b", panel: "#120d19", a: "#a678ff", b: "#d6d2e0" },
   citadel: { bg: "#050c15", panel: "#0c1c2b", a: "#5fe3d4", b: "#a891ff" },
   winter: { bg: "#14233a", panel: "#0c121e", a: "#e8edf2", b: "#9fb4c6" },
+  hunter: { bg: "#2c1d10", panel: "#120d0a", a: "#c4261a", b: "#f0b878" },
 };
 
 function StylePreview({
@@ -624,7 +625,8 @@ export default function Settings() {
                     knobs.includes("fog") ||
                     knobs.includes("candle") ||
                     knobs.includes("aurora") ||
-                    knobs.includes("frost")) && (
+                    knobs.includes("frost") ||
+                    knobs.includes("triumph")) && (
                     <div className="row wrap" style={{ gap: 20 }}>
                       {knobs.includes("candle") && (
                         <Toggle
@@ -660,6 +662,13 @@ export default function Settings() {
                           checked={appearance.frost}
                           onChange={(v) => setA({ frost: v })}
                           label={t("set.frost")}
+                        />
+                      )}
+                      {knobs.includes("triumph") && (
+                        <Toggle
+                          checked={appearance.triumph}
+                          onChange={(v) => setA({ triumph: v })}
+                          label={t("set.triumph")}
                         />
                       )}
                       {knobs.includes("fog") && (

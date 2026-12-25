@@ -279,7 +279,10 @@ describe("Cathedral", () => {
     expect(STYLE_KNOBS.grimoire).toEqual(["texture", "particles", "candle"]);
     expect(STYLE_KNOBS.citadel).toEqual(["texture", "particles", "aurora", "frost"]);
     expect(STYLE_KNOBS.winter).toEqual(["mood", "fog", "particles"]);
-    for (const s of STYLES.filter((x) => !["cathedral", "heraldic", "grimoire", "citadel", "winter"].includes(x)))
+    expect(STYLE_KNOBS.hunter).toEqual(["texture", "particles", "fog", "candle", "triumph"]);
+    for (const s of STYLES.filter(
+      (x) => !["cathedral", "heraldic", "grimoire", "citadel", "winter", "hunter"].includes(x),
+    ))
       expect(STYLE_KNOBS[s]).toBeUndefined();
     expect(computeVars({ ...DEFAULT_APPEARANCE, texture: 3 }, false)["--texture"]).toBe("1");
   });
@@ -709,6 +712,7 @@ describe("per-style settings", () => {
       candle: true,
       aurora: true,
       frost: true,
+      triumph: true,
     });
     const b = switchStyle(a, "cathedral");
     expect(b.perStyle.glass).toEqual({
@@ -723,6 +727,7 @@ describe("per-style settings", () => {
       candle: true,
       aurora: true,
       frost: true,
+      triumph: true,
     });
     expect(switchStyle(b, "glass")).toMatchObject({ style: "glass", accent: "#ff9bb3", glow: 0.25, depth: 1.4 });
   });
@@ -742,5 +747,44 @@ describe("per-style settings", () => {
       fog: false,
       texture: DEFAULT_APPEARANCE.texture,
     });
+  });
+});
+
+describe("Demon Hunter", () => {
+  const PRESETS = STYLE_ACCENTS.hunter!;
+  it("themed style: Spectral for headings, Inter for text, JetBrains Mono for the terminal", () => {
+    expect(THEMED.has("hunter")).toBe(true);
+    const v = computeVars({ ...DEFAULT_APPEARANCE, style: "hunter" }, false);
+    expect(v["--font-family"]).toContain("Inter");
+    expect(v["--font-head"]).toContain("Spectral");
+    expect(v["--font-mono"]).toContain("JetBrains Mono");
+    expect(defaultTuning("hunter")).toMatchObject({
+      accent: "#f0b878",
+      particles: true,
+      fog: true,
+      candle: true,
+      triumph: true,
+    });
+  });
+
+  it.each(["light", "dark"] as const)("%s: text, status and buttons are readable with every preset accent", (theme) => {
+    for (const accent of PRESETS)
+      for (const contrast of [DEFAULT_APPEARANCE.contrast, 1]) {
+        const v = computeVars({ ...DEFAULT_APPEARANCE, style: "hunter", theme, accent, contrast }, false);
+        const at = `${theme} ${accent} ${contrast}`;
+        for (const surface of ["--base", "--card"]) {
+          expect(contrastRatio(v["--ink"], v[surface]), `${at} text on ${surface}`).toBeGreaterThanOrEqual(7);
+          for (const c of ["--muted", "--accent", "--ok", "--danger"])
+            expect(contrastRatio(v[c], v[surface]), `${at} ${c} on ${surface}`).toBeGreaterThanOrEqual(4.5);
+        }
+        expect(contrastRatio(v["--accent-btn-ink"], v["--accent-btn"]), `${at} button`).toBeGreaterThanOrEqual(4.5);
+      }
+  });
+
+  it("switching to Demon Hunter and back keeps its own effects", () => {
+    let a = switchStyle({ ...DEFAULT_APPEARANCE }, "hunter");
+    a = switchStyle({ ...a, candle: false, fog: false, triumph: false }, "grimoire");
+    expect(a.candle).toBe(true);
+    expect(switchStyle(a, "hunter")).toMatchObject({ candle: false, fog: false, triumph: false, particles: true });
   });
 });

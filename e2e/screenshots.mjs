@@ -79,6 +79,8 @@ const README = [
   ["style-winter", "page=chat&style=winter&theme=light&mood=frost", 1440, 900],
   ["style-matrix", "page=stats&statsPeriod=day&style=matrix&theme=dark&clock=18:05", 1440, 900],
   ["style-cyber", "page=flow&style=cyber&theme=light", 1440, 900],
+  ["style-hunter", "page=chat&nav=wide&style=hunter&theme=dark", 1440, 900],
+  ["style-hunter-light", "page=planner&view=week&style=hunter&theme=light", 1440, 900],
 ];
 const PHONE = [
   ["phone-chat", "page=chat&side=0", 390, 844],
@@ -111,6 +113,11 @@ async function take(dir, list, lang, locale, options = {}) {
     await page.evaluate(() => document.fonts.ready);
     // The demo clicks through to the requested state step by step; then wait for transitions to end.
     await page.waitForTimeout(3500);
+    // Demon Hunter opens with its name across the window; wait until it is gone.
+    if (params.includes("style=hunter")) {
+      await page.waitForSelector(".dh-triumph", { state: "attached", timeout: 3000 }).catch(() => {});
+      await page.waitForSelector(".dh-triumph", { state: "detached" });
+    }
     await page.screenshot({ path: `${dir}/${name}.png` });
     console.log(`  ✓ ${dir}/${name}.png`);
     await ctx.close();

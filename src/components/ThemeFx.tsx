@@ -1,9 +1,14 @@
 // Background effects of themed styles: decoration only, beneath all content, no clicks and no text for
 // screen readers. Strength is --fx; with effects off (disabled, reduced motion, plain style) nothing is drawn.
 // Each theme has its own set of layers; styles live in src/theme/<theme>.css.
-import { useEffect, useMemo, type ReactNode } from "react";
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { createPortal } from "react-dom";
+import { useT } from "../i18n";
 import { citadelArtCss } from "../theme/citadelArt";
 import { grimoireArtCss } from "../theme/grimoireArt";
+import { onDone } from "../api/done";
+import { playSound } from "../lib/sounds";
+import { hunterArtCss } from "../theme/hunterArt";
 import { THEMED, winterMood, type StyleId } from "../theme/tokens";
 import { rasterizeAll } from "../theme/artRaster";
 import { svgVars, winterArtSources, winterVarsCss } from "../theme/winterArt";
@@ -289,7 +294,7 @@ function GrimoireOver() {
 /** Radius of the candle's "light window", px (layer is 2R × 2R). */
 export const CANDLE_R = 280;
 
-/** Cursor-following candlelight (Grimoire): the target is the cursor, the light eases toward it (16 % of the distance
+/** Cursor-following candlelight (Grimoire, Demon Hunter): the target is the cursor, the light eases toward it (16 % of the distance
  *  per frame). At most one requestAnimationFrame per frame; frames stop once the light reaches the cursor. Only the
  *  layers move (transform), no CSS variables on <html>; otherwise WebKitGTK recomputes styles for the whole window. */
 export function useCandle(on: boolean) {
@@ -364,7 +369,7 @@ export function useGrimoireArt(on: boolean, gem: string) {
   }, [on, gem]);
 }
 
-/** "Send" seal (Grimoire): on press, a stamp and glyph glow; the marker clears itself. */
+/** "Send" seal (Grimoire, Demon Hunter): on press, a stamp and glyph glow; the marker clears itself. */
 function useSealStamp(on: boolean) {
   useEffect(() => {
     if (!on) return;
@@ -679,6 +684,136 @@ export function useWinterArt(on: boolean) {
   }, [on]);
 }
 
+/** Demon Hunter embers: golden motes and a few embers rise along the sides. Deterministic; only transform and opacity. */
+export function hunterEmbers(n: number) {
+  return Array.from({ length: n }, (_, i) => {
+    const r = (k: number) => (((i + 7) * 5381 + k * 77041) % 1000) / 1000;
+    const across = r(1) * 24;
+    return {
+      left: `${(i % 2 ? 99 - across : 1 + across).toFixed(1)}%`,
+      size: 2 + Math.floor(r(2) * 4),
+      dx: `${Math.round(r(3) * 120 - 60)}px`,
+      dur: `${(9 + r(4) * 9).toFixed(1)}s`,
+      delay: `-${(r(5) * 18).toFixed(1)}s`,
+    };
+  });
+}
+
+/** Demon Hunter beneath content: light behind the ruins, haze, the near ridge. The ridge belongs to the picture, so only
+ *  the haze is a setting. */
+function Hunter() {
+  const { appearance } = useApp();
+  const haze = appearance.fog && <div className="dh-smoke" data-testid="dh-smoke" />;
+  return (
+    <>
+      <div className="dh-rays" />
+      {haze}
+      <div className="dh-near" />
+      {haze}
+    </>
+  );
+}
+
+/** The system's own "reduce motion": styles.css stops every animation, and the inscription is nothing but one. */
+const systemReducesMotion = () => window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false;
+
+/** How long the great inscription stays, ms (the animation in hunter.css has the same length). */
+export const TRIUMPH_MS = 4200;
+
+/** The great inscription: the style's name when it is entered, then every finished task, with a sound. In <body>, so that
+ *  it stands above dialogs too: an event is often finished in one. */
+function Triumph() {
+  const t = useT();
+  const { settings } = useApp();
+  const [shown, setShown] = useState<{ n: number; done: boolean } | null>({ n: 0, done: false });
+  // 0 — silent: "No sound" for notifications silences this too.
+  const volume = useRef(0.7);
+  useEffect(() => {
+    const v = typeof settings.volume === "number" ? settings.volume : 0.7;
+    volume.current = settings.notifySound === "none" ? 0 : v;
+  }, [settings.volume, settings.notifySound]);
+  useEffect(
+    () =>
+      onDone(() => {
+        setShown((x) => ({ n: (x?.n ?? 0) + 1, done: true }));
+        if (volume.current > 0) void playSound("huntTriumph", volume.current, "notify", "hunter");
+      }),
+    [],
+  );
+  const n = shown?.n;
+  useEffect(() => {
+    if (n === undefined) return;
+    const timer = setTimeout(() => setShown(null), TRIUMPH_MS);
+    return () => clearTimeout(timer);
+  }, [n]);
+  if (!shown) return null;
+  const text = t(shown.done ? "fx.triumph" : "set.style.hunter");
+  return createPortal(
+    <div className="dh-triumph" key={shown.n} data-testid="dh-triumph" aria-hidden="true">
+      <i />
+      <b>{text}</b>
+      <b>{text}</b>
+    </div>,
+    document.body,
+  );
+}
+
+/** Demon Hunter above content: embers and the candlelight that follows the pointer. */
+function HunterOver() {
+  const { appearance } = useApp();
+  const embers = useMemo(() => hunterEmbers(36), []);
+  return (
+    <>
+      {appearance.candle && (
+        <div className="dh-candle gr-mv" data-testid="dh-candle">
+          <i />
+        </div>
+      )}
+      {appearance.triumph && !systemReducesMotion() && <Triumph />}
+      {appearance.particles && (
+        <div className="dh-embers" data-testid="dh-embers">
+          {embers.map((e, i) => (
+            <i
+              key={i}
+              className={i % 4 === 3 ? "red" : undefined}
+              style={{
+                left: e.left,
+                width: e.size,
+                height: e.size,
+                animationDuration: e.dur,
+                animationDelay: e.delay,
+                ["--dx" as string]: e.dx,
+              }}
+            />
+          ))}
+        </div>
+      )}
+    </>
+  );
+}
+
+/** Demon Hunter artwork: a single <style>, rewritten only when light or dark changes. */
+export function useHunterArt(on: boolean) {
+  useEffect(() => {
+    if (!on) return;
+    const root = document.documentElement;
+    const style = document.getElementById("dh-art") ?? document.createElement("style");
+    style.id = "dh-art";
+    document.head.appendChild(style);
+    let last = "";
+    const write = () => {
+      const mode = root.dataset.mode === "light" ? "light" : "dark";
+      if (mode === last) return;
+      last = mode;
+      style.textContent = hunterArtCss(mode);
+    };
+    write();
+    const mo = new MutationObserver(write);
+    mo.observe(root, { attributes: true, attributeFilter: ["data-mode"] });
+    return () => mo.disconnect();
+  }, [on]);
+}
+
 const LAYERS: Partial<Record<StyleId, () => ReactNode>> = {
   cyber: Cyber,
   diesel: Diesel,
@@ -688,15 +823,17 @@ const LAYERS: Partial<Record<StyleId, () => ReactNode>> = {
   grimoire: Grimoire,
   citadel: Citadel,
   winter: Winter,
+  hunter: Hunter,
 };
 /**
  * Layers above content (decoration only, no clicks): beams, embers and fog in Cathedral, the candlelight in Grimoire,
- * snow in Citadel.
+ * snow in Citadel, embers in Demon Hunter.
  */
 const OVER: Partial<Record<StyleId, () => ReactNode>> = {
   cathedral: CathedralOver,
   grimoire: GrimoireOver,
   citadel: CitadelOver,
+  hunter: HunterOver,
 };
 
 export function ThemeFx() {
@@ -705,12 +842,13 @@ export function ThemeFx() {
   const on = THEMED.has(appearance.style) && !appearance.reduceMotion && appearance.effects > 0;
   usePointerLight(on && appearance.style === "glass");
   useGrimoireArt(appearance.style === "grimoire", appearance.accent);
-  useCandle(on && appearance.style === "grimoire" && appearance.candle);
-  useSealStamp(on && appearance.style === "grimoire");
+  useCandle(on && (appearance.style === "grimoire" || appearance.style === "hunter") && appearance.candle);
+  useSealStamp(on && (appearance.style === "grimoire" || appearance.style === "hunter"));
   useCitadelArt(appearance.style === "citadel", appearance.accent);
   useIdleFrost(on && appearance.style === "citadel" && appearance.frost);
   useIceCrack(on && appearance.style === "citadel");
   useWinterArt(appearance.style === "winter");
+  useHunterArt(appearance.style === "hunter");
   const Layer = LAYERS[appearance.style];
   const Over = OVER[appearance.style];
   if (!on || !Layer) return null;

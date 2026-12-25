@@ -1,9 +1,13 @@
-import { fireEvent, render, screen } from "@testing-library/react";
+import { announceDone } from "../api/done";
+import { act, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { DEFAULT_APPEARANCE, type Appearance } from "../theme/tokens";
 
 let appearance: Appearance = DEFAULT_APPEARANCE;
-vi.mock("../state/app", () => ({ useApp: () => ({ appearance }) }));
+let settings: Record<string, unknown> = { lang: "uk" };
+const playSound = vi.hoisted(() => vi.fn(async () => {}));
+vi.mock("../lib/sounds", () => ({ playSound }));
+vi.mock("../state/app", () => ({ useApp: () => ({ appearance, settings }) }));
 const {
   ThemeFx,
   matrixColumns,
@@ -13,6 +17,8 @@ const {
   citadelSnow,
   citadelSparks,
   FROST_IDLE_MS,
+  hunterEmbers,
+  TRIUMPH_MS,
   winterSnow,
 } = await import("./ThemeFx");
 
@@ -416,5 +422,131 @@ describe("Winter Forest", () => {
   it("snow is identical between redraws and stays within the window", () => {
     expect(winterSnow(10)).toEqual(winterSnow(10));
     for (const s of winterSnow(34)) expect(parseFloat(s.left)).toBeLessThanOrEqual(100);
+  });
+});
+
+describe("Demon Hunter", () => {
+  afterEach(() => document.getElementById("dh-art")?.remove());
+  const on = {
+    ...DEFAULT_APPEARANCE,
+    style: "hunter" as const,
+    fog: true,
+    particles: true,
+    candle: true,
+    triumph: true,
+  };
+
+  it("the light, the haze and the near ridge lie below the content, embers and the pointer's candle above it", () => {
+    appearance = on;
+    const { container } = render(<ThemeFx />);
+    const under = container.querySelector(".theme-fx:not(.theme-fx-over)")!;
+    expect(under.getAttribute("aria-hidden")).toBe("true");
+    expect(under.querySelector(".dh-rays")).not.toBeNull();
+    // Haze on both sides of the ridge gives the picture depth.
+    expect([...under.children].map((x) => x.className)).toEqual(["dh-rays", "dh-smoke", "dh-near", "dh-smoke"]);
+    const over = screen.getByTestId("theme-fx-over");
+    expect(over.querySelectorAll(".dh-embers i").length).toBe(36);
+    expect(over.querySelector(".dh-candle")).not.toBeNull();
+  });
+
+  it.each([
+    ["fog", "dh-smoke"],
+    ["particles", "dh-embers"],
+    ["candle", "dh-candle"],
+    ["triumph", "dh-triumph"],
+  ] as const)("the %s switch turns off only its own effect", (knob, id) => {
+    appearance = { ...on, [knob]: false };
+    render(<ThemeFx />);
+    for (const each of ["dh-smoke", "dh-embers", "dh-candle", "dh-triumph"])
+      expect(screen.queryAllByTestId(each).length === 0, each).toBe(each === id);
+  });
+
+  it("with Reduce motion there are no effects, but the drawings stay; light and dark have their own", async () => {
+    appearance = { ...on, reduceMotion: true };
+    document.documentElement.dataset.mode = "dark";
+    render(<ThemeFx />);
+    expect(screen.queryByTestId("theme-fx")).toBeNull();
+    expect(screen.queryByTestId("theme-fx-over")).toBeNull();
+    const art = document.getElementById("dh-art")!;
+    const before = art.textContent;
+    expect(before).toContain("--dh-cracks:");
+    document.documentElement.dataset.mode = "light";
+    await new Promise((r) => setTimeout(r, 0));
+    expect(art.textContent).not.toBe(before);
+  });
+
+  it("embers are identical between redraws and stay near the sides, away from the text", () => {
+    expect(hunterEmbers(10)).toEqual(hunterEmbers(10));
+    for (const e of hunterEmbers(36)) {
+      const x = parseFloat(e.left);
+      expect(x <= 25 || x >= 75).toBe(true);
+    }
+  });
+
+  it("entering the style shows its name; a finished task shows the great inscription, and it leaves by itself", () => {
+    vi.useFakeTimers();
+    try {
+      appearance = on;
+      render(<ThemeFx />);
+      expect(screen.getByTestId("dh-triumph").textContent).toContain("Мисливець на демонів");
+      act(() => void vi.advanceTimersByTime(TRIUMPH_MS));
+      expect(screen.queryByTestId("dh-triumph")).toBeNull();
+      act(() => void announceDone(1));
+      expect(screen.getByTestId("dh-triumph").textContent).toContain("Справу завершено");
+      act(() => void vi.advanceTimersByTime(TRIUMPH_MS - 100));
+      // A second task finished meanwhile starts the inscription over.
+      act(() => void announceDone(2));
+      act(() => void vi.advanceTimersByTime(200));
+      expect(screen.getByTestId("dh-triumph")).toBeTruthy();
+      act(() => void vi.advanceTimersByTime(TRIUMPH_MS));
+      expect(screen.queryByTestId("dh-triumph")).toBeNull();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it.each([
+    ["none", 0],
+    ["double", 1],
+  ])("notification sound %s: the inscription sounds %i times", (notifySound, times) => {
+    appearance = on;
+    settings = { lang: "uk", notifySound };
+    playSound.mockClear();
+    render(<ThemeFx />);
+    act(() => void announceDone(1));
+    settings = { lang: "uk" };
+    expect(screen.getByTestId("dh-triumph")).toBeTruthy();
+    expect(playSound).toHaveBeenCalledTimes(times);
+  });
+
+  it("the inscription stands above dialogs: it is a child of <body>", () => {
+    appearance = on;
+    render(<ThemeFx />);
+    expect(screen.getByTestId("dh-triumph").parentElement).toBe(document.body);
+  });
+
+  it("with the system's reduced motion there is neither the inscription nor its sound", () => {
+    vi.stubGlobal("matchMedia", (q: string) => ({
+      matches: q.includes("reduced-motion"),
+      addEventListener() {},
+      removeEventListener() {},
+    }));
+    try {
+      appearance = on;
+      playSound.mockClear();
+      render(<ThemeFx />);
+      act(() => void announceDone(1));
+      expect(screen.queryByTestId("dh-triumph")).toBeNull();
+      expect(playSound).not.toHaveBeenCalled();
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
+  it("a finished task shows nothing in other styles", () => {
+    appearance = { ...DEFAULT_APPEARANCE, style: "grimoire" };
+    render(<ThemeFx />);
+    act(() => void announceDone(1));
+    expect(screen.queryByTestId("dh-triumph")).toBeNull();
   });
 });

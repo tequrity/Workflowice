@@ -4,6 +4,26 @@ All notable changes to Workflowice are documented in this file. The format is ba
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project follows
 [Semantic Versioning](https://semver.org/).
 
+## [0.67.0] — 2026-12-25
+
+### Added
+
+- **A new style, Demon Hunter** — a land of ruins at dusk with one golden light behind the haze; cards of dark stone in
+  heavy bronze with rubies, and a sword in a circle of runes behind the chat. The light version is the same land at dawn.
+  Choose it in Settings → Appearance. Its name appears across the window for a few seconds when you enter.
+- **Its effects**: the light behind the ruins slowly breathes, haze drifts between them, golden motes and embers rise,
+  candlelight follows the pointer, the runes turn around the sword, the name of a section you enter comes out of the
+  light, and the Send button flares with a seal. Embers, haze, the pointer's light and the inscription can each be turned
+  off; "Effect strength" changes them all, and with "Reduce motion" nothing moves.
+- **A great inscription when you finish a task or an event** in this style, with drums and a choir. The volume is that of
+  the notifications, and "No sound" there silences it; "Great inscription with sound when a task is done" in Settings → Appearance turns it off.
+- **Its sounds**: a drawn blade for notifications, a night chant for agents, a distant bell for reminders. They and
+  "Thunder of victory" can also be chosen in any other style.
+
+### Fixed
+
+- Statistics: in a narrow window and on a phone a long working time ("126 h 22 min") no longer sticks out of its tile.
+
 ## [0.66.0] — 2026-12-25
 
 ### Added

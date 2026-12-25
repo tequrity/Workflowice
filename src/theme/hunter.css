@@ -1,0 +1,315 @@
+/* Demon Hunter. An epic at dusk: ruins on black ridges, one golden light behind the haze, and over them cards of dark stone
+   in heavy bronze with rubies. Gold is what matters, red is what burns (the selected section, primary buttons). Light is
+   the same place at dawn: pale haze, parchment, the same bronze.
+
+   Frames, buttons, the sword and the circle come from the artwork in ./hunter (cut from the UI kit made for this style,
+   without its lettering, and given by the author of the app); the landscape is drawn for it. Frames are border images, so they don't scroll with the content.
+   Motion is transform and opacity only (WebKitGTK); it pauses when the window is unfocused (fx.css) and is off with
+   Reduce motion or effects at 0 ([data-fx] = off). Strength is --fx, glow --glow, cracks --texture, shadow depth --depth. */
+
+[data-style="hunter"] {
+  --dh-bg: #0b0806;
+  --dh-stone: rgba(17, 13, 11, 0.86);
+  --dh-well: rgba(8, 6, 5, 0.72);
+  --dh-line: rgba(196, 142, 86, 0.36);
+  --dh-rule: rgba(196, 142, 86, 0.17);
+  --dh-bronze: #a87848;
+  --dh-blood: #8e1f1a;
+  --dh-red: #ff3a26;
+  --dh-fire: 255, 190, 96;
+  --dh-ember: 255, 74, 40;
+  --dh-smoke: 196, 150, 92;
+  --dh-panel: url("./hunter/panel.webp");
+  --dh-card: url("./hunter/card.webp");
+  --dh-side: url("./hunter/side.webp");
+  --dh-bar: url("./hunter/bar.webp");
+  --dh-land: url("./hunter/land-dark.webp");
+  --dh-near: url("./hunter/near-dark.webp");
+  --dh-rays: url("./hunter/rays-dark.webp");
+  --term-cursor: var(--accent);
+  --panel-border: 5px solid transparent;
+  --panel-radius: 26px;
+  --panel-shadow: 0 calc(var(--depth) * 16px) calc(var(--depth) * 36px) calc(var(--depth) * -14px) rgba(0, 0, 0, 0.9);
+}
+[data-style="hunter"][data-mode="light"] {
+  --dh-bg: #d8cbb4;
+  --dh-stone: rgba(244, 236, 221, 0.9);
+  --dh-well: rgba(255, 250, 240, 0.75);
+  --dh-line: rgba(120, 78, 42, 0.42);
+  --dh-rule: rgba(120, 78, 42, 0.2);
+  --dh-bronze: #8c5c34;
+  --dh-red: #b3201a;
+  --dh-fire: 255, 206, 120;
+  --dh-ember: 214, 84, 24;
+  --dh-smoke: 255, 248, 230;
+  --dh-panel: url("./hunter/panel-light.webp");
+  --dh-card: url("./hunter/card-light.webp");
+  --dh-side: url("./hunter/side-light.webp");
+  --dh-bar: url("./hunter/bar-light.webp");
+  --dh-land: url("./hunter/land-light.webp");
+  --dh-near: url("./hunter/near-light.webp");
+  --dh-rays: url("./hunter/rays-light.webp");
+  --panel-shadow: 0 calc(var(--depth) * 12px) calc(var(--depth) * 28px) calc(var(--depth) * -12px) rgba(80, 56, 34, 0.5);
+}
+
+/* ── Background: the land at dusk (at dawn in the light theme) ── */
+[data-style="hunter"] body { background: var(--dh-land) center bottom / cover no-repeat fixed, var(--dh-bg); }
+[data-style="hunter"] .shell { position: relative; z-index: 1; }
+[data-style="hunter"] :is(code, kbd, pre, .mono) { font-family: var(--font-mono); }
+[data-style="hunter"] a { color: var(--accent); }
+[data-style="hunter"] .tabular { font-variant-numeric: tabular-nums; }
+
+/* ── Cards: dark stone the light barely gets through, in bronze ── */
+[data-style="hunter"] :is(.side, .topbar, .main > .topbar + :not(.help-panel):not(.flow), .flow-channels, .flow-center,
+  .shell[data-page="flow"] .right > *, .shell:not([data-page="flow"]) .right > *, .modal, .auth-card, .help-panel) {
+  --panel-bg: linear-gradient(180deg, rgba(255, 210, 140, 0.035), transparent 30%), var(--dh-cracks) 40px 90px / 600px 600px, var(--dh-stone);
+  border-image: var(--dh-card) 28 / 23px stretch;
+}
+[data-style="hunter"] :is(.modal, .auth-card) { background: var(--panel-bg); border: var(--panel-border); border-image: var(--dh-panel) 64 / 50px stretch; border-radius: var(--panel-radius); box-shadow: var(--panel-shadow); }
+[data-style="hunter"] :is(.modal, .auth-card, .help-panel) { --dh-stone: var(--base); }
+[data-style="hunter"] .help-panel { background: var(--panel-bg); }
+[data-style="hunter"] .shell :is(.main > .topbar + :not(.help-panel):not(.flow), .flow-center) { border: 7px solid transparent; border-image: var(--dh-panel) 64 / 54px stretch; border-radius: 30px; }
+[data-style="hunter"] .shell .side { border-image: var(--dh-side) 30 62 62 62 / 15px 31px 31px 31px stretch; border-radius: 20px; }
+[data-style="hunter"] .shell.nav-wide .side { border-image-width: 24px 50px 50px 50px; border-radius: 26px; }
+[data-style="hunter"] .shell:not([data-page="flow"]) .right { background: none; border-image: none; box-shadow: none; padding: 0 0 var(--gap); gap: var(--gap); }
+[data-style="hunter"] .shell:not([data-page="flow"]) .right > * { background: var(--panel-bg); border: var(--panel-border); border-image: var(--dh-card) 28 / 23px stretch; box-shadow: var(--panel-shadow); padding: 16px; flex: none; border-radius: var(--panel-radius); }
+[data-style="hunter"] .shell:not([data-page="flow"]) .right > :empty { display: none; }
+[data-style="hunter"] .shell[data-page="flow"] .right > * { padding: 14px 16px; }
+
+/* ── Titles: carved capitals. The name of a section you enter comes out of the light. ── */
+[data-style="hunter"] .topbar { padding-block: 12px; padding-inline: 26px 18px; min-height: 76px; position: relative; }
+@media (min-width: 1360px) {
+  [data-style="hunter"] .main > .topbar { border-image: var(--dh-bar) 33 48 33 48 / 30px 44px stretch; border-radius: 34px; padding-inline: 44px 30px; }
+}
+[data-style="hunter"] :is(h1, h2, h3) { font-family: var(--font-head); color: var(--ink); font-weight: 600; }
+[data-style="hunter"] .topbar h1 { font-family: "Cormorant SC", var(--font-head); font-size: 2em; font-weight: 700; letter-spacing: 0.05em; line-height: 1.1; text-shadow: 0 0 calc(var(--glow) * 26px) rgba(var(--dh-fire), 0.55); }
+[data-style="hunter"] .topbar h1 > .muted { font-family: var(--font-family); font-size: 0.5em; font-weight: 400; letter-spacing: 0; text-shadow: none; }
+[data-style="hunter"]:is([lang="hi"], [lang="bn"]) .topbar h1 { letter-spacing: 0; }
+[data-style="hunter"][data-fx="on"] .main > .topbar h1 { animation: dh-name 1.5s cubic-bezier(0.16, 0.7, 0.3, 1) both; transform-origin: 0 60%; }
+[data-style="hunter"][dir="rtl"] .topbar h1 { transform-origin: 100% 60%; letter-spacing: 0; }
+[data-style="hunter"] .main > .topbar .topbar-title { position: relative; }
+[data-style="hunter"] .main > .topbar .topbar-title::after {
+  content: ""; position: absolute; inset-inline: -10px 30%; bottom: -4px; height: 1px; pointer-events: none; transform-origin: 0 50%;
+  background: linear-gradient(90deg, transparent, rgba(var(--dh-fire), 0.8) 20%, transparent);
+}
+[data-style="hunter"][data-fx="on"] .main > .topbar .topbar-title::after { animation: dh-line 1.9s cubic-bezier(0.16, 0.7, 0.3, 1) both; }
+/* The burning cross sits on the lower bar of the main card. */
+[data-style="hunter"] .main::after {
+  content: ""; position: absolute; left: 50%; bottom: -14px; width: 112px; height: 48px; margin-left: -56px; z-index: 6; pointer-events: none;
+  background: url("./hunter/emblem.webp") center / contain no-repeat;
+}
+/* In Flow it hangs lower and smaller, under the middle card, so that it doesn't cover the hint below the terminal. */
+[data-style="hunter"] .shell[data-page="flow"] .main::after { width: 72px; height: 31px; margin-left: -36px; bottom: -17px; }
+[data-style="hunter"][data-mode="light"] .main::after { clip-path: polygon(50% 0, 65% 50%, 50% 100%, 35% 50%); }
+[data-style="hunter"][data-mode="light"] .shell.nav-wide .side::after { filter: brightness(0.6); }
+[data-style="hunter"][data-fx="on"] .main::after { animation: dh-burn 5s ease-in-out infinite; }
+[data-style="hunter"] .side .brand > :first-child { width: 0; height: 24px; padding-inline-start: 32px; background: url("./hunter/w.webp") center / contain no-repeat; }
+[data-style="hunter"] .side .brand span { font-family: var(--font-head); }
+[data-style="hunter"] .search-field { background: var(--dh-well); border: 1px solid var(--dh-line); border-radius: 12px; box-shadow: none; color: var(--muted); }
+[data-style="hunter"] .search-field:is(:hover, :focus-visible) { border-color: var(--accent); color: var(--ink); }
+[data-style="hunter"] .icon-btn { background: transparent; box-shadow: none; color: var(--accent); border-radius: 10px; }
+[data-style="hunter"] .icon-btn:hover { background: color-mix(in srgb, var(--neon) 10%, transparent); }
+[data-style="hunter"] .icon-btn[aria-pressed="true"] { box-shadow: inset 0 0 0 1px var(--dh-line); }
+[data-style="hunter"] .topbar .icon-btn { box-shadow: inset 0 0 0 1px var(--dh-line); }
+
+/* ── Sections: the selected one is branded with the hunter's mark ── */
+[data-style="hunter"] .nav-item { background: none; box-shadow: none; color: var(--ink); border-radius: 10px; position: relative; }
+[data-style="hunter"] .nav-item > svg { color: var(--accent); }
+[data-style="hunter"] .nav-item:hover { background: color-mix(in srgb, var(--neon) 7%, transparent); }
+[data-style="hunter"] :is(.side, .settings-nav) .nav-item[aria-current="page"] {
+  color: var(--dh-on-red); border-radius: 22px; --dh-on-red: #ffe9d2;
+  background: radial-gradient(90% 160% at 50% 120%, rgba(255, 60, 30, 0.75), transparent 70%), linear-gradient(180deg, #3a0a08, #6d120d);
+  box-shadow: inset 0 0 0 1.5px #ff4a33, inset 0 0 12px rgba(255, 50, 30, 0.55), 0 0 calc(var(--glow) * 22px) -3px rgba(255, 50, 30, 0.75);
+}
+[data-style="hunter"] :is(.side, .settings-nav) .nav-item[aria-current="page"] > svg { color: #ffd9b0; }
+/* The sword hangs in the free part of a wide section bar, when there is room for it. */
+@media (min-width: 1021px) and (min-height: 860px) {
+  [data-style="hunter"] .shell.nav-wide .side::after {
+    content: ""; order: 1; flex: 0 1 180px; min-height: 0; margin-block: auto 0; pointer-events: none; opacity: 0.95;
+    background: url("./hunter/sword-side.webp") center / contain no-repeat;
+  }
+  [data-style="hunter"] .shell.nav-wide .side > :is(.profile-chip, .nav-toggle, .nav-item + div) { order: 2; }
+}
+[data-style="hunter"] .nav-toggle { color: var(--muted); }
+[data-style="hunter"] .avatar { background: var(--dh-well); color: var(--accent); box-shadow: 0 0 0 1.5px var(--dh-bronze); }
+
+/* ── Lists ── */
+[data-style="hunter"] :is(.flow-channel, .side-item, .side-sub, .note-row) { border-radius: 8px; border-color: transparent; box-shadow: none; }
+[data-style="hunter"] :is(.flow-channel, .side-item, .side-sub, .note-row, .menu-item):hover { background: color-mix(in srgb, var(--neon) 7%, transparent); }
+[data-style="hunter"] :is(.flow-channel.active, .side-item.active, .side-sub.active, .note-row.active) {
+  color: var(--ink); background: linear-gradient(90deg, color-mix(in srgb, var(--neon) 15%, transparent), color-mix(in srgb, var(--neon) 4%, transparent)); box-shadow: inset 0 0 0 1px var(--dh-line);
+}
+[data-style="hunter"][dir="rtl"] :is(.flow-channel.active, .side-item.active, .side-sub.active, .note-row.active) { background: linear-gradient(270deg, color-mix(in srgb, var(--neon) 15%, transparent), color-mix(in srgb, var(--neon) 4%, transparent)); }
+[data-style="hunter"] .chat-side { border-inline-end-color: var(--dh-rule); }
+[data-style="hunter"] .flow-key { border-color: var(--dh-line); border-radius: 6px; }
+/* A channel at work is a burning mark, one that waits for you is blood. */
+[data-style="hunter"] .flow-dot.running {
+  width: 14px; height: 20px; border-radius: 0; box-shadow: none; background: var(--accent);
+  -webkit-mask: var(--dh-mark-sm) center / contain no-repeat; mask: var(--dh-mark-sm) center / contain no-repeat;
+}
+[data-style="hunter"][data-fx="on"] .flow-dot.running { animation: dh-burn 2.4s ease-in-out infinite; }
+[data-style="hunter"][data-fx="on"] .flow-dot.waiting { animation: dh-burn 1.6s ease-in-out infinite; }
+
+/* ── The sword in the circle, behind the chat and the terminal. The runes turn, the sword breathes. ── */
+[data-style="hunter"] :is(.chat-main, .flow-term) { position: relative; }
+[data-style="hunter"] .chat-main { background: none; isolation: isolate; }
+[data-style="hunter"] :is(.chat-main, .flow-term)::before, [data-style="hunter"] :is(.chat-main, .flow-term)::after {
+  content: ""; position: absolute; left: 50%; top: 46%; width: 520px; height: 520px; margin: -260px 0 0 -260px; pointer-events: none; opacity: 0.4;
+}
+[data-style="hunter"] :is(.chat-main, .flow-term)::before { background: url("./hunter/ring.webp") center / contain no-repeat; }
+[data-style="hunter"] :is(.chat-main, .flow-term)::after { background: url("./hunter/sword.webp") center / contain no-repeat; }
+[data-style="hunter"] .chat-main::before, [data-style="hunter"] .chat-main::after { z-index: -1; }
+[data-style="hunter"] .flow-term::before, [data-style="hunter"] .flow-term::after { z-index: 3; opacity: 0.13; }
+[data-style="hunter"][data-mode="light"] .chat-main::before, [data-style="hunter"][data-mode="light"] .chat-main::after { opacity: 0.3; filter: brightness(0.5); }
+/* The turning square of the circle must not make the page scroll; "clip" doesn't create a scroll box as "hidden" does. */
+[data-style="hunter"] .chat-main { overflow: clip; }
+[data-style="hunter"][data-fx="on"] :is(.chat-main, .flow-term)::before { animation: dh-turn calc(200s / max(var(--fx), 0.2)) linear infinite; }
+[data-style="hunter"][data-fx="on"] .chat-main::after { animation: dh-breathe 8s ease-in-out infinite; }
+[data-style="hunter"] .flow-term { background: var(--term-bg); border: 0; border-radius: 8px; box-shadow: inset 0 0 0 1px var(--dh-rule), inset 0 2px 14px rgba(0, 0, 0, 0.5); }
+[data-style="hunter"][data-mode="light"] .flow-term { box-shadow: inset 0 0 0 1px var(--dh-rule), inset 0 1px 8px rgba(110, 74, 40, 0.18); }
+
+/* ── Entries, insets, code ── */
+[data-style="hunter"] .content-card { background: color-mix(in srgb, var(--card) 88%, transparent); border-radius: 10px; box-shadow: inset 0 0 0 1px var(--dh-rule); }
+[data-style="hunter"] :is(.content-card.msg-card, .content-card.step-bubble) { background: color-mix(in srgb, var(--hi) 45%, var(--card)); box-shadow: inset 0 0 0 1px var(--dh-line); border: 0; }
+[data-style="hunter"] :is(.msg-wrap.msg-selected > .content-card.msg-card, .step-msg.step-selected > .content-card.step-bubble, .content-card.active-task.selected) {
+  box-shadow: inset 0 0 0 1.5px var(--accent), 0 0 calc(var(--glow) * 22px) -6px rgb(var(--dh-fire));
+}
+[data-style="hunter"] .inset { background: var(--dh-well); box-shadow: inset 0 0 0 1px var(--dh-rule); border-radius: 8px; }
+[data-style="hunter"] .raised { background: var(--base); box-shadow: var(--panel-shadow); border-radius: var(--panel-radius); }
+[data-style="hunter"] .md pre { background: var(--dh-well); border: 1px solid var(--dh-rule); border-radius: 6px; }
+[data-style="hunter"] .md :not(pre) > code { background: color-mix(in srgb, var(--ink) 8%, transparent); border-radius: 4px; }
+[data-style="hunter"] .md blockquote { border-inline-start: 2px solid var(--dh-blood); color: var(--muted); }
+
+/* ── Buttons: a glint runs along the blade under the pointer; Send burns ── */
+[data-style="hunter"] .btn { background: linear-gradient(180deg, transparent 40%, rgba(var(--dh-ember), 0.07)), var(--dh-well); color: var(--ink); border: 1px solid var(--dh-line); border-radius: 12px; box-shadow: none; position: relative; }
+[data-style="hunter"] .btn:hover { border-color: var(--accent); box-shadow: 0 0 calc(var(--glow) * 16px) -4px rgba(var(--dh-fire), 0.8); }
+[data-style="hunter"] .btn:is(:active, [aria-pressed="true"]) { box-shadow: inset 0 2px 6px rgba(0, 0, 0, 0.4); }
+[data-style="hunter"][data-mode="dark"] .btn:not(.ghost, .primary, .composer-send, .composer-more) { border-color: transparent; background: none; border-image: url("./hunter/btn-dark.webp") 24 fill / 13px stretch; }
+[data-style="hunter"] .btn.primary:not(.composer-send, .composer-more) { color: #ffeedd; overflow: hidden; border-color: transparent; background: none; border-image: url("./hunter/btn-red.webp") 24 fill / 13px stretch; }
+[data-style="hunter"] .btn.primary:not(.composer-send, .composer-more):hover { filter: brightness(1.2); }
+[data-style="hunter"] .btn.composer-send { color: var(--accent-btn-ink); border: 0; background: radial-gradient(circle at 40% 30%, color-mix(in srgb, var(--accent-btn) 70%, #fff), var(--accent-btn) 60%); box-shadow: 0 0 calc(var(--glow) * 24px) -3px rgba(var(--dh-fire), 0.9); }
+[data-style="hunter"] .btn.danger { color: var(--danger); }
+[data-style="hunter"] .btn.ghost { background: transparent; border-color: transparent; }
+[data-style="hunter"] .btn:disabled { opacity: 0.5; }
+[data-style="hunter"] .btn.primary:not(.composer-send, .composer-more)::before {
+  content: ""; position: absolute; top: 0; bottom: 0; left: 0; width: 34%; pointer-events: none; opacity: 0; transform: translateX(-120%) skewX(-22deg);
+  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.55), transparent);
+}
+[data-style="hunter"][data-fx="on"] .btn.primary:not(.composer-send, .composer-more, :disabled):hover::before { animation: dh-glint 0.7s ease-out; }
+[data-style="hunter"] .btn.composer-send { border-radius: 50% !important; width: 42px; height: 42px; min-height: 42px; padding: 0; display: grid; place-items: center; overflow: visible; }
+[data-style="hunter"] .btn.composer-more { border-radius: 50% !important; width: 34px; height: 34px; min-height: 34px; padding: 0; display: grid; place-items: center; color: var(--accent); background: var(--dh-well); border: 1px solid var(--dh-line) !important; box-shadow: none; }
+[data-style="hunter"] .composer-sendbox { box-shadow: none !important; align-items: center; gap: 6px; }
+[data-style="hunter"] .btn.composer-send::before, [data-style="hunter"] .btn.composer-send::after { content: ""; position: absolute; left: 50%; top: 50%; pointer-events: none; opacity: 0; }
+[data-style="hunter"] .btn.composer-send::before { width: 150px; height: 150px; margin: -75px; background: rgb(var(--dh-fire)); -webkit-mask: url("./hunter/ring.webp") center / contain no-repeat; mask: url("./hunter/ring.webp") center / contain no-repeat; }
+[data-style="hunter"] .btn.composer-send::after { width: 190px; height: 190px; margin: -95px; border-radius: 50%; background: radial-gradient(circle, rgba(var(--dh-fire), 0.75) 0, rgba(var(--dh-fire), 0.2) 40%, transparent 68%); }
+[data-style="hunter"][data-fx="on"] .btn.composer-send[data-stamp]::before { animation: dh-seal 1.3s ease-out; }
+[data-style="hunter"][data-fx="on"] .btn.composer-send[data-stamp]::after { animation: dh-flash 0.8s ease-out; }
+
+/* ── Fields, switches, segments ── */
+[data-style="hunter"] :is(.input, .textarea, .select) { background: var(--dh-well); border: 1px solid var(--dh-line); box-shadow: none; border-radius: 8px; color: var(--ink); }
+[data-style="hunter"] :is(.input, .textarea, .select):focus { border-color: var(--accent); box-shadow: 0 0 calc(var(--glow) * 14px) -4px rgb(var(--dh-fire)); }
+[data-style="hunter"] .toggle .track { background: var(--dh-well); box-shadow: inset 0 0 0 1px var(--dh-line); }
+[data-style="hunter"] .toggle .track::after { background: var(--dh-bronze); box-shadow: 0 1px 3px rgba(0, 0, 0, 0.5); }
+[data-style="hunter"] .toggle input:checked + .track { background: radial-gradient(circle at 30% 50%, #2a0504, #b0170f 75%); box-shadow: inset 0 0 0 1px #ff4a33, 0 0 calc(var(--glow) * 12px) -2px rgba(255, 50, 30, 0.8); }
+[data-style="hunter"] .toggle .track::after, [data-style="hunter"] .toggle input:checked + .track::after { background: radial-gradient(circle at 40% 32%, #fff, #cfc6bb 75%); }
+[data-style="hunter"] :is(.check input, input[type="checkbox"]:not(.toggle input)) { background: var(--dh-well); box-shadow: inset 0 0 0 1px var(--dh-line); border-radius: 4px; }
+[data-style="hunter"] :is(.check input, input[type="checkbox"]:not(.toggle input)):checked { background: radial-gradient(circle at 50% 100%, #7c140e, #1c0706); box-shadow: inset 0 0 0 1px var(--dh-bronze), 0 0 calc(var(--glow) * 10px) -2px rgba(255, 50, 30, 0.8); }
+[data-style="hunter"] .check input:checked::after { border-color: #ff7a5e; }
+[data-style="hunter"][data-mode="dark"] :is(.check input, input[type="checkbox"]:not(.toggle input)) { background: url("./hunter/checkbox-off.webp") center / 100% 100%; box-shadow: none; }
+[data-style="hunter"][data-mode="dark"] :is(.check input, input[type="checkbox"]:not(.toggle input)):checked { background: url("./hunter/checkbox-on.webp") center / 100% 100%; box-shadow: 0 0 calc(var(--glow) * 10px) -2px rgba(255, 50, 30, 0.8); }
+[data-style="hunter"][data-mode="dark"] .check input:checked::after { display: none; }
+[data-style="hunter"] .range { background: var(--dh-well); box-shadow: inset 0 0 0 1px var(--dh-line); height: 6px; }
+[data-style="hunter"] .range::-webkit-slider-thumb { background: var(--accent); border: 2px solid var(--dh-bronze); }
+[data-style="hunter"] .seg { background: var(--dh-well); box-shadow: inset 0 0 0 1px var(--dh-line); border-radius: 10px; }
+[data-style="hunter"] .seg button { border-radius: 7px; color: var(--muted); }
+[data-style="hunter"] .seg button[aria-pressed="true"] { color: var(--accent-btn-ink); background: var(--accent-btn); box-shadow: none; }
+[data-style="hunter"] .badge { background: transparent; border: 1px solid var(--dh-line); color: var(--muted); }
+[data-style="hunter"] .badge.ok { color: var(--ok); border-color: color-mix(in srgb, var(--ok) 45%, transparent); }
+[data-style="hunter"] .badge.danger { color: var(--danger); border-color: color-mix(in srgb, var(--danger) 45%, transparent); }
+[data-style="hunter"] .badge.warn { color: var(--warn); border-color: color-mix(in srgb, var(--warn) 45%, transparent); }
+[data-style="hunter"] .badge.progress { color: var(--accent-hi); border-color: var(--accent); }
+
+/* ── Calendar: today is a lit circle ── */
+[data-style="hunter"] .cal-day { border-radius: 50%; }
+[data-style="hunter"] .cal-day.today { color: #ffeedd !important; font-weight: 700; isolation: isolate; box-shadow: none; }
+[data-style="hunter"] .cal-day.today::before {
+  content: ""; position: absolute; inset: auto; left: 50%; top: 50%; width: 32px; height: 32px; margin: -16px; border-radius: 50%; z-index: -1;
+  background: radial-gradient(circle, #2a0605, #7c140e); box-shadow: inset 0 0 0 1.5px #ff4a33, 0 0 calc(var(--glow) * 20px) rgba(255, 50, 30, 0.75);
+}
+[data-style="hunter"] .cal-day.today::after { background: #ffeedd; }
+[data-style="hunter"] .cal-day[aria-selected="true"]:not(.today) { box-shadow: inset 0 0 0 1px var(--accent); }
+[data-style="hunter"] .cal-day.in-range { border-radius: 0; }
+[data-style="hunter"] .nav-badge.waiting { background: #b51a12; color: #fff; box-shadow: 0 0 calc(var(--glow) * 12px) -1px rgba(255, 50, 30, 0.9); }
+
+/* ── Week in Flow: the bars are blades, today's is hot ── */
+[data-style="hunter"] .mbar { border-radius: 0; clip-path: polygon(50% 0, 100% 9px, 100% 100%, 0 100%, 0 9px); background: linear-gradient(90deg, #4c4743, #b9b0a6 46%, #6a625c 54%, #37322f); }
+[data-style="hunter"] .mcol.today .mbar { background: linear-gradient(90deg, var(--dh-bronze), var(--neon) 46%, var(--neon) 54%, var(--dh-bronze)); }
+
+/* ── Menus, dialogs, scrollbars ── */
+[data-style="hunter"] .backdrop { background: rgba(4, 3, 3, 0.7); }
+[data-style="hunter"][data-mode="light"] .backdrop { background: rgba(70, 50, 34, 0.36); }
+[data-style="hunter"] :is(.popover, .popover.raised, .toast) { background: var(--base); color: var(--ink); border: 1px solid var(--dh-line); border-radius: 10px; box-shadow: var(--panel-shadow); }
+[data-style="hunter"] .toast.error { color: var(--danger); border-color: var(--danger); }
+[data-style="hunter"] .menu-sep { background: var(--dh-rule); }
+[data-style="hunter"] ::-webkit-scrollbar-corner { background: transparent; }
+[data-style="hunter"] ::-webkit-scrollbar-thumb { background: linear-gradient(180deg, #5a120d, #c4261a 50%, #5a120d); border-radius: 6px; }
+
+/* ── Behind the cards: the light breathes, haze drifts between the far ruins and the near ridge. Above them: golden motes
+   and a few embers, candlelight at the pointer. ── */
+[data-style="hunter"] .theme-fx .dh-rays { position: absolute; inset: 0; background: var(--dh-rays) center bottom / cover no-repeat; }
+[data-style="hunter"] .theme-fx .dh-near { position: absolute; inset: 0; background: var(--dh-near) center bottom / cover no-repeat; background-size: max(100vw, 177.78vh) auto; }
+[data-style="hunter"] .theme-fx[data-theme="hunter"]:not(.theme-fx-over) { opacity: 1; }
+[data-style="hunter"][data-fx="on"] .theme-fx .dh-rays { animation: dh-light 11s ease-in-out infinite; }
+[data-style="hunter"] .theme-fx .dh-smoke { position: absolute; left: -30%; bottom: 4%; width: 160%; height: 46%; opacity: calc(var(--fx) * 0.9); background:
+  radial-gradient(24% 46% at 18% 62%, rgba(var(--dh-smoke), 0.34), transparent 100%), radial-gradient(28% 36% at 48% 74%, rgba(var(--dh-smoke), 0.28), transparent 100%), radial-gradient(22% 50% at 78% 58%, rgba(var(--dh-smoke), 0.34), transparent 100%); }
+[data-style="hunter"][data-fx="on"] .theme-fx .dh-smoke { animation: dh-smoke 52s ease-in-out infinite alternate; }
+[data-style="hunter"][data-fx="on"] .theme-fx .dh-near + .dh-smoke { bottom: -16%; animation: dh-smoke 37s ease-in-out -9s infinite alternate-reverse; }
+[data-style="hunter"] .theme-fx .dh-embers > i { position: absolute; bottom: -8px; border-radius: 50%; opacity: 0; background: radial-gradient(circle, #fff4cf 0, rgb(var(--dh-fire)) 40%, transparent 72%); }
+[data-style="hunter"] .theme-fx .dh-embers > i.red { background: radial-gradient(circle, #ffd9a0 0, rgb(var(--dh-ember)) 45%, transparent 72%); }
+[data-style="hunter"][data-mode="light"] .theme-fx .dh-embers > i { background: radial-gradient(circle, #c98a24 0, rgba(201, 138, 36, 0.6) 45%, transparent 72%); }
+[data-style="hunter"][data-fx="on"] .theme-fx .dh-embers > i { animation: dh-rise 12s linear infinite; }
+[data-style="hunter"] .theme-fx .dh-candle { position: absolute; left: 0; top: 0; width: 560px; height: 560px; will-change: transform; mix-blend-mode: screen; }
+[data-style="hunter"] .theme-fx .dh-candle > i { position: absolute; inset: 0; border-radius: 50%; background: radial-gradient(circle, rgba(var(--dh-fire), calc(0.2 * var(--glow))) 0, rgba(var(--dh-fire), calc(0.07 * var(--glow))) 34%, transparent 66%); }
+[data-style="hunter"][data-mode="light"] .theme-fx .dh-candle { mix-blend-mode: multiply; }
+[data-style="hunter"][data-fx="on"] .theme-fx .dh-candle > i { animation: dh-flicker 3.1s ease-in-out infinite; }
+
+/* ── The great inscription: a finished task, and the style's name when it is entered. It never takes clicks. ── */
+[data-style="hunter"] .dh-triumph { position: fixed; inset: 0; z-index: 400; pointer-events: none; display: grid; place-items: center; opacity: 0; }
+[data-style="hunter"] .dh-triumph::before {
+  content: ""; position: absolute; left: 0; right: 0; top: 50%; height: 240px; margin-top: -120px;
+  background: linear-gradient(180deg, transparent, rgba(0, 0, 0, 0.92) 28%, rgba(0, 0, 0, 0.92) 72%, transparent);
+}
+[data-style="hunter"] .dh-triumph > i { position: absolute; left: 50%; top: 50%; width: 900px; height: 170px; margin: -85px 0 0 -450px; background: radial-gradient(50% 50% at 50% 50%, rgba(255, 176, 74, 0.5), rgba(255, 140, 40, 0.14) 50%, transparent 72%); }
+[data-style="hunter"] .dh-triumph > b { grid-area: 1 / 1; max-width: 92vw; text-align: center; font: 600 clamp(26px, 5.4vw, 78px) / 1.1 "Cormorant SC", var(--font-head); letter-spacing: 0.12em; color: #f6d490; text-shadow: 0 0 22px rgba(255, 180, 80, 0.75), 0 2px 3px #000; }
+[data-style="hunter"] .dh-triumph > b + b { color: rgba(246, 212, 144, 0.14); text-shadow: 0 0 34px rgba(255, 180, 80, 0.9); }
+[data-style="hunter"]:is([lang="ar"], [lang="hi"], [lang="bn"]) .dh-triumph > b { letter-spacing: 0; }
+[data-style="hunter"][data-fx="on"] .dh-triumph { animation: dh-triumph 4.2s ease-in-out both; }
+[data-style="hunter"][data-fx="on"] .dh-triumph > b { animation: dh-carve 4.2s cubic-bezier(0.1, 0.5, 0.3, 1) both; }
+[data-style="hunter"][data-fx="on"] .dh-triumph > b + b { animation: dh-ghost 4.2s cubic-bezier(0.1, 0.5, 0.3, 1) both; }
+[data-style="hunter"][data-fx="on"] .dh-triumph > i { animation: dh-halo 4.2s ease-out both; }
+
+@keyframes dh-turn { to { transform: rotate(360deg); } }
+@keyframes dh-breathe { 0%, 100% { opacity: 0.26; } 50% { opacity: 0.5; } }
+@keyframes dh-burn { 0%, 100% { opacity: 1; } 40% { opacity: 0.55; } 60% { opacity: 0.85; } }
+@keyframes dh-glint { 0% { opacity: 0; transform: translateX(-120%) skewX(-22deg); } 20% { opacity: 1; } 100% { opacity: 0; transform: translateX(320%) skewX(-22deg); } }
+@keyframes dh-seal { 0% { opacity: 0; transform: scale(0.4) rotate(-40deg); } 30% { opacity: 0.9; } 100% { opacity: 0; transform: scale(1.15) rotate(25deg); } }
+@keyframes dh-flash { 0% { opacity: 0; transform: scale(0.4); } 18% { opacity: 1; } 100% { opacity: 0; transform: scale(1.3); } }
+@keyframes dh-flicker { 0%, 100% { opacity: 0.9; transform: scale(1); } 17% { opacity: 0.72; } 31% { opacity: 0.96; transform: scale(1.03); } 52% { opacity: 0.8; transform: scale(0.98); } 74% { opacity: 1; } }
+@keyframes dh-light { 0%, 100% { opacity: 0.25; } 45% { opacity: 1; } 70% { opacity: 0.6; } }
+@keyframes dh-name { 0% { opacity: 0; transform: scale(1.12) translateY(3px); } 100% { opacity: 1; transform: none; } }
+@keyframes dh-line { 0% { opacity: 0; transform: scaleX(0); } 40% { opacity: 1; } 100% { opacity: 0.55; transform: none; } }
+@keyframes dh-triumph { 0% { opacity: 0; } 14% { opacity: 1; } 72% { opacity: 1; } 100% { opacity: 0; } }
+@keyframes dh-carve { 0% { opacity: 0; transform: scale(0.94); } 18% { opacity: 1; } 100% { opacity: 1; transform: scale(1.04); } }
+@keyframes dh-ghost { 0% { opacity: 0; transform: scale(0.96); } 20% { opacity: 1; } 100% { opacity: 0; transform: scale(1.12); } }
+@keyframes dh-halo { 0% { opacity: 0; transform: scaleX(0.1); } 16% { opacity: 1; transform: scaleX(1); } 100% { opacity: 0.2; transform: scaleX(1.25); } }
+@keyframes dh-smoke { from { transform: translate3d(-9%, 6px, 0); } to { transform: translate3d(9%, -14px, 0); } }
+@keyframes dh-rise { 0% { opacity: 0; transform: translate3d(0, 0, 0); } 8% { opacity: 0.95; } 45% { transform: translate3d(var(--dx), -34vh, 0); } 70% { opacity: 0.5; } 100% { opacity: 0; transform: translate3d(calc(var(--dx) * -0.4), -72vh, 0); } }
+
+@media (max-width: 640px) {
+  [data-style="hunter"] .shell:is(*, .nav-wide) :is(.side, .topbar, .main > .topbar + :not(.help-panel):not(.flow), .flow-channels, .flow-center) { border-width: 3px; border-image: var(--dh-card) 28 / 18px stretch; border-radius: 20px; }
+  [data-style="hunter"] .topbar { padding-block: 10px; padding-inline: 18px 10px; min-height: 60px; }
+  [data-style="hunter"] .topbar h1 { font-size: 1.5em; }
+  [data-style="hunter"] .main::after { width: 84px; height: 36px; margin-left: -42px; }
+  [data-style="hunter"] .chat-side { background: var(--base); }
+  [data-style="hunter"] :is(.chat-main, .flow-term)::before, [data-style="hunter"] :is(.chat-main, .flow-term)::after { width: 320px; height: 320px; margin: -160px 0 0 -160px; }
+}

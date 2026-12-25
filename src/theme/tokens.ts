@@ -12,7 +12,8 @@ export type StyleId =
   | "heraldic"
   | "grimoire"
   | "citadel"
-  | "winter";
+  | "winter"
+  | "hunter";
 export const STYLES: StyleId[] = [
   "a",
   "b",
@@ -26,6 +27,7 @@ export const STYLES: StyleId[] = [
   "grimoire",
   "citadel",
   "winter",
+  "hunter",
 ];
 /** Themed styles: their own font, a second accent, effects and glow. */
 export const THEMED: ReadonlySet<StyleId> = new Set<StyleId>([
@@ -38,6 +40,7 @@ export const THEMED: ReadonlySet<StyleId> = new Set<StyleId>([
   "grimoire",
   "citadel",
   "winter",
+  "hunter",
 ]);
 /** Winter Forest mood: Fog, Frost, Dusk — each with its own palette, backdrop and selected-section marker. */
 export type WinterMood = "fog" | "frost" | "dusk";
@@ -80,6 +83,8 @@ export type Appearance = {
   aurora: boolean;
   /** Frost grows in card corners while idle (Ice Citadel). */
   frost: boolean;
+  /** A great inscription with sound when a task is finished (Demon Hunter). */
+  triumph: boolean;
   /** Winter Forest mood. */
   mood: WinterMood;
   /** "Mood by time of day": daytime (7:00–17:00) — Fog, evening and night — Dusk. */
@@ -104,10 +109,11 @@ export const TUNING_KEYS = [
   "candle",
   "aurora",
   "frost",
+  "triumph",
 ] as const;
 export type StyleTuning = Pick<Appearance, (typeof TUNING_KEYS)[number]>;
 /** Extra knobs a style has: shown in settings only where the style actually uses them. */
-export type StyleKnob = "texture" | "particles" | "fog" | "candle" | "aurora" | "frost" | "mood";
+export type StyleKnob = "texture" | "particles" | "fog" | "candle" | "aurora" | "frost" | "triumph" | "mood";
 export const STYLE_KNOBS: Partial<Record<StyleId, readonly StyleKnob[]>> = {
   cathedral: ["texture", "particles", "fog"],
   // Heraldic: texture — subtle vertical embossing of cards; no particles or fog.
@@ -118,6 +124,8 @@ export const STYLE_KNOBS: Partial<Record<StyleId, readonly StyleKnob[]>> = {
   citadel: ["texture", "particles", "aurora", "frost"],
   // Winter Forest: mood (Fog, Frost, Dusk), fog between the trees, and snow.
   winter: ["mood", "fog", "particles"],
+  // Demon Hunter: cracks in the stone, motes and embers, haze, light at the pointer, the great inscription.
+  hunter: ["texture", "particles", "fog", "candle", "triumph"],
 };
 
 export const DEFAULT_APPEARANCE: Appearance = {
@@ -142,6 +150,7 @@ export const DEFAULT_APPEARANCE: Appearance = {
   candle: true,
   aurora: true,
   frost: true,
+  triumph: true,
   mood: "fog",
   moodAuto: false,
   perStyle: {},
@@ -179,6 +188,8 @@ export const STYLE_DEFAULTS: Partial<Record<StyleId, Partial<StyleTuning> & Pick
   },
   // Winter Forest: monochrome — frost-white accent and cold steel, barely visible glow, fog and snow.
   winter: { accent: "#e8edf2", accent2: "#9fb4c6", glow: 0.3, effects: 0.6, particles: true, fog: true },
+  // Demon Hunter: candle gold and dried blood, a strong warm glow, visible cracks, embers and smoke.
+  hunter: { accent: "#f0b878", accent2: "#c8443c", glow: 0.7, texture: 0.7, effects: 0.7, particles: true, fog: true },
 };
 
 /** Out-of-the-box style settings: app defaults with the style's own values on top. */
@@ -220,6 +231,8 @@ export const STYLE_ACCENTS: Partial<Record<StyleId, string[]>> = {
   citadel: ["#5fe3d4", "#72f2ad", "#a891ff", "#d6e3ec"],
   // Winter Forest: frost, cold steel, blue hour, pine (monochrome).
   winter: ["#e8edf2", "#9fb4c6", "#a9b8e6", "#9cbfae"],
+  // Demon Hunter: candle gold, blood, silver blade, holy blue.
+  hunter: ["#f0b878", "#d8564c", "#c9ccd2", "#8fb4d8"],
 };
 /** Fonts of themed styles (bundled with the app): body and monospace. */
 const JB = "'JetBrains Mono', ui-monospace, monospace";
@@ -256,6 +269,8 @@ const STYLE_FONTS: Partial<Record<StyleId, { body: string; mono: string; head?: 
   },
   // Winter Forest: Inter everywhere (a strict neutral grotesque), code in JetBrains Mono.
   winter: { body: "'Inter', system-ui, sans-serif", mono: JB },
+  // Demon Hunter: book serif for headings, plain Inter for text; section names are Cormorant SC (in the CSS).
+  hunter: { body: "'Inter', system-ui, sans-serif", head: "'Spectral', serif", mono: JB },
 };
 /** Terminal of a themed style: its own "screen" (black in both themes for Diesel and Matrix). */
 const TERMINALS: Partial<Record<StyleId, Record<"light" | "dark", { bg: string; ink: string }>>> = {
@@ -271,6 +286,8 @@ const TERMINALS: Partial<Record<StyleId, Record<"light" | "dark", { bg: string; 
   citadel: { light: { bg: "#fbfdfe", ink: "#0e1f2b" }, dark: { bg: "#02070c", ink: "#d8e7f1" } },
   // Winter Forest: dark — a graphite well, light — rime.
   winter: { light: { bg: "#f4f7fa", ink: "#141a22" }, dark: { bg: "#060a12", ink: "#e3e9f0" } },
+  // Demon Hunter: dark — soot, light — parchment.
+  hunter: { light: { bg: "#f7f0e3", ink: "#2a1d13" }, dark: { bg: "#080707", ink: "#eadfce" } },
 };
 
 export const ACCENTS = ["#5b5ff0", "#0e9384", "#d9622b", "#c8336b", "#7c4dcc", "#2f80c2", "#b7791f", "#3d8b40"];
@@ -337,6 +354,12 @@ export const PALETTES: Record<StyleId, Record<"light" | "dark", Palette>> = {
   winter: {
     light: { base: "#ccd6e1", hi: "#f4f7fa", lo: "#9eacbb", ink0: "#37424f", ink1: "#0e141c", card: "#eef2f6" },
     dark: { base: "#070b14", hi: "#141c2a", lo: "#020408", ink0: "#b3c0d0", ink1: "#f2f5f9", card: "#101724" },
+  },
+  // Demon Hunter: dark — brown-black stone at dusk; light — parchment at dawn. Warm enough to stay so under the default
+  // blue tint.
+  hunter: {
+    light: { base: "#f1e5cf", hi: "#fdf6e8", lo: "#b9a888", ink0: "#5a4632", ink1: "#1f150d", card: "#ecdfc6" },
+    dark: { base: "#1c120b", hi: "#2e1f15", lo: "#040201", ink0: "#ad9c88", ink1: "#f3e7d6", card: "#140b06" },
   },
 };
 /**
@@ -675,12 +698,19 @@ const RADIUS: Partial<Record<StyleId, string>> = {
   heraldic: "2px",
   grimoire: "10px",
   citadel: "9px",
+  hunter: "10px",
 };
 /**
  * Minimum contrast of accent text on a light background (3:1 by default). Heraldic writes large timers and titles in
  * gold and Grimoire writes rubrics, timers and drop caps in the accent, so both need 4.5:1.
  */
-const ACCENT_TEXT_MIN: Partial<Record<StyleId, number>> = { heraldic: 4.5, grimoire: 4.5, citadel: 4.5, winter: 7 };
+const ACCENT_TEXT_MIN: Partial<Record<StyleId, number>> = {
+  heraldic: 4.5,
+  grimoire: 4.5,
+  citadel: 4.5,
+  winter: 7,
+  hunter: 4.5,
+};
 /** Winter Forest corners per mood: Fog pills, Frost nearly square, Dusk soft. */
 const WINTER_RADIUS: Record<WinterMood, string> = { fog: "18px", frost: "4px", dusk: "14px" };
 /** What to darken the accent towards in light themes: Heraldic gold — towards warm bronze, Grimoire amethyst — towards iron
@@ -690,13 +720,19 @@ const ACCENT_SHADE: Partial<Record<StyleId, string>> = {
   grimoire: "#140a22",
   citadel: "#02262c",
   winter: "#0b1119",
+  hunter: "#2a1204",
 };
 /** What to lighten the accent towards in dark themes (default — warm ivory): Grimoire — cold moon silver. */
-const ACCENT_LIFT: Partial<Record<StyleId, string>> = { grimoire: "#f4efff", citadel: "#effcff", winter: "#f5f8fb" };
+const ACCENT_LIFT: Partial<Record<StyleId, string>> = {
+  grimoire: "#f4efff",
+  citadel: "#effcff",
+  winter: "#f5f8fb",
+  hunter: "#fff0d8",
+};
 /** Dark label on a light gem (primary button): Grimoire — ink, Citadel — black ice. */
-const GEM_DARK_INK: Partial<Record<StyleId, string>> = { citadel: "#03161b", winter: "#0d1320" };
+const GEM_DARK_INK: Partial<Record<StyleId, string>> = { citadel: "#03161b", winter: "#0d1320", hunter: "#1c0f05" };
 /** Styles where the light-theme gem is the darkened accent (not the pure one). */
-const GEM_FROM_TEXT: ReadonlySet<StyleId> = new Set<StyleId>(["citadel", "winter"]);
+const GEM_FROM_TEXT: ReadonlySet<StyleId> = new Set<StyleId>(["citadel", "winter", "hunter"]);
 /** The style's own "Done" / "Not done" colours (Grimoire — mint and pink on obsidian, emerald and garnet on stone). */
 const STATUS: Partial<Record<StyleId, Record<"light" | "dark", { ok: string; danger: string }>>> = {
   grimoire: { dark: { ok: "#86d1b4", danger: "#ff8597" }, light: { ok: "#1f6b52", danger: "#a3243a" } },
@@ -704,6 +740,8 @@ const STATUS: Partial<Record<StyleId, Record<"light" | "dark", { ok: string; dan
   citadel: { dark: { ok: "#72f2ad", danger: "#ff93a3" }, light: { ok: "#0a7448", danger: "#ad1f38" } },
   // Winter Forest: muted pine and cold cranberry — no bright spots in the monochrome.
   winter: { dark: { ok: "#9ad8b8", danger: "#ffb1b5" }, light: { ok: "#145c3c", danger: "#9a2033" } },
+  // Demon Hunter: moss and fresh blood by candlelight; the same, darker, on parchment.
+  hunter: { dark: { ok: "#a5c98a", danger: "#ff8a7c" }, light: { ok: "#3a5a1c", danger: "#98211f" } },
 };
 /** Fixed Grimoire colours in CSS that text is written on (grimoire.css): the timer digit capsule and the "waiting for you" amber. */
 export const GRIMOIRE_FIXED = {
@@ -791,6 +829,7 @@ export function normalizeAppearance(raw: unknown): Appearance {
   out.candle = out.candle !== false;
   out.aurora = out.aurora !== false;
   out.frost = out.frost !== false;
+  out.triumph = out.triumph !== false;
   if (!WINTER_MOODS.includes(out.mood)) out.mood = "fog";
   out.moodAuto = out.moodAuto === true;
   // Settings saved before 0.50.0 have no per-style memory: current values stay as they are (they belong to the current
@@ -814,6 +853,7 @@ export function normalizeAppearance(raw: unknown): Appearance {
       candle: typeof t.candle === "boolean" ? t.candle : d.candle,
       aurora: typeof t.aurora === "boolean" ? t.aurora : d.aurora,
       frost: typeof t.frost === "boolean" ? t.frost : d.frost,
+      triumph: typeof t.triumph === "boolean" ? t.triumph : d.triumph,
     };
   }
   out.perStyle = per;

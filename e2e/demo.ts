@@ -75,6 +75,7 @@ const settings: Record<string, unknown> = {
         grimoire: { accent: "#a678ff", accent2: "#c8cfe0", glow: 0.7, texture: 0.7, effects: 0.7 },
         citadel: { accent: "#5fe3d4", accent2: "#a891ff", glow: 0.75, texture: 0.5, effects: 0.7 },
         winter: { accent: "#e8edf2", accent2: "#9fb4c6", glow: 0.3, effects: 0.6 },
+        hunter: { accent: "#f0b878", accent2: "#c8443c", glow: 0.7, texture: 0.7, effects: 0.7 },
       } as Record<string, object>
     )[q.get("style") ?? ""] ?? {}),
     // ?mood=fog|frost|dusk — Winter forest mood; ?moodAuto=1 — "Mood by time of day".
@@ -2855,6 +2856,8 @@ else if (q.get("layout")) {
           const title = document.querySelector<HTMLElement>(".topbar h1");
           if (title && title.offsetWidth < 60 && title.textContent?.trim()) bad.push(title);
           bad.push(...[...document.querySelectorAll<HTMLElement>(".topbar .btn")].filter(textOverflows));
+          // Statistics: the big number stays inside its tile ("126 h 22 min" in a narrow window).
+          bad.push(...[...document.querySelectorAll<HTMLElement>(".kpi-value")].filter(textOverflows));
           // The conversation search label is fully visible next to its shortcut; the ring label stays inside the ring.
           const label = document.querySelector<HTMLElement>(".search-field span");
           if (label?.offsetWidth && label.scrollWidth > label.clientWidth + 1) bad.push(label.parentElement!);

@@ -6,7 +6,7 @@
 A private, encrypted work log that feels like a chat — with timers, reports, a planner, notes and AI coding agents.</p>
 
 <p align="center">
-<img src="https://img.shields.io/badge/version-0.66.0-5b5ff0" alt="Version">
+<img src="https://img.shields.io/badge/version-0.67.0-5b5ff0" alt="Version">
 <img src="https://img.shields.io/badge/platforms-Linux%20·%20Windows%20·%20Android-4a5568" alt="Platforms: Linux, Windows, Android">
 <img src="https://img.shields.io/badge/data-encrypted-2e9e6b" alt="Encrypted data">
 <img src="https://img.shields.io/badge/languages-12-4a5568" alt="12 languages">
@@ -49,7 +49,7 @@ stored encrypted on your device and leave it only if you turn on sync. There is 
 | 🔄 **Sync** | Optional, through your own server or directly from your PC. Records are end-to-end encrypted; a server still sees metadata such as device names, sizes and timing. Start a timer on the PC and stop it on the phone. |
 | 📡 **Remote Flow** | Work with the agents of your PC from your phone or another PC: the same channels and conversations, the terminal, changes and files. Directly over your network or VPN, with no server or relay in between. Off until you turn it on. |
 | 📱 **Android** | Chat, reports, processes, planner, notes and statistics on your phone, and the agents of your PC in Flow, with QR pairing and fingerprint unlock. |
-| 🎨 **12 styles** | From soft neumorphism to Cybermorph, Matrix, Frosted Glass, Grimoire and Winter Forest, each in light and dark. Accent, contrast, fonts and effects are adjustable. |
+| 🎨 **13 styles** | From soft neumorphism to Cybermorph, Matrix, Frosted Glass, Grimoire, Winter Forest and Demon Hunter, each in light and dark. Accent, contrast, fonts and effects are adjustable. |
 | 🌐 **12 languages** | English, Українська, Deutsch, Français, Español, Português (Brasil), Bahasa Indonesia, हिन्दी, বাংলা, العربية, 日本語, 简体中文. |
 
 Press the <kbd>?</kbd> button or <kbd>F1</kbd> on any page for its guide. You can also
@@ -108,7 +108,7 @@ connected on every page, and revoking a device cuts it off at once. See [the lim
 
 ### Styles
 
-Six of the twelve; every style has a light and a dark version.
+Seven of the thirteen; every style has a light and a dark version.
 
 <table>
 <tr>
@@ -122,6 +122,10 @@ Six of the twelve; every style has a light and a dark version.
 <tr>
 <td width="50%"><img src="docs/img/readme/style-diesel.png" alt="Chat in the Diesel style"><br><sub><b>Diesel</b> — dark</sub></td>
 <td width="50%"><img src="docs/img/readme/style-matrix.png" alt="Statistics in the Matrix style"><br><sub><b>Matrix</b> — dark</sub></td>
+</tr>
+<tr>
+<td width="50%"><img src="docs/img/readme/style-hunter.png" alt="Chat in the Demon Hunter style"><br><sub><b>Demon Hunter</b> — dark</sub></td>
+<td width="50%"><img src="docs/img/readme/style-hunter-light.png" alt="Planner in the Demon Hunter style"><br><sub><b>Demon Hunter</b> — light</sub></td>
 </tr>
 </table>
 

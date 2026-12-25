@@ -79,15 +79,24 @@ for size in 1280,800 1920,1080 1100,800 1000,700 900,700; do
     "page=chat&style=winter&theme=dark&mood=frost" "page=chat&style=winter&theme=light&mood=dusk" "page=settings&style=winter&theme=dark" \
     "page=settings&nav=wide&style=winter&theme=light&mood=frost" "page=notes&note=n6&style=winter&theme=light&mood=dusk" \
     "page=planner&view=week&style=winter&theme=dark&mood=frost" "page=report&style=winter&theme=light" "page=stats&clock=18:05&statsPeriod=day&style=winter&theme=dark&mood=dusk" \
-    "page=processes&style=winter&theme=light&mood=frost" "page=chat&nav=wide&style=winter&theme=dark&mood=dusk&accent=a9b8e6"; do
+    "page=processes&style=winter&theme=light&mood=frost" "page=chat&nav=wide&style=winter&theme=dark&mood=dusk&accent=a9b8e6" \
+    "page=flow&style=hunter&theme=dark" "page=flow&chan=5&style=hunter&theme=light" "page=chat&style=hunter&theme=dark" "page=chat&nav=wide&style=hunter&theme=light" \
+    "page=settings&style=hunter&theme=light" "page=notes&note=n6&style=hunter&theme=dark" "page=planner&view=week&style=hunter&theme=light" \
+    "page=report&style=hunter&theme=dark" "page=stats&clock=18:05&statsPeriod=day&style=hunter&theme=light" "page=processes&style=hunter&theme=dark"; do
     theme="$variant"
     check "layout $size $theme" "$size" "paste=1&layout=1&$variant"
+  done
+done
+# Statistics of a month: the longest working time fits into its tile at every width.
+for size in 360,780 390,844 700,800 900,800 1200,800 1280,800 1440,900; do
+  for variant in "lang=uk&style=matrix&theme=dark" "lang=de&style=hunter&theme=light"; do
+    check "month statistics $size $variant" "$size" "layout=1&page=stats&$variant"
   done
 done
 # Phone: the report has the most buttons in the top card; all of them, "Edit" included, are fully visible in every style
 # and theme, in the Ukrainian interface (the longest labels) and in other languages.
 for size in 360,780 390,844; do
-  for variant in {a,b,c,cyber,diesel,matrix,glass,cathedral,heraldic,grimoire,citadel,winter}"&theme="{light,dark} \
+  for variant in {a,b,c,cyber,diesel,matrix,glass,cathedral,heraldic,grimoire,citadel,winter,hunter}"&theme="{light,dark} \
     "heraldic&theme=light&lang="{en,id,de,es,fr,pt-BR,hi,bn,ar,ja,zh-CN}; do
     check "report on a phone $size $variant" "$size" "layout=1&page=report&style=$variant"
   done
@@ -131,7 +140,7 @@ done
 # Profile menu dialogs: "Manage profiles" and "Add profile" are opaque, not see-through, in every style, dark and light
 # theme, desktop and phone.
 for size in 1280,800 390,844; do
-  for style in a b c cyber diesel matrix glass cathedral heraldic grimoire citadel winter; do
+  for style in a b c cyber diesel matrix glass cathedral heraldic grimoire citadel winter hunter; do
     for variant in "prof=manage&theme=dark" "prof=add&theme=light" "prof=manage&theme=light" "prof=add&theme=dark"; do
       check "profile dialog $size $style $variant" "$size" "layout=1&page=chat&style=$style&$variant"
     done
@@ -153,7 +162,7 @@ for size in 1280,800 390,844; do
 done
 # Profile menu: items are fully visible and a glass page panel does not cover the menu; desktop, in every style, narrow
 # and wide bar, with and without effects.
-for style in a b c cyber diesel matrix glass cathedral heraldic grimoire citadel winter; do
+for style in a b c cyber diesel matrix glass cathedral heraldic grimoire citadel winter hunter; do
   for variant in "theme=dark" "theme=light&nav=wide" "theme=light&effects=0" "theme=dark&mood=dusk"; do
     check "profile menu $style $variant" "1280,800" "layout=1&page=chat&style=$style&prof=menu&$variant"
   done
@@ -215,7 +224,7 @@ for lang in uk en id de es fr pt-BR hi bn ar ja zh-CN; do
 done
 # Flow on other computers (?remote): on a phone every button is at least 48 px high and everything fits, also with
 # enlarged text and in every language; on a PC the channel list and the frame of the other computer.
-styles=(a b c cyber diesel matrix glass cathedral heraldic grimoire citadel winter)
+styles=(a b c cyber diesel matrix glass cathedral heraldic grimoire citadel winter hunter)
 for style in "${styles[@]}"; do
   for theme in light dark; do
     for variant in "rch=shop&rview=chat" "rch=shop&rview=term" "rch=shop&rview=git" "rch=api&rview=menu" "rview=words" "remote=confirm"; do

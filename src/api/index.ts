@@ -1,4 +1,5 @@
 // Typed core calls (Tauri commands from src-tauri/src/commands).
+import { announceDone } from "./done";
 import { asLang, translate, type Lang } from "../i18n";
 import { invoke, convertFileSrc, isTauri, type Channel } from "@tauri-apps/api/core";
 import { sendBytes } from "./bytes";
@@ -227,7 +228,7 @@ export type LocalPeers = {
   code: string | null;
   /** The last code was withdrawn after too many wrong attempts. */
   codeGuessed: boolean;
-  /** A removed computer that has to be updated before it can join again. */
+  /** A computer with 0.62–0.64 tried to join; it has to be updated first. */
   outdated: boolean;
 };
 export type LocalEvent = { channel: number; conversation: string } & (
@@ -715,7 +716,8 @@ export const api = {
 
   activeTasks: () => call<Task[]>("tasks_active"),
   startTask: (messageId: number) => call<Task>("task_start_for_message", { messageId }),
-  taskAction: (id: number, action: "pause" | "resume" | "finish") => call<Task>("task_action", { id, action }),
+  taskAction: (id: number, action: "pause" | "resume" | "finish") =>
+    call<Task>("task_action", { id, action }).then((x) => (action === "finish" ? announceDone(x) : x)),
   renameTask: (id: number, title: string) => call<Task>("task_rename", { id, title }),
   deleteTask: (id: number) => call<void>("task_delete", { id }),
 
@@ -772,7 +774,8 @@ export const api = {
       repeat: opts.repeat ?? null,
       until: opts.until ?? null,
     }),
-  setEventStatus: (id: number, status: EventStatus) => call<PlannerEvent>("event_set_status", { id, status }),
+  setEventStatus: (id: number, status: EventStatus) =>
+    call<PlannerEvent>("event_set_status", { id, status }).then((x) => (status === "done" ? announceDone(x) : x)),
   deleteEvent: (id: number, scope: SeriesScope = "one") => call<void>("event_delete", { id, scope }),
   addComment: (eventId: number, body: string) => call<PlannerEvent>("event_comment", { action: "add", eventId, body }),
   editComment: (commentId: number, body: string) =>

@@ -278,7 +278,7 @@ export function EventDialog({
             <Segmented<EventStatus>
               value={ev.status}
               label={t("ev.status")}
-              onChange={(s) => act(api.setEventStatus(ev.id, s))}
+              onChange={(s) => s !== ev.status && act(api.setEventStatus(ev.id, s))}
               options={[
                 { value: "planned", label: t("ev.planned") },
                 { value: "in_progress", label: t("ev.inProgress") },

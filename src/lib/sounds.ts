@@ -1,5 +1,6 @@
 // Notification and reminder sounds: built-in melodies are synthesized (no files), or the user's own file. "Theme sound"
-// is the default choice: a style may have its own sounds (Cathedral, Heraldic, Grimoire, Ice Citadel, Winter Forest);
+// is the default choice: a style may have its own sounds (Cathedral, Heraldic, Grimoire, Ice Citadel, Winter Forest,
+// Demon Hunter);
 // the other styles play the shared defaults.
 import { fileUrl } from "../api";
 
@@ -28,6 +29,10 @@ export const SOUND_PRESETS = [
   "winterWind",
   "snowBell",
   "winterChime",
+  "bladeDraw",
+  "huntBell",
+  "nightChant",
+  "huntTriumph",
   "none",
 ] as const;
 /** What the sound is for: notification (countdown), "agent is waiting for you", reminder. */
@@ -42,6 +47,7 @@ const THEME_SOUNDS: Record<string, Record<SoundRole, string>> = {
   grimoire: { notify: "singingBowl", agent: "pageChoir", reminder: "quillChime" },
   citadel: { notify: "iceBells", agent: "auroraPad", reminder: "iceHorn" },
   winter: { notify: "winterWind", agent: "winterChime", reminder: "snowBell" },
+  hunter: { notify: "bladeDraw", agent: "nightChant", reminder: "huntBell" },
 };
 
 /** Value from settings: unset means "theme sound"; an explicit user choice is kept as is. */
@@ -80,6 +86,7 @@ const HERALDIC = new Set(["crystalChime", "celesta", "pocketWatch"]);
 const GRIMOIRE = new Set(["singingBowl", "quillChime", "pageChoir", "waxSeal", "crackedGong"]);
 const CITADEL = new Set(["iceBells", "auroraPad", "iceHorn", "icePick", "iceGroan"]);
 const WINTER = new Set(["winterWind", "snowBell", "winterChime"]);
+const HUNTER = new Set(["bladeDraw", "huntBell", "nightChant", "huntTriumph"]);
 
 let ctx: AudioContext | null = null;
 
@@ -116,6 +123,10 @@ export async function playSound(
     }
     if (GRIMOIRE.has(id)) {
       grimoire(ctx, id, v);
+      return;
+    }
+    if (HUNTER.has(id)) {
+      hunter(ctx, id, v);
       return;
     }
     if (CITADEL.has(id)) {
@@ -749,6 +760,98 @@ function grimoire(ac: AudioContext, id: string, v: number) {
     const cr = hiss(l, t, 0.09, 3000, 900, 0.8, 0.4, "highpass");
     cr.gain.setValueAtTime(0.18, t);
     cr.gain.exponentialRampToValueAtTime(0.0001, t + 0.09);
+  }
+}
+
+// ── Demon Hunter: a drawn blade, a far bell, a night chant, the thunder of victory ──────────────────────
+// Through the same stone room as Grimoire.
+
+/** A great drum: the skin falls from 95 to 38 Hz, with the thud of the stick. */
+function drum(l: Lib, t: number, peak: number) {
+  const g = env(l, t, 0.006, peak, 1.6);
+  osc(l, t, "sine", 95, 1.6, g).frequency.exponentialRampToValueAtTime(38, t + 0.35);
+  send(l, g, 0.55);
+  const k = hiss(l, t, 0.16, 420, 90, 0.8, 0.5, "lowpass");
+  k.gain.setValueAtTime(peak * 0.9, t);
+  k.gain.exponentialRampToValueAtTime(0.0001, t + 0.16);
+}
+
+/** A choir: detuned saws through two vowel formants, opening from "oo" to "ah" as it swells. */
+function choir(l: Lib, t: number, notes: number[], rise: number, dur: number, peak: number) {
+  const ac = l.ac;
+  const pad = env(l, t, rise, peak, dur);
+  send(l, pad, 0.9);
+  const open = [
+    [330, 700, 4, 1],
+    [800, 1120, 6, 0.6],
+    [2400, 2700, 8, 0.14],
+  ].map(([from, to, q, gain]) => {
+    const f = ac.createBiquadFilter();
+    const g = ac.createGain();
+    f.type = "bandpass";
+    f.Q.value = q;
+    f.frequency.setValueAtTime(from, t);
+    f.frequency.exponentialRampToValueAtTime(to, t + rise);
+    g.gain.value = gain;
+    f.connect(g);
+    g.connect(pad);
+    return f;
+  });
+  for (const f of notes)
+    for (const cents of [-9, 7]) {
+      const voice = ac.createGain();
+      voice.gain.value = 0.32 / Math.sqrt(notes.length);
+      for (const x of open) voice.connect(x);
+      osc(l, t, "sawtooth", f, dur, voice, cents);
+    }
+}
+
+const HUNTER_LEVEL: Record<string, number> = { bladeDraw: 3.2, huntBell: 2.1, nightChant: 2.2, huntTriumph: 1.7 };
+
+function hunter(ac: AudioContext, id: string, v: number) {
+  // Measured against the other styles: a blade is mostly air and would be lost at the common level.
+  const l = lib(ac, v * (HUNTER_LEVEL[id] ?? 1));
+  const t = l.t;
+  if (id === "bladeDraw") {
+    // Notification: steel slides out of the scabbard (noise sweeping up), then the blade rings.
+    const g = hiss(l, t, 0.42, 1500, 7200, 3.2, 0.3);
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.exponentialRampToValueAtTime(0.2, t + 0.3);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + 0.42);
+    const ring = [
+      [1, 0.4, 1],
+      [2.76, 0.3, 0.7],
+      [5.4, 0.16, 0.45],
+      [8.93, 0.08, 0.3],
+    ];
+    partials(l, t + 0.36, 620, ring, 2.4, 0.08, 0.6);
+  } else if (id === "huntBell") {
+    // Reminder: a low bell far away, struck twice.
+    const bell = [
+      [0.5, 0.35, 1],
+      [1, 0.5, 0.9],
+      [1.2, 0.3, 0.7],
+      [2, 0.22, 0.5],
+      [2.98, 0.1, 0.3],
+    ];
+    partials(l, t, 147, bell, 4.2, 0.15, 0.85);
+    partials(l, t + 1.1, 147, bell, 4.2, 0.1, 0.9);
+  } else if (id === "nightChant") {
+    // Agent: low voices swell on an open fifth, D2–A2–D3, over one distant drum.
+    drum(l, t, 0.3);
+    choir(l, t, [73.4, 110, 146.8], 1.1, 4, 0.5);
+  } else {
+    // A finished task: two drum strokes; the choir swells from D minor and opens into D major; a high bell at the peak.
+    drum(l, t, 0.75);
+    drum(l, t + 0.32, 0.5);
+    choir(l, t + 0.1, [73.4, 110, 146.8, 174.6], 0.7, 2.2, 0.45);
+    choir(l, t + 1.1, [73.4, 146.8, 220, 293.7, 370], 0.9, 4, 0.6);
+    const bell = [
+      [1, 0.4, 1],
+      [2, 0.25, 0.7],
+      [3.01, 0.12, 0.4],
+    ];
+    partials(l, t + 1.9, 587.3, bell, 3.4, 0.09, 0.9);
   }
 }
 

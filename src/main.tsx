@@ -16,6 +16,7 @@ import "./theme/heraldic.css";
 import "./theme/grimoire.css";
 import "./theme/citadel.css";
 import "./theme/winter.css";
+import "./theme/hunter.css";
 // The phone layout goes last so it overrides theme rules.
 import "./mobile.css";
 import "./remote.css";

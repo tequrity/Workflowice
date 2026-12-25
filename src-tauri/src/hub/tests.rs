@@ -218,7 +218,12 @@ async fn a_busy_port_moves_the_node_updates_the_pc_and_asks_to_rescan() {
 
 #[tokio::test(flavor = "multi_thread")]
 async fn a_port_set_by_hand_does_not_jump_when_busy() {
-    let busy = std::net::TcpListener::bind(("0.0.0.0", 0)).unwrap();
+    // Below the range the system hands out by itself (32768 and up on Linux, 49152 on Windows): otherwise another test
+    // running at the same time could get this very port in the moment between "busy" and "free".
+    let start = 20000 + (std::process::id() % 10000) as u16;
+    let busy = (start..start + 200)
+        .find_map(|p| std::net::TcpListener::bind(("0.0.0.0", p)).ok())
+        .unwrap();
     let port = busy.local_addr().unwrap().port();
     let h = hub();
     let pc = Dev::new();

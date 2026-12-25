@@ -143,18 +143,18 @@ out(
 // and Ysabeau Office. Grimoire: Cormorant Unicase, Spectral, Ruslan Display, Bad Script; IBM Plex Mono shared with
 // Diesel. Ice Citadel: Forum; Ysabeau Office shared with Heraldic, IBM Plex Mono with Diesel and Grimoire.
 const FONTS = [
-  ["Cormorant SC", "@fontsource/cormorant-sc", "Cathedral and Heraldic styles: headings"],
+  ["Cormorant SC", "@fontsource/cormorant-sc", "Cathedral and Heraldic styles: headings; Demon Hunter: section names"],
   ["Alegreya", "@fontsource/alegreya", "Cathedral style: text"],
   ["Doto", "@fontsource/doto", "Cathedral style: timer digits"],
   ["Cormorant Garamond", "@fontsource/cormorant-garamond", "Heraldic style: timer and date digits"],
   ["Ysabeau Office", "@fontsource/ysabeau-office", "Heraldic and Ice Citadel styles: text"],
   ["Cormorant Unicase", "@fontsource/cormorant-unicase", "Grimoire style: headings"],
-  ["Spectral", "@fontsource/spectral", "Grimoire style: text"],
+  ["Spectral", "@fontsource/spectral", "Grimoire style: text; Demon Hunter: headings"],
   ["IBM Plex Mono", "@fontsource/ibm-plex-mono", "Diesel, Grimoire and Ice Citadel styles: code, timers"],
   ["Ruslan Display", "@fontsource/ruslan-display", "Grimoire style: drop caps"],
   ["Bad Script", "@fontsource/bad-script", "Grimoire style: margin notes"],
   ["Forum", "@fontsource/forum", "Ice Citadel style: headings"],
-  ["Inter", "@fontsource/inter", "Winter Forest style: text and titles"],
+  ["Inter", "@fontsource/inter", "Winter Forest and Demon Hunter styles: text and titles"],
   ["Exo 2", "@fontsource/exo-2", "Cybermorph style: text"],
   ["IBM Plex Sans", "@fontsource/ibm-plex-sans", "Diesel style: text"],
   ["Unbounded", "@fontsource/unbounded", "Diesel style: headings"],

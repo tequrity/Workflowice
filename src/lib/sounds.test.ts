@@ -364,3 +364,38 @@ describe("Winter Forest", () => {
     expect(made).toEqual([]);
   });
 });
+
+describe("Demon Hunter", () => {
+  it("theme sound: notification is a drawn blade, agent is a night chant, reminder is a distant bell", () => {
+    expect(resolveSound("theme", "notify", "hunter")).toBe("bladeDraw");
+    expect(resolveSound("theme", "agent", "hunter")).toBe("nightChant");
+    expect(resolveSound("theme", "reminder", "hunter")).toBe("huntBell");
+    for (const id of ["bladeDraw", "huntBell", "nightChant"] as const) expect(SOUND_PRESETS).toContain(id);
+  });
+
+  it("the three sounds differ: steel is noise and ringing, the chant is six voices, the bell strikes twice", async () => {
+    await playSound("theme", 0.7, "notify", "hunter");
+    expect(made).toContain("source");
+    expect(freqs.some((f) => Math.abs(f - 620) < 1)).toBe(true);
+    made.length = 0;
+    await playSound("theme", 0.7, "agent", "hunter");
+    // Six voices and a drum.
+    expect(made.filter((x) => x === "osc").length).toBe(7);
+    freqs.length = 0;
+    await playSound("theme", 0.7, "reminder", "hunter");
+    // Each partial is a slightly detuned pair, so one strike has two voices near 147 Hz.
+    expect(freqs.filter((f) => Math.abs(f - 147) < 0.5).length).toBe(4);
+  });
+
+  it("the thunder of victory opens from minor to major: F in the first chord, F sharp in the second", async () => {
+    expect(SOUND_PRESETS).toContain("huntTriumph");
+    await playSound("huntTriumph", 0.7, "notify", "hunter");
+    expect(freqs.indexOf(174.6)).toBeGreaterThan(-1);
+    expect(freqs.indexOf(370)).toBeGreaterThan(freqs.lastIndexOf(174.6));
+  });
+
+  it("0 is silent", async () => {
+    await playSound("nightChant", 0, "agent", "hunter");
+    expect(made).toEqual([]);
+  });
+});

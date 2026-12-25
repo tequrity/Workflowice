@@ -112,18 +112,18 @@ SOFTWARE.
 
 | Font | Package | Version | License | Used for |
 |---|---|---|---|---|
-| Cormorant SC | `@fontsource/cormorant-sc` | 5.3.1 | SIL OFL 1.1 | Cathedral and Heraldic styles: headings |
+| Cormorant SC | `@fontsource/cormorant-sc` | 5.3.1 | SIL OFL 1.1 | Cathedral and Heraldic styles: headings; Demon Hunter: section names |
 | Alegreya | `@fontsource/alegreya` | 5.3.1 | SIL OFL 1.1 | Cathedral style: text |
 | Doto | `@fontsource/doto` | 5.3.1 | SIL OFL 1.1 | Cathedral style: timer digits |
 | Cormorant Garamond | `@fontsource/cormorant-garamond` | 5.3.1 | SIL OFL 1.1 | Heraldic style: timer and date digits |
 | Ysabeau Office | `@fontsource/ysabeau-office` | 5.3.1 | SIL OFL 1.1 | Heraldic and Ice Citadel styles: text |
 | Cormorant Unicase | `@fontsource/cormorant-unicase` | 5.3.1 | SIL OFL 1.1 | Grimoire style: headings |
-| Spectral | `@fontsource/spectral` | 5.3.1 | SIL OFL 1.1 | Grimoire style: text |
+| Spectral | `@fontsource/spectral` | 5.3.1 | SIL OFL 1.1 | Grimoire style: text; Demon Hunter: headings |
 | IBM Plex Mono | `@fontsource/ibm-plex-mono` | 5.3.0 | SIL OFL 1.1 | Diesel, Grimoire and Ice Citadel styles: code, timers |
 | Ruslan Display | `@fontsource/ruslan-display` | 5.3.1 | SIL OFL 1.1 | Grimoire style: drop caps |
 | Bad Script | `@fontsource/bad-script` | 5.3.1 | SIL OFL 1.1 | Grimoire style: margin notes |
 | Forum | `@fontsource/forum` | 5.3.1 | SIL OFL 1.1 | Ice Citadel style: headings |
-| Inter | `@fontsource/inter` | 5.3.1 | SIL OFL 1.1 | Winter Forest style: text and titles |
+| Inter | `@fontsource/inter` | 5.3.1 | SIL OFL 1.1 | Winter Forest and Demon Hunter styles: text and titles |
 | Exo 2 | `@fontsource/exo-2` | 5.3.0 | SIL OFL 1.1 | Cybermorph style: text |
 | IBM Plex Sans | `@fontsource/ibm-plex-sans` | 5.3.0 | SIL OFL 1.1 | Diesel style: text |
 | Unbounded | `@fontsource/unbounded` | 5.3.0 | SIL OFL 1.1 | Diesel style: headings |

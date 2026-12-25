@@ -21,6 +21,7 @@ const api = {
   createEvent: vi.fn(async () => series),
   updateEvent: vi.fn(async () => series),
   deleteEvent: vi.fn(async () => {}),
+  setEventStatus: vi.fn(async () => series),
 };
 vi.mock("../api", () => ({ api }));
 vi.mock("./EventTimer", () => ({ EventTimer: () => null }));
@@ -65,5 +66,16 @@ describe("event dialog", () => {
     fireEvent.click(screen.getByRole("button", { name: /Видалити/ }));
     expect(screen.getByText(/Що видалити\?/)).toBeTruthy();
     expect(screen.queryByText(/Що змінити\?/)).toBeNull();
+  });
+
+  it("choosing the status an event already has does nothing: it is not finished twice", async () => {
+    api.event.mockResolvedValueOnce({ ...series, status: "done" });
+    render(<EventDialog eventId={7} initialDay="2026-12-07" onClose={vi.fn()} />);
+    await screen.findByDisplayValue("Стендап");
+    const option = (name: string) => screen.getByText(name).closest("button")!;
+    fireEvent.click(option("Виконано"));
+    expect(api.setEventStatus).not.toHaveBeenCalled();
+    fireEvent.click(option("Заплановано"));
+    expect(api.setEventStatus).toHaveBeenCalledWith(7, "planned");
   });
 });

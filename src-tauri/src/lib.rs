@@ -780,6 +780,7 @@ pub fn run() {
             remote::host_commands::remote_host_disconnect_all,
             #[cfg(desktop)]
             remote::host_commands::remote_host_firewall,
+            #[cfg(desktop)]
             remote::host_commands::remote_host_log,
             remote::client_commands::remote_computers,
             remote::client_commands::remote_probe,
