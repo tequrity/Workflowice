@@ -3,7 +3,7 @@
 use std::time::Duration;
 
 use serde::Serialize;
-use tauri::{AppHandle, State};
+use tauri::{AppHandle, Emitter, State};
 
 use crate::error::{AppError, AppResult};
 use crate::github_update::{self, Github};
@@ -102,6 +102,12 @@ pub async fn sync_default_name() -> String {
         .ok()
         .or_else(|| std::fs::read_to_string("/etc/hostname").ok());
     engine::default_device_name(cfg!(target_os = "android"), host.as_deref())
+}
+
+/// Where a connection string or QR leads, before connecting: on Android 17+ private addresses need a permission.
+#[tauri::command]
+pub async fn sync_link_addresses(text: String) -> AppResult<Vec<String>> {
+    crate::sync::link::addresses(&text)
 }
 
 /// Links the device with a string from the server or from a QR. `false` means the recovery key is still needed.
@@ -220,8 +226,14 @@ pub async fn app_update_check(app: AppHandle) -> AppResult<Option<engine::AppRel
     Ok(find_apk(&app).await?.map(|(rel, _)| rel.into()))
 }
 
-/// Downloads the newer app (verified by SHA-256); the page puts it into "Downloads", where the user installs it. The descriptor is re-read right
-/// here, so the page can't slip in another file or an older version.
+#[derive(Clone, Serialize)]
+struct Progress {
+    done: u64,
+    total: Option<u64>,
+}
+
+/// Downloads the newer app (verified by SHA-256); the page hands it to the installer (`SelfUpdate.kt`). The descriptor
+/// is re-read right here, so the page can't slip in another file or an older version.
 #[tauri::command]
 pub async fn app_update_download(
     app: AppHandle,
@@ -231,9 +243,12 @@ pub async fn app_update_download(
         .await?
         .ok_or_else(|| AppError::NotFound(tr!(WhatNewerVersion)))?;
     let dir = state.temp_dir.join("update");
+    let progress = |done, total| {
+        let _ = app.emit("app-update-progress", Progress { done, total });
+    };
     let path = match github {
-        Some(g) => g.download_android(&rel, &dir).await?,
-        None => engine::download_android(&AppDb(app.clone()), &rel, &dir).await?,
+        Some(g) => g.download_android(&rel, &dir, progress).await?,
+        None => engine::download_android(&AppDb(app.clone()), &rel, &dir, progress).await?,
     };
     Ok(PhoneOpen::new(
         &path,

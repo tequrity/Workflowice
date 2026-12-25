@@ -175,14 +175,19 @@ impl Github {
     }
 
     /// Downloads the APK and checks it against the descriptor.
-    pub async fn download_android(&self, rel: &AppRelease, dir: &Path) -> AppResult<PathBuf> {
+    pub async fn download_android(
+        &self,
+        rel: &AppRelease,
+        dir: &Path,
+        progress: impl FnMut(u64, Option<u64>),
+    ) -> AppResult<PathBuf> {
         let v = &rel.version;
         if !v.chars().all(|c| c.is_ascii_digit() || c == '.') {
             return Err(AppError::Conflict(tr!(UpdateMismatchServer)));
         }
         let url = format!("{0}/download/v{v}/Workflowice_{v}_arm64.apk", self.releases);
         let url = Url::parse(&url).map_err(failed)?;
-        let bytes = self.download(url, |_, _| {}).await?;
+        let bytes = self.download(url, progress).await?;
         save_apk(&bytes, rel, dir)
     }
 }
@@ -260,10 +265,13 @@ pub(crate) mod tests {
             Some(b"bad".to_vec()),
             Some(vec![0; 9000]),
         ]);
-        let p = g.download_android(&rel, d.path()).await.unwrap();
+        let p = g.download_android(&rel, d.path(), |_, _| {}).await.unwrap();
         assert_eq!(std::fs::read(p).unwrap(), b"apk");
         for _ in 0..2 {
-            let e = g.download_android(&rel, d.path()).await.unwrap_err();
+            let e = g
+                .download_android(&rel, d.path(), |_, _| {})
+                .await
+                .unwrap_err();
             assert!(matches!(e, AppError::Conflict(_)));
         }
     }

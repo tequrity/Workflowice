@@ -727,8 +727,36 @@ export const de: Record<Key, string> = {
   "upd.retry": "Erneut prüfen",
   "upd.available": "Version {v} ist verfügbar ({mb} MB).",
   "upd.hint":
-    "Die Datei wird unter „Downloads“ gespeichert, und dieser Ordner öffnet sich. Tippen Sie auf Workflowice-update.apk und bestätigen Sie das Update; falls Android fragt, erlauben Sie die Installation aus dieser Quelle. Auf Samsung schalten Sie zuerst die Automatische Sperre aus (Einstellungen → Sicherheit und Datenschutz) und nach dem Update wieder ein. Ihre Einträge bleiben erhalten.",
+    "Die App lädt das Update herunter und installiert es selbst; eventuell bittet Android um eine Bestätigung. Am Ende schließt sich die App: Öffnen Sie sie wieder und melden Sie sich an. Auf Samsung schalten Sie zuerst die Automatische Sperre aus (Einstellungen → Sicherheit und Datenschutz) und nach dem Update wieder ein. Ihre Einträge bleiben erhalten.",
   "upd.saved": "Workflowice-update.apk liegt unter „Downloads“. Tippen Sie darauf, um das Update zu installieren.",
+  "upd.shared": "Speichern Sie die Datei über das Android-Fenster, öffnen Sie sie und bestätigen Sie das Update.",
+  "upd.allowText":
+    "Damit die App ihre Updates selbst installieren kann, müssen Sie das in Android einmal erlauben. Es öffnet sich der passende Bildschirm: Schalten Sie „Dieser Quelle vertrauen“ ein und gehen Sie zurück. Falls Android die App dabei schließt, öffnen Sie sie und melden Sie sich an – das Update geht weiter.",
+  "upd.allow": "Android-Einstellungen öffnen",
+  "upd.stillDenied": "Die Erlaubnis fehlt noch, daher kann die App das Update nicht selbst installieren.",
+  "upd.saveFile": "Datei unter „Downloads“ speichern",
+  "upd.preparing": "Installation wird vorbereitet: {done} von {total} MB",
+  "upd.installing": "Update wird installiert…",
+  "upd.installingText":
+    "Die App schließt sich gleich: So aktualisiert Android sie. Öffnen Sie sie nach einigen Sekunden wieder; sind Benachrichtigungen erlaubt, erscheint eine. Sie landen wieder an dieser Stelle.",
+  "upd.confirm": "Bestätigen Sie das Update im Android-Fenster.",
+  "upd.cancelled":
+    "Das Update wurde nicht installiert. Drücken Sie die Schaltfläche noch einmal, wenn Sie bereit sind.",
+  "upd.notInstalled": "Android hat das Update nicht installiert.",
+  "upd.refused":
+    "Das Update wurde nicht installiert: Die Datei gehört zu einer anderen App, ist mit einem anderen Schlüssel signiert oder älter als die installierte Version.",
+  "upd.waiting": "Das Update ist heruntergeladen. Zum Installieren öffnen Sie Einstellungen → Info",
+  "upd.done": "Workflowice wurde auf {v} aktualisiert",
+  "upd.doneText": "Zum Öffnen tippen",
+  "net.title": "Zugriff auf das lokale Netzwerk",
+  "net.why":
+    "Die Synchronisierung nutzt eine Adresse in Ihrem lokalen Netzwerk oder VPN. Ab Android 17 darf eine App nur mit Ihrer Erlaubnis dorthin. Android fragt jetzt nach dem Zugriff auf Geräte in der Nähe: Drücken Sie „Zulassen“.",
+  "net.later": "Nicht jetzt",
+  "net.denied":
+    "Android lässt die App nicht ins lokale Netzwerk, daher funktioniert die Synchronisierung mit einer Adresse dort nicht. Alles andere funktioniert, Ihre Einträge bleiben auf dem Telefon.",
+  "net.path": "So erlauben Sie es: Android-Einstellungen → Apps → Workflowice → Berechtigungen → Geräte in der Nähe.",
+  "net.allow": "Zugriff erlauben",
+  "net.settings": "Android-Einstellungen öffnen",
   "upd.availableDesktop": "Eine neue Version {v} ist verfügbar.",
   "upd.tried":
     "Version {v} wurde beim letzten Mal nicht installiert. Windows fragt erst nach dem Schließen der App, ob Änderungen erlaubt sind: Bei Ablehnung oder ohne Antwort bleibt die alte Version. Versuchen Sie es erneut und wählen Sie „Ja“. Details stehen in installer.log im Protokollordner.",
@@ -1192,7 +1220,7 @@ export const de: Record<Key, string> = {
   "local.sync.hint":
     "Direkt zwischen Ihren Computern: ohne Synchronisierungsserver und ohne Vermittler. Die Computer finden sich in einem Netzwerk oder über eine Adresse in Ihrem VPN; nicht über das Internet ohne VPN.",
   "local.sync.none":
-    "Noch keine anderen Computer. Computer einer Synchronisierung finden sich von selbst, wenn sie in einem Netzwerk sind; verbinden Sie jeden anderen mit einem Code.",
+    "Noch keine anderen Computer. Computer derselben Synchronisierung finden einander im selben Netzwerk und bitten hier um Erlaubnis; jeden anderen verbinden Sie mit einem Code.",
   "local.sync.online": "im Netzwerk",
   "local.sync.away": "nicht im Netzwerk",
   "local.sync.synced": "synchronisiert {time}",
@@ -1201,7 +1229,7 @@ export const de: Record<Key, string> = {
   "local.sync.saveAddress": "Adresse speichern",
   "local.sync.forget": "Vergessen",
   "local.sync.forgetConfirm":
-    "Den Computer „{name}“ vergessen? Er erhält von hier keine Gespräche mehr; Gespräche, die er schon hat, bleiben auf beiden.",
+    "Computer „{name}“ vergessen? Er wird hier sofort getrennt und auf Ihren anderen Computern, sobald sie davon erfahren. Zurück kommt er nur mit einem neuen Code. Gespräche, die er schon hat, bleiben auf ihm.",
   "local.sync.connect": "Computer verbinden",
   "local.sync.codeLabel": "Code für den anderen Computer:",
   "local.sync.codeHint":
@@ -1216,6 +1244,22 @@ export const de: Record<Key, string> = {
   "local.sync.thisAddress": "Adresse dieses Computers für ein VPN: {list}",
   "local.sync.noDiscovery":
     "Der Suchport 47621 ist von einem anderen Programm belegt: Computer im Netzwerk finden diesen nicht von selbst, nur eingegebene Adressen funktionieren.",
+  "local.sync.requests": "Computer, die synchronisieren möchten",
+  "local.sync.requestHint":
+    "Erlauben Sie nur einen eigenen Computer: Vergleichen Sie diesen Schlüssel mit dem, den er im selben Abschnitt zeigt. Erlauben Sie dann dort auch diesen Computer.",
+  "local.sync.requestKey": "Schlüssel {key} · Adresse {addr}",
+  "local.sync.requestOld":
+    "Er hat eine ältere Version und kann seinen Schlüssel nicht anzeigen. Wenn Sie nicht sicher sind, dass er Ihnen gehört, lehnen Sie ab und verbinden Sie ihn mit einem Code.",
+  "local.sync.allow": "Erlauben",
+  "local.sync.refuse": "Ablehnen",
+  "local.sync.key": "Schlüssel dieses Computers: {key}",
+  "local.sync.guessed":
+    "Der Code wurde nach 5 falschen Versuchen zurückgezogen. Wenn Sie das nicht waren, hat jemand im Netzwerk geraten. Zeigen Sie für einen neuen Versuch einen neuen Code an.",
+  "local.sync.outdated":
+    "„{name}“ wurde früher entfernt und hat eine ältere Version. Aktualisieren Sie dort Workflowice und geben Sie dann erneut einen Code ein.",
+  "local.sync.removed": "Entfernt: {name} (auf „{by}“, {time})",
+  "local.sync.removedHere":
+    "Dieser Computer wurde auf „{by}“ aus der Gesprächssynchronisierung entfernt. Um ihn wieder zu verbinden, verwenden Sie einen Code: Er bekommt einen neuen Schlüssel.",
   "local.stopTurn": "Stoppen",
   "local.send": "Senden",
   "agents.intro":

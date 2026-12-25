@@ -49,6 +49,7 @@ mod quit;
 pub mod relaunch;
 mod reminders;
 pub mod remote;
+pub mod revocations;
 pub mod state;
 pub mod store;
 pub mod sync;
@@ -102,9 +103,21 @@ fn start_remote(app: &tauri::AppHandle) {
             std::sync::Arc::new(move || {
                 let _ = page.emit(remote::host_commands::CHANGED_EVENT, ());
             }),
-            std::sync::Arc::new(remote::host::OnlyHere),
+            std::sync::Arc::new(remote::host::Spread),
         );
         app.manage(host.clone());
+        // A device revoked on another computer is cut off here as soon as the news arrives.
+        let told = host.clone();
+        tauri::async_runtime::spawn(async move {
+            let mut news = revocations::watch();
+            while news.changed().await.is_ok() {
+                let host = told.clone();
+                let read = tauri::async_runtime::spawn_blocking(move || host.list_changed()).await;
+                if let Ok(Err(e)) = read {
+                    log::warn!("remote: reading the list of revoked devices: {e}");
+                }
+            }
+        });
         host
     };
     let _ = app
@@ -637,6 +650,10 @@ pub fn run() {
             #[cfg(desktop)]
             local_peers::local_peer_forget,
             #[cfg(desktop)]
+            local_peers::local_peer_allow,
+            #[cfg(desktop)]
+            local_peers::local_peer_refuse,
+            #[cfg(desktop)]
             local_peers::local_peer_address,
             #[cfg(desktop)]
             local_commands::local_busy,
@@ -781,6 +798,7 @@ pub fn run() {
             sync_commands::sync_direct_set,
             sync_commands::sync_copied_dismiss,
             sync_commands::sync_default_name,
+            sync_commands::sync_link_addresses,
             sync_commands::sync_connect,
             sync_commands::sync_rescan,
             sync_commands::sync_diagnose,

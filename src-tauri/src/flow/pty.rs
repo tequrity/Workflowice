@@ -1680,7 +1680,7 @@ mod tests {
         let (phone_n, phone) = view(&t, 41, Caller::Remote, None);
         t.write_as(41, Caller::Remote, b"one\r").unwrap();
         text_until(&pc, "<one>");
-        text_until(&phone, "<one>");
+        text_until(&phone, "<one>\r\n");
         t.detach(41, Some(phone_n));
         assert_eq!(phone.recv_timeout(Duration::from_secs(5)), Ok(Got::End));
         t.write(41, b"two\r").unwrap();

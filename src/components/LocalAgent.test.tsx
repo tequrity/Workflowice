@@ -56,13 +56,28 @@ const api = {
   localPairStart: vi.fn(async () => "ABCDE-FGHIJ"),
   localPairCancel: vi.fn(async () => {}),
   localPairJoin: vi.fn(async () => "desk"),
+  localPeerAllow: vi.fn(async () => {}),
+  localPeerRefuse: vi.fn(async () => {}),
   localPeerForget: vi.fn(async () => {}),
   localPeerAddress: vi.fn(async () => {}),
 };
 function conv(id: string, title: string, busyElsewhere = false) {
   return { id, title, branchOf: null, updatedAt: 0, count: 1, busyElsewhere };
 }
-let peers: LocalPeers = { on: true, discovery: true, addresses: ["192.168.1.5:50000"], peers: [], code: null };
+const noPeers: LocalPeers = {
+  on: true,
+  discovery: true,
+  addresses: ["192.168.1.5:50000"],
+  key: "aaaa bbbb cccc dddd",
+  peers: [],
+  requests: [],
+  removed: [],
+  removedHere: null,
+  code: null,
+  codeGuessed: false,
+  outdated: null,
+};
+let peers = noPeers;
 vi.mock("../api", async (orig) => ({ ...(await orig<typeof import("../api")>()), api }));
 const { LocalAgentSettings } = await import("./LocalAgentSettings");
 const { LocalAgentView, toolLine } = await import("./LocalAgentView");
@@ -85,7 +100,7 @@ const channel = {
 
 beforeEach(() => {
   vi.clearAllMocks();
-  peers = { on: true, discovery: true, addresses: ["192.168.1.5:50000"], peers: [], code: null };
+  peers = { ...noPeers };
   info = {
     config: { ...config },
     status: { state: "stopped" },
@@ -233,6 +248,31 @@ describe("Settings → Own agent → Conversation sync", () => {
     expect(api.localPeerForget).not.toHaveBeenCalled();
     fireEvent.click(within(screen.getByRole("dialog")).getByRole("button", { name: "Забути" }));
     expect(api.localPeerForget).toHaveBeenCalledWith("k1");
+  });
+
+  it("lets a computer in or refuses it with one click, showing the keys to compare", async () => {
+    const ask = { id: "k2", name: "studio", key: "1111 2222 3333 4444", addr: "192.168.1.9", old: false };
+    peers.requests = [ask, { ...ask, id: "k3", name: "", key: "5555 6666 7777 8888", old: true }];
+    render(<LocalSyncSettings />);
+    expect(await screen.findByText(/1111 2222 3333 4444 · адреса 192\.168\.1\.9/)).toBeTruthy();
+    expect(screen.getByText(/aaaa bbbb cccc dddd/)).toBeTruthy();
+    expect(screen.getByText(/старіша версія/)).toBeTruthy();
+    fireEvent.click(screen.getAllByRole("button", { name: "Дозволити" })[0]);
+    expect(api.localPeerAllow).toHaveBeenCalledWith("k2");
+    fireEvent.click(screen.getAllByRole("button", { name: "Відхилити" })[1]);
+    expect(api.localPeerRefuse).toHaveBeenCalledWith("k3");
+  });
+
+  it("says who removed a computer, that this one was removed, and that a code was withdrawn", async () => {
+    peers.removed = [{ name: "old-pc", by: "desk", at: 0 }];
+    peers.removedHere = "office";
+    peers.codeGuessed = true;
+    peers.outdated = "laptop";
+    render(<LocalSyncSettings />);
+    expect(await screen.findByText(/Прибрано: .old-pc. \(на «.desk.»/)).toBeTruthy();
+    expect(screen.getByText(/прибрали із синхронізації розмов на «.office.»/)).toBeTruthy();
+    expect(screen.getByText(/Код скасовано після 5 хибних спроб/)).toBeTruthy();
+    expect(screen.getByText(/«.laptop.» раніше прибрали/)).toBeTruthy();
   });
 
   it("says when the discovery port is taken", async () => {

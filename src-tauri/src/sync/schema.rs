@@ -239,6 +239,17 @@ pub const SPECS: &[Spec] = &[
         keep: None,
         uid_rule: None,
     },
+    // Only grows: `sync::step` asks `revocations::admit` before writing.
+    Spec {
+        table: crate::revocations::TABLE,
+        key: Key::TextId,
+        refs: NONE,
+        poly: None,
+        only: None,
+        merge: &[],
+        keep: None,
+        uid_rule: None,
+    },
 ];
 
 pub fn spec(table: &str) -> Option<&'static Spec> {

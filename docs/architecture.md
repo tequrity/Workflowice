@@ -138,18 +138,31 @@ keys and settings are not synced.
 Own-agent conversations have a separate path that never touches the sync server (`local/peers.rs`,
 `store/local_messages/`). PCs of one person talk directly over QUIC (`direct/src/talk.rs`), with no relay and no
 address lookup. They find each other through a beacon on UDP 47621, sealed with a group key, or through an address
-typed for a VPN. Only keys of known PCs pass the handshake. PCs of one sync vault derive the group key from the vault
-key. Any other PC joins once with a 10-character code: it is stretched with Argon2id, valid for 10 minutes and used
-once. A conversation belongs to a project (git `origin` or folder name), not to a channel. Messages are append-only
+typed for a VPN. The group key of a sync vault is derived from the vault key, so its PCs hear each other with nothing to
+set up. The group key only gives the right to ask: an unknown key becomes a request in memory (`peers/requests.rs`), and a
+person allows or refuses it on each PC. Beacons are signed by the PC's own key and list its addresses, so a replay from
+elsewhere is dropped (`peers/beacon.rs`). Any other PC joins with a 10-character code, which lets both in directly
+(`peers/join.rs`): it is stretched with Argon2id and only authenticates an ephemeral X25519 exchange, works
+once and for 10 minutes, and is withdrawn after 5 wrong attempts. PCs on 0.62–0.64 use an older exchange, which is still accepted. Who is let in is read
+from the database under the same lock as the data it guards (`peers/book.rs`). The transport refuses addresses that are
+not private before the handshake, and limits the connections of one PC.
+
+A conversation belongs to a project (git `origin` or folder name), not to a channel. Messages are append-only
 with stable ids, so copies merge by comparing ids. If two copies diverge, both PCs choose the same winner and turn the
 other copy into a branch with a derived id, so they converge. A conversation with a turn running is announced as busy
 and is not merged until the turn ends.
+
+Removing a PC adds its key to `revocations`, a table that only grows (`revocations.rs`). It spreads through the encrypted
+sync and directly between PCs with every exchange, and wakes the parts of the app that hold connections. Triggers and
+`revocations::admit` refuse to delete or change an entry, so nothing that arrives can give access back; a removed PC
+returns with a new key. Older versions skip the unknown table and lose nothing, but a snapshot they make leaves it out, so
+each device sends the list again once a day.
 
 App updates come from the sync server, or from GitHub releases if the user allows it (`github_update.rs`). Both go through
 the Tauri updater with the same signature key.
 
 Every installation has its own sync identity. If a profile is copied to another installation, the copy disconnects from
-sync, so that two devices never share one token.
+sync and gets a new key for conversation sync, so that two devices never share one token or key.
 
 ## Android
 

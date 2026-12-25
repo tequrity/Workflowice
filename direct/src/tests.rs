@@ -229,6 +229,10 @@ async fn each_device_reaches_a_local_port_from_its_own_address() {
     assert_ne!(from_a.ip(), from_b.ip());
 }
 
+fn anywhere() -> crate::remote::AddrPolicy {
+    Arc::new(|_| true)
+}
+
 /// A peer that answers every request with "re:" and the request.
 async fn talk_peer(allow: Allow) -> ([u8; 32], Endpoint) {
     let secret = new_secret();
@@ -236,9 +240,15 @@ async fn talk_peer(allow: Allow) -> ([u8; 32], Endpoint) {
     tokio::spawn(serve_talk(
         ep.clone(),
         allow,
+        anywhere(),
         |_, req: Vec<u8>| async move { [b"re:".as_slice(), &req].concat() },
     ));
     (secret, ep)
+}
+
+async fn talker_for(secret: &[u8; 32], peer: EndpointId) -> Talker {
+    let allow = Allow::new([peer]);
+    Talker::new(bind_talk(secret, allow.clone(), 0).await.unwrap(), allow)
 }
 
 fn loopback(ep: &Endpoint) -> Vec<SocketAddr> {
@@ -251,8 +261,7 @@ async fn two_own_computers_talk_directly_and_a_stranger_is_turned_away() {
     let a_id = key_id(&public_id(&a_secret)).unwrap();
     let b_secret = new_secret();
     let b_id = key_id(&public_id(&b_secret)).unwrap();
-    let b = bind_talk(&b_secret, Allow::new([a_id]), 0).await.unwrap();
-    let talker = Talker::new(b);
+    let talker = talker_for(&b_secret, a_id).await;
 
     // A does not know B yet: refused right after the handshake.
     assert!(talker.ask(a_id, &loopback(&a), b"hello").await.is_err());
@@ -261,7 +270,7 @@ async fn two_own_computers_talk_directly_and_a_stranger_is_turned_away() {
     let a_allow = Allow::new([b_id]);
     let (_, a2) = talk_peer(a_allow).await;
     let a2_id = a2.id();
-    let talker = Talker::new(bind_talk(&b_secret, Allow::new([a2_id]), 0).await.unwrap());
+    let talker = talker_for(&b_secret, a2_id).await;
     assert_eq!(
         talker.ask(a2_id, &loopback(&a2), b"hello").await.unwrap(),
         b"re:hello"
@@ -272,4 +281,114 @@ async fn two_own_computers_talk_directly_and_a_stranger_is_turned_away() {
         big.len() + 3
     );
     drop(a);
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn a_removed_computer_loses_its_open_connection_and_the_request_being_answered() {
+    let b_secret = new_secret();
+    let b_id = key_id(&public_id(&b_secret)).unwrap();
+    let allow = Allow::new([b_id]);
+    let a = bind_talk(&new_secret(), allow.clone(), 0).await.unwrap();
+    // A handler that takes long: its answer must not reach a computer removed meanwhile.
+    tokio::spawn(serve_talk(
+        a.clone(),
+        allow.clone(),
+        anywhere(),
+        |_, _| async move {
+            tokio::time::sleep(Duration::from_secs(3)).await;
+            b"private".to_vec()
+        },
+    ));
+    let b = bind_talk(&b_secret, Allow::new([a.id()]), 0).await.unwrap();
+    let to = EndpointAddr::new(a.id()).with_ip_addr(loopback(&a)[0]);
+    let conn = b.connect(to, TALK_ALPN).await.unwrap();
+    let (mut send, mut recv) = conn.open_bi().await.unwrap();
+    send.write_all(b"give").await.unwrap();
+    send.finish().unwrap();
+    tokio::time::sleep(Duration::from_millis(300)).await;
+    allow.set([]);
+    let closed = tokio::time::timeout(Duration::from_secs(1), conn.closed()).await;
+    assert!(closed.is_ok(), "the connection outlived the removal");
+    assert!(recv.read_to_end(100).await.is_err());
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn one_computer_cannot_take_all_the_connections() {
+    let b_secret = new_secret();
+    let b_id = key_id(&public_id(&b_secret)).unwrap();
+    let (_, a) = talk_peer(Allow::new([b_id])).await;
+    let b = bind_talk(&b_secret, Allow::new([a.id()]), 0).await.unwrap();
+    let mut conns = Vec::new();
+    for _ in 0..PER_DEVICE + 3 {
+        let to = EndpointAddr::new(a.id()).with_ip_addr(loopback(&a)[0]);
+        conns.push(b.connect(to, TALK_ALPN).await.unwrap());
+    }
+    tokio::time::sleep(Duration::from_millis(500)).await;
+    let open = conns.iter().filter(|c| c.close_reason().is_none()).count();
+    assert_eq!(open, PER_DEVICE);
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn an_address_the_policy_forbids_gets_no_handshake() {
+    let b_secret = new_secret();
+    let allow = Allow::new([key_id(&public_id(&b_secret)).unwrap()]);
+    let a = bind_talk(&new_secret(), allow.clone(), 0).await.unwrap();
+    let asked = Arc::new(std::sync::Mutex::new(Vec::new()));
+    let seen = asked.clone();
+    let nowhere: crate::remote::AddrPolicy = Arc::new(move |ip| {
+        seen.lock().unwrap().push(ip);
+        false
+    });
+    tokio::spawn(serve_talk(
+        a.clone(),
+        allow,
+        nowhere,
+        |_, r| async move { r },
+    ));
+    let b = talker_for(&b_secret, a.id()).await;
+    // The key is on the list, and still nothing answers.
+    let to = loopback(&a);
+    let ask = b.ask(a.id(), &to, b"hello");
+    let r = tokio::time::timeout(Duration::from_secs(2), ask).await;
+    assert!(!matches!(r, Ok(Ok(_))));
+    assert!(
+        asked
+            .lock()
+            .unwrap()
+            .contains(&IpAddr::V4(Ipv4Addr::LOCALHOST))
+    );
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn removing_a_computer_does_not_wait_for_a_call_in_progress_and_a_removed_one_is_not_called()
+{
+    let peer = key_id(&public_id(&new_secret())).unwrap();
+    let t = talker_for(&new_secret(), peer).await;
+    let silent = std::net::UdpSocket::bind("127.0.0.1:0").unwrap();
+    let to = [silent.local_addr().unwrap()];
+    let asking = tokio::spawn({
+        let t = t.clone();
+        async move { t.ask(peer, &to, b"x").await }
+    });
+    tokio::time::sleep(Duration::from_millis(200)).await;
+    let start = std::time::Instant::now();
+    t.prune();
+    assert!(start.elapsed() < Duration::from_millis(100));
+    asking.abort();
+
+    // A computer taken off the list while it is being called is not kept either.
+    let (_, a) = talk_peer(Allow::new([t.endpoint().id()])).await;
+    let r = t.ask(a.id(), &loopback(&a), b"x").await;
+    assert!(r.is_err() && t.open(&a.id()).is_none());
+}
+
+#[test]
+fn a_signature_fits_only_its_own_text_and_key() {
+    let secret = new_secret();
+    let key = public_id(&secret);
+    let sig = sign(&secret, b"label\ntext");
+    assert!(signed(&key, b"label\ntext", &sig));
+    assert!(!signed(&key, b"label\nother", &sig));
+    assert!(!signed(&public_id(&new_secret()), b"label\ntext", &sig));
+    assert!(!signed(&key, b"label\ntext", "zz"));
 }

@@ -5,7 +5,7 @@ import {
   enable as autostartOn,
   isEnabled as autostartIsOn,
 } from "@tauri-apps/plugin-autostart";
-import { recall, remember } from "../lib/snapshot";
+import { OPEN_SECTION, recall, remember } from "../lib/snapshot";
 import { open as openDialog } from "@tauri-apps/plugin-dialog";
 import { useEffect, useState, type ReactNode } from "react";
 import { api, errorCode, errorMessage } from "../api";
@@ -368,7 +368,8 @@ export default function Settings() {
   }, [tab]);
   // Phone: the section list first; a chosen section replaces the list, with a "Back" button.
   const narrow = useNarrow();
-  const [picked, setPicked] = useState(want !== null);
+  const [picked, setPicked] = useState(() => want !== null || recall(OPEN_SECTION) === true);
+  useEffect(() => remember(OPEN_SECTION, null), []);
   const setTab = (x: Tab) => {
     setTabState(x);
     setPicked(true);

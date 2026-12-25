@@ -286,7 +286,9 @@ const MIGRATIONS: &[&str] = &[
     CREATE TRIGGER flow_channels_uid_fixed BEFORE UPDATE OF uid ON flow_channels
     BEGIN SELECT RAISE(ABORT, 'uid is permanent'); END;
     "#,
-    // 22 (0.65.0): remote Flow — this device's key, the devices let in, known computers, the log.
+    // 22 (0.65.0): keys that are no longer let in, on any of the person's computers.
+    crate::revocations::MIGRATION,
+    // 23 (0.65.0): remote Flow — this device's key, the devices let in, known computers, the log.
     crate::store::remote::MIGRATION,
 ];
 

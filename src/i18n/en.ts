@@ -711,8 +711,35 @@ export const en: Record<Key, string> = {
   "upd.retry": "Check again",
   "upd.available": "Version {v} is available ({mb} MB).",
   "upd.hint":
-    "The file is saved to Downloads, and that folder opens. Tap Workflowice-update.apk and confirm the update; if Android asks, allow installing from this source. On Samsung first turn off Auto Blocker (Settings → Security and privacy), and turn it back on after the update. Your records stay.",
+    "The app downloads the update and installs it itself; Android may ask you to confirm. At the end the app closes: open it again and sign in. On Samsung first turn off Auto Blocker (Settings → Security and privacy), and turn it back on after the update. Your records stay.",
   "upd.saved": "Workflowice-update.apk is in Downloads. Tap it to install the update.",
+  "upd.shared": "Save the file with the Android window, open it and confirm the update.",
+  "upd.allowText":
+    "For the app to install its own updates, Android wants you to allow it once. Its screen will open: turn on “Allow from this source” and go back. If Android closes the app when you do, open it and sign in, and the update continues.",
+  "upd.allow": "Open Android settings",
+  "upd.stillDenied": "There is no permission yet, so the app can't install the update itself.",
+  "upd.saveFile": "Save the file to Downloads",
+  "upd.preparing": "Preparing to install: {done} of {total} MB",
+  "upd.installing": "Installing the update…",
+  "upd.installingText":
+    "The app is about to close: that is how Android updates it. Open it again in a few seconds; a notification appears if notifications are allowed. You will be back in this same place.",
+  "upd.confirm": "Confirm the update in the Android window.",
+  "upd.cancelled": "The update was not installed. Press the button again when you are ready.",
+  "upd.notInstalled": "Android did not install the update.",
+  "upd.refused":
+    "The update was not installed: the file is from another app, signed with another key, or older than the installed version.",
+  "upd.waiting": "The update is downloaded. To install it, open Settings → About",
+  "upd.done": "Workflowice was updated to {v}",
+  "upd.doneText": "Tap to open",
+  "net.title": "Access to the local network",
+  "net.why":
+    "Sync uses an address in your local network or VPN. Android 17 and newer let an app in there only with your permission. Android will now ask about access to nearby devices: press “Allow”.",
+  "net.later": "Not now",
+  "net.denied":
+    "Android does not let the app into the local network, so sync with an address there does not work. Everything else works, and your records are kept on the phone.",
+  "net.path": "To allow it: Android Settings → Apps → Workflowice → Permissions → Nearby devices.",
+  "net.allow": "Allow access",
+  "net.settings": "Open Android settings",
   "upd.availableDesktop": "A new version {v} is available.",
   "upd.tried":
     'Version {v} was not installed last time. Windows asks to allow changes after the app has closed: if you decline or do not answer, the old version stays. Try again and choose "Yes". Details are in installer.log in the logs folder.',
@@ -1173,7 +1200,7 @@ export const en: Record<Key, string> = {
   "local.sync.hint":
     "Directly between your computers: no sync server and no relay. Computers find each other on one network or at an address in your VPN; not over the internet without a VPN.",
   "local.sync.none":
-    "No other computers yet. Computers of one sync find each other by themselves when they are on one network; connect any other with a code.",
+    "No other computers yet. Computers of one sync find each other on one network and ask here to be let in; connect any other with a code.",
   "local.sync.online": "on the network",
   "local.sync.away": "not on the network",
   "local.sync.synced": "synced {time}",
@@ -1182,7 +1209,7 @@ export const en: Record<Key, string> = {
   "local.sync.saveAddress": "Save address",
   "local.sync.forget": "Forget",
   "local.sync.forgetConfirm":
-    "Forget the computer “{name}”? It will no longer get conversations from here; conversations it already has stay on both.",
+    "Forget the computer “{name}”? It is cut off at once here, and on your other computers as soon as they learn of it. It can come back only with a new code. Conversations it already has stay on it.",
   "local.sync.connect": "Connect a computer",
   "local.sync.codeLabel": "Code for the other computer:",
   "local.sync.codeHint":
@@ -1197,6 +1224,22 @@ export const en: Record<Key, string> = {
   "local.sync.thisAddress": "This computer's address for a VPN: {list}",
   "local.sync.noDiscovery":
     "The discovery port 47621 is taken by another program: computers on the network will not find this one by themselves, only typed addresses work.",
+  "local.sync.requests": "Computers asking to sync",
+  "local.sync.requestHint":
+    "Allow only a computer of yours: compare this key with the one it shows in the same section. Then allow this computer there too.",
+  "local.sync.requestKey": "Key {key} · address {addr}",
+  "local.sync.requestOld":
+    "It runs an older version and cannot show its key. If you are not sure it is yours, refuse and connect it with a code.",
+  "local.sync.allow": "Allow",
+  "local.sync.refuse": "Refuse",
+  "local.sync.key": "This computer's key: {key}",
+  "local.sync.guessed":
+    "The code was withdrawn after 5 wrong attempts. If it was not you, someone on the network was guessing. Show a new code to try again.",
+  "local.sync.outdated":
+    "“{name}” was removed earlier and runs an older version. Update Workflowice on it, then enter a code again.",
+  "local.sync.removed": "Removed: {name} (on “{by}”, {time})",
+  "local.sync.removedHere":
+    "This computer was removed from conversation sync on “{by}”. To connect it again, use a code: it will get a new key.",
   "local.stopTurn": "Stop",
   "local.send": "Send",
   "agents.intro":

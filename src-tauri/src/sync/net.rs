@@ -678,8 +678,8 @@ impl Net {
             })
     }
 
-    pub async fn android_apk(&self) -> NetResult<Vec<u8>> {
-        self.package("/v1/app/android/apk", |_, _| {}).await
+    pub async fn android_apk(&self, progress: impl FnMut(u64, Option<u64>)) -> NetResult<Vec<u8>> {
+        self.package("/v1/app/android/apk", progress).await
     }
 
     pub async fn desktop_package(

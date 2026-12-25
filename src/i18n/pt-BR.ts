@@ -722,8 +722,35 @@ export const ptBR: Record<Key, string> = {
   "upd.retry": "Verificar de novo",
   "upd.available": "A versão {v} está disponível ({mb} MB).",
   "upd.hint":
-    "O arquivo é salvo em Downloads, e essa pasta se abre. Toque em Workflowice-update.apk e confirme a atualização; se o Android pedir, permita a instalação desta fonte. Em aparelhos Samsung, primeiro desative o Bloqueador automático (Configurações → Segurança e privacidade) e ative-o de novo depois da atualização. Seus registros continuam.",
+    "O aplicativo baixa a atualização e a instala sozinho; o Android pode pedir que você confirme. No final o aplicativo se fecha: abra-o de novo e entre. Em aparelhos Samsung, primeiro desative o Bloqueador automático (Configurações → Segurança e privacidade) e ative-o de novo depois da atualização. Seus registros continuam.",
   "upd.saved": "Workflowice-update.apk está em Downloads. Toque nele para instalar a atualização.",
+  "upd.shared": "Salve o arquivo pela janela do Android, abra-o e confirme a atualização.",
+  "upd.allowText":
+    "Para o aplicativo instalar as próprias atualizações, o Android pede que você permita isso uma vez. A tela dele vai se abrir: ative “Permitir desta fonte” e volte. Se o Android fechar o aplicativo nesse momento, abra-o e entre: a atualização continua.",
+  "upd.allow": "Abrir as configurações do Android",
+  "upd.stillDenied": "Ainda não há permissão, então o aplicativo não pode instalar a atualização sozinho.",
+  "upd.saveFile": "Salvar o arquivo em Downloads",
+  "upd.preparing": "Preparando a instalação: {done} de {total} MB",
+  "upd.installing": "Instalando a atualização…",
+  "upd.installingText":
+    "O aplicativo vai se fechar: é assim que o Android o atualiza. Abra-o de novo em alguns segundos; uma notificação aparece se elas estiverem permitidas. Você voltará a este mesmo lugar.",
+  "upd.confirm": "Confirme a atualização na janela do Android.",
+  "upd.cancelled": "A atualização não foi instalada. Pressione o botão de novo quando quiser.",
+  "upd.notInstalled": "O Android não instalou a atualização.",
+  "upd.refused":
+    "A atualização não foi instalada: o arquivo é de outro aplicativo, foi assinado com outra chave ou é mais antigo que a versão instalada.",
+  "upd.waiting": "A atualização foi baixada. Para instalar, abra Configurações → Sobre",
+  "upd.done": "O Workflowice foi atualizado para {v}",
+  "upd.doneText": "Toque para abrir",
+  "net.title": "Acesso à rede local",
+  "net.why":
+    "A sincronização usa um endereço da sua rede local ou VPN. O Android 17 e versões mais novas só deixam um aplicativo entrar nela com a sua permissão. O Android vai perguntar sobre o acesso a dispositivos por perto: pressione “Permitir”.",
+  "net.later": "Agora não",
+  "net.denied":
+    "O Android não deixa o aplicativo entrar na rede local, então a sincronização com um endereço dela não funciona. Todo o resto funciona, e seus registros ficam guardados no telefone.",
+  "net.path": "Para permitir: Configurações do Android → Apps → Workflowice → Permissões → Dispositivos por perto.",
+  "net.allow": "Permitir o acesso",
+  "net.settings": "Abrir as configurações do Android",
   "upd.availableDesktop": "Uma nova versão {v} está disponível.",
   "upd.tried":
     'A versão {v} não foi instalada da última vez. O Windows pede permissão para as alterações depois que o aplicativo fecha: se você recusar ou não responder, a versão antiga permanece. Tente de novo e escolha "Sim". Os detalhes estão em installer.log, na pasta de logs.',
@@ -1185,7 +1212,7 @@ export const ptBR: Record<Key, string> = {
   "local.sync.hint":
     "Diretamente entre seus computadores: sem servidor de sincronização e sem intermediários. Os computadores se encontram na mesma rede ou por um endereço na sua VPN; não pela internet sem VPN.",
   "local.sync.none":
-    "Ainda não há outros computadores. Computadores da mesma sincronização se encontram sozinhos quando estão na mesma rede; conecte qualquer outro com um código.",
+    "Ainda não há outros computadores. Os de uma mesma sincronização se encontram na mesma rede e pedem permissão aqui; conecte qualquer outro com um código.",
   "local.sync.online": "na rede",
   "local.sync.away": "fora da rede",
   "local.sync.synced": "sincronizado {time}",
@@ -1194,7 +1221,7 @@ export const ptBR: Record<Key, string> = {
   "local.sync.saveAddress": "Salvar endereço",
   "local.sync.forget": "Esquecer",
   "local.sync.forgetConfirm":
-    "Esquecer o computador “{name}”? Ele não receberá mais conversas daqui; as conversas que ele já tem continuam nos dois.",
+    'Esquecer o computador "{name}"? Ele é desconectado na hora aqui e, nos seus outros computadores, assim que souberem. Só poderá voltar com um novo código. As conversas que ele já tem ficam nele.',
   "local.sync.connect": "Conectar um computador",
   "local.sync.codeLabel": "Código para o outro computador:",
   "local.sync.codeHint":
@@ -1209,6 +1236,22 @@ export const ptBR: Record<Key, string> = {
   "local.sync.thisAddress": "Endereço deste computador para uma VPN: {list}",
   "local.sync.noDiscovery":
     "A porta de descoberta 47621 está ocupada por outro programa: os computadores da rede não vão encontrar este sozinhos, só funcionam endereços digitados.",
+  "local.sync.requests": "Computadores pedindo para sincronizar",
+  "local.sync.requestHint":
+    "Permita apenas um computador seu: compare esta chave com a que ele mostra nesta mesma seção. Depois permita este computador nele também.",
+  "local.sync.requestKey": "Chave {key} · endereço {addr}",
+  "local.sync.requestOld":
+    "Ele usa uma versão mais antiga e não consegue mostrar a chave. Se não tiver certeza de que é seu, recuse e conecte-o com um código.",
+  "local.sync.allow": "Permitir",
+  "local.sync.refuse": "Recusar",
+  "local.sync.key": "Chave deste computador: {key}",
+  "local.sync.guessed":
+    "O código foi cancelado após 5 tentativas erradas. Se não foi você, alguém na rede estava tentando adivinhar. Mostre um novo código para tentar de novo.",
+  "local.sync.outdated":
+    '"{name}" foi removido antes e usa uma versão mais antiga. Atualize o Workflowice nele e digite um código de novo.',
+  "local.sync.removed": 'Removido: {name} (em "{by}", {time})',
+  "local.sync.removedHere":
+    'Este computador foi removido da sincronização de conversas em "{by}". Para conectá-lo de novo, use um código: ele receberá uma nova chave.',
   "local.stopTurn": "Parar",
   "local.send": "Enviar",
   "agents.intro":

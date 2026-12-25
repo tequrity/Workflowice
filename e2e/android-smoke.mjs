@@ -6,6 +6,8 @@
 // - update: after an in-place update, the profile and the entry survive;
 // - hub: after update, the phone connects to the PC's built-in hub via a pairing string. HUB is the control directory
 //   of the live hub on the host (see src-tauri/src/hub/live.rs);
+// - selfupdate: the release build installs an APK (the APK variable) over itself, served by the live hub. On the way:
+//   Android 17's local network permission, the "Install unknown apps" switch, the notification that leads back;
 // - release: the release build with R8 optimization. A new profile, then QR scanning: camera refused, rotation, "Back",
 //   and a real code read by the emulator's camera.
 import { execFileSync } from "node:child_process";
@@ -24,7 +26,10 @@ const check = (ok, what) => {
   if (!ok) failed++;
 };
 
-let [device] = await android.devices();
+// With several devices in adb, ANDROID_SERIAL picks one, the same as for adb itself.
+const devices = async () =>
+  (await android.devices()).filter((d) => !process.env.ANDROID_SERIAL || d.serial() === process.env.ANDROID_SERIAL);
+let [device] = await devices();
 if (!device) throw new Error("Emulator not visible in adb");
 // adb sometimes drops its connection to the emulator when the host is under load ("connection terminated: read failed"
 // in the adb log), and the WebView connection with it, while the app keeps running. Playwright then keeps a cached,
@@ -34,7 +39,7 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 async function freshDevice() {
   await device.close().catch(() => {});
   for (const end = Date.now() + 90_000; ; await sleep(2_000)) {
-    [device] = await android.devices().catch(() => []);
+    [device] = await devices().catch(() => []);
     if (device) return;
     if (Date.now() > end) throw new Error("Emulator did not come back in adb within 90 s");
   }
@@ -71,6 +76,113 @@ async function relink() {
   nav = page.getByRole("navigation", { name: "Workflowice" });
   await page.waitForTimeout(800);
 }
+
+/** The selfupdate phase; `hub` and `invoke` are from the hub phase. */
+async function selfUpdate(hub, invoke) {
+  const DRAFT = "Недописане перед оновленням";
+  const installedAt = async () =>
+    (await sh("dumpsys package org.workflowice.Workflowice")).match(/lastUpdateTime=(.*)/)?.[1];
+  const back = async () => {
+    await freshDevice();
+    page = await connect();
+    page.setDefaultTimeout(20_000);
+    nav = page.getByRole("navigation", { name: "Workflowice" });
+    await signIn();
+    await nav.waitFor();
+  };
+  await page.getByRole("textbox", { name: "Що ви робите?" }).first().fill(DRAFT);
+  await closeKeyboard();
+  await nav.getByRole("button", { name: "Налаштування" }).click();
+  await page.getByRole("button", { name: "Синхронізація" }).click();
+  await page.getByLabel("Рядок підключення").fill((await hub("pair")).text);
+  const connectBtn = page.getByRole("button", { name: "Підключити", exact: true });
+  await connectBtn.click();
+  if (sdk >= 37) {
+    // First a refusal: nothing breaks, and the page says what doesn't work.
+    await page.getByRole("button", { name: "Далі" }).click();
+    check(await tapNative(/permission_deny_button/), "Android asks for the local network, refused");
+    check(await appears(page.getByTestId("local-network-off")), "after the refusal the page says what does not work");
+    check(!(await invoke("sync_status")).connected, "and nothing is connected");
+    await page.getByRole("button", { name: "Дозволити доступ" }).click();
+    check(await tapNative(/permission_allow_button/), "the button asks again, allowed");
+    check(
+      await page
+        .getByTestId("local-network-off")
+        .waitFor({ state: "detached" })
+        .then(
+          () => true,
+          () => false,
+        ),
+      "the notice is gone",
+    );
+    await connectBtn.click();
+  } else await allowLocalNetwork();
+  check(
+    await until(async () => (await invoke("sync_status")).state === "ok", 60_000),
+    "connected to the PC in the local network",
+  );
+  const served = await hub(`apkfile ${process.env.APK}`);
+  if (!served.ok) throw new Error(`the hub does not serve the APK: ${served.text}`);
+
+  await page.getByRole("button", { name: "Назад" }).first().click();
+  await page.getByRole("button", { name: "Про програму" }).click();
+  const button = page.getByRole("button", { name: "Завантажити й оновити" });
+  await button.waitFor({ timeout: 60_000 });
+  const before = await installedAt();
+  const pid = await pidOf();
+  await button.click();
+  await page.getByRole("button", { name: "Відкрити налаштування Android" }).click();
+  check(
+    await until(async () => /settings/i.test(await topWindow()), 15_000),
+    "Android's screen with the switch opened",
+  );
+  check(await tapNative(/class="android\.widget\.Switch"|text="Allow from this source"/), "the switch is on");
+  await sleep(2_000);
+  const killed = (await pidOf()) !== pid;
+  console.log(`  · Android ${sdk} ${killed ? "closed the app" : "kept the app"} when the switch was turned on`);
+  if (killed) {
+    await sh("am start -W -n org.workflowice.Workflowice/.MainActivity");
+    await back();
+  } else await sh("input keyevent 4");
+  // The rest goes by itself: download, the notification question (Android 13+), installing.
+  if (sdk >= 33) check(await tapNative(/permission_allow_button/, 90_000), "the notification question");
+  let asked = false;
+  const replaced = await until(async () => {
+    if ((await installedAt()) !== before) return true;
+    if (/packageinstaller/i.test(await topWindow())) {
+      asked = (await tapNative(/resource-id="android:id\/button1"|resource-id="[^"]*:id\/ok_button"/, 3_000)) || asked;
+    }
+    return false;
+  }, 120_000);
+  check(replaced, `the app replaced itself, ${asked ? "after Android's own question" : "without a question"}`);
+  if (!replaced) return;
+  const noted = async () =>
+    (await sh("dumpsys notification --noredact")).includes("String (Workflowice оновлено до 99.0.0)");
+  const open = async () => /MainActivity/.test(await topWindow());
+  // Android 17 reopens the app that was on screen; older versions leave the way back to the notification.
+  // The old window may still be listed for a moment, so look only after a pause.
+  await sleep(4_000);
+  if (await open()) console.log(`  · Android ${sdk} opened the updated app by itself`);
+  else {
+    check(await until(noted, 20_000), "a notification says that the app was updated");
+    await sh("input keyevent 3");
+    await sh("cmd statusbar expand-notifications");
+    check(await tapNative(/text="Workflowice оновлено до 99\.0\.0"/), "tapping it");
+    check(await until(open, 20_000), "opens the app");
+  }
+  await back();
+  check(await appears(page.getByText(/Є нова версія 99\.0\.0|Перевіряю/).first(), 30_000), "the user is back in About");
+  check(!(await noted()), "the notification is gone");
+  await page.getByRole("button", { name: "Назад" }).first().click();
+  await nav.getByRole("button", { name: "Чат" }).click();
+  const field = page.getByRole("textbox", { name: "Що ви робите?" }).first();
+  check(
+    (await field.innerText().catch(() => "")).includes(DRAFT) || (await field.inputValue().catch(() => "")) === DRAFT,
+    "the unfinished message is still there",
+  );
+  check((await invoke("sync_status")).connected, "sync is still connected");
+}
+
 let page = await connect();
 let nav; // the section bar; bound again if the WebView connection had to be restored
 page.setDefaultTimeout(20_000);
@@ -104,6 +216,51 @@ const shot = async (name) => {
   }
 };
 
+// The session doesn't survive a restart, so the app asks for the password and accepts the same one.
+async function signIn() {
+  await page.locator('input[type="password"]').first().fill(PASS);
+  await page.getByRole("button", { name: "Увійти" }).click();
+}
+
+// Android's own windows, outside the WebView.
+const sh = async (cmd) => String(await device.shell(cmd));
+const sdk = Number(await sh("getprop ro.build.version.sdk"));
+const pidOf = async () => (await sh("pidof org.workflowice.Workflowice")).trim();
+const topWindow = async () => (await sh("dumpsys activity activities")).match(/ResumedActivity.*/)?.[0] ?? "";
+const until = async (f, ms) => {
+  for (const end = Date.now() + ms; Date.now() < end; await sleep(700)) if (await f()) return true;
+  return false;
+};
+/** Taps the first element on screen whose description in the UI dump matches; `false` if there is none in time. */
+const tapNative = (re, ms = 15_000) =>
+  until(async () => {
+    const dump = await sh("uiautomator dump /sdcard/ui.xml >/dev/null 2>&1; cat /sdcard/ui.xml");
+    const b = (dump.match(/<node [^>]*>/g) ?? [])
+      .find((n) => re.test(n))
+      ?.match(/bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"/)
+      ?.slice(1)
+      .map(Number);
+    if (!b) return false;
+    await sh(`input tap ${(b[0] + b[2]) >> 1} ${(b[1] + b[3]) >> 1}`);
+    return true;
+  }, ms);
+const appears = (locator, ms = 20_000) =>
+  locator.waitFor({ timeout: ms }).then(
+    () => true,
+    () => false,
+  );
+/** Android 17+: the explanation and Android's question before contacting the PC; older versions ask nothing. */
+async function allowLocalNetwork() {
+  const next = page.getByRole("button", { name: "Далі" });
+  if (sdk < 37) {
+    check(!(await appears(next, 2_000)), "this Android has no local network permission, and nothing is asked");
+    return;
+  }
+  check(await appears(next), "before contacting the PC the app explains the local network permission");
+  await next.click();
+  check(await tapNative(/permission_allow_button/), "Android asks for the permission");
+}
+
 if (phase !== "update" && phase !== "hub") {
   // On first launch the app uses the system language, and the emulator is in English. Older versions installed by the
   // fresh phase don't do that, so it's checked on the release build; then the user picks Ukrainian on the first screen.
@@ -133,15 +290,13 @@ if (phase !== "update" && phase !== "hub") {
   await page.getByText("Я зберіг(ла) ключ у надійному місці").click();
   await page.getByRole("button", { name: "Почати роботу" }).click();
 } else {
-  // The session doesn't survive a restart, so after an update the app asks for the password and accepts the same one.
-  await page.locator('input[type="password"]').first().fill(PASS);
-  await page.getByRole("button", { name: "Увійти" }).click();
+  await signIn();
 }
 
 nav = page.getByRole("navigation", { name: "Workflowice" });
 await nav.waitFor();
 
-if (phase === "hub") {
+if (phase === "hub" || phase === "selfupdate") {
   // The live hub on the host is the real core with TLS. The emulator connects to 10.0.2.2, and the hub sees connections
   // from 127.0.0.1.
   const dir = process.env.HUB;
@@ -165,6 +320,17 @@ if (phase === "hub") {
     throw new Error(`hub did not answer "${cmd.split(" ")[0]}"`);
   };
   const invoke = (cmd, args) => page.evaluate(([c, a]) => window.__TAURI_INTERNALS__.invoke(c, a), [cmd, args]);
+  if (phase === "selfupdate") {
+    await selfUpdate(hub, invoke);
+    await hub("quit").catch(() => {});
+    await device.close();
+    if (failed) {
+      console.error(`✗ Failed checks: ${failed}`);
+      process.exit(1);
+    }
+    console.log("✓ The app updates itself and leads back");
+    process.exit(0);
+  }
   const today = await page.evaluate(() => {
     const d = new Date();
     return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
@@ -200,6 +366,7 @@ if (phase === "hub") {
   // A string with another root for the same name, as from a spoofed PC: pinning must reject it.
   await link.fill((await hub("pairbad")).text);
   await connectBtn.click();
+  await allowLocalNetwork();
   await page
     .waitForFunction(
       () => ![...document.querySelectorAll("button")].some((b) => b.textContent?.includes("Підключаю")),
@@ -247,9 +414,9 @@ if (phase === "hub") {
   await invoke("sync_now");
   check((await hub(`has ${PH}`, 90_000)).ok, "entry from the phone reached the PC profile");
 
-  // Update from the PC: it serves an APK of a newer version, and the phone shows it in "About", downloads it, verifies
-  // its SHA-256, puts it into Downloads and opens that folder. The APK is a fake that Android won't install; the
-  // in-place install is covered by the update phase.
+  // Update from the PC: it serves an APK of a newer version, and the phone shows it in "About". Without the permission
+  // to install, the spare way: download, verify the SHA-256, put the file into Downloads and open that folder. The APK is
+  // a fake without a signature, so with the permission the app must refuse it. A real installation: selfupdate.
   check((await hub("apk 99.0.0 99000000")).ok, "PC serves APK version 99.0.0");
   await nav.getByRole("button", { name: "Налаштування" }).click();
   await page.getByRole("button", { name: "Про програму" }).click();
@@ -264,6 +431,11 @@ if (phase === "hub") {
     "phone sees the update from the PC",
   );
   await page.getByRole("button", { name: "Завантажити й оновити" }).click();
+  check(
+    await appears(page.getByText(/Дозволити з цього джерела/)),
+    "without the permission to install, the app explains it first",
+  );
+  await page.getByRole("button", { name: "Зберегти файл у «Завантаження»" }).click();
   const downloads = async (ms) => {
     for (const end = Date.now() + ms; Date.now() < end;) {
       const top = String(await device.shell("dumpsys activity activities"))
@@ -293,6 +465,14 @@ if (phase === "hub") {
   check(
     String(await device.shell("pidof org.workflowice.Workflowice")).trim() !== "",
     "app is alive after the Downloads folder",
+  );
+  await device.shell("appops set org.workflowice.Workflowice REQUEST_INSTALL_PACKAGES allow");
+  if (!(await pidOf())) throw new Error("the app was closed by appops");
+  await page.getByRole("button", { name: "Завантажити й оновити" }).click();
+  await tapNative(/permission_allow_button/, 8_000); // notifications, Android 13+
+  check(
+    await appears(page.getByText(/файл не від цієї програми/), 90_000),
+    "an APK with a foreign signature is refused, not installed",
   );
   // On a phone an open settings section replaces the list: go back to the list.
   await page.getByRole("button", { name: "Назад" }).first().click();

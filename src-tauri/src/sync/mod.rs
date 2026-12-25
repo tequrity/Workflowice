@@ -36,6 +36,7 @@ use self::hlc::Hlc;
 use self::rows::Data;
 use self::schema::{Keep, Merge, Spec, spec};
 use crate::error::{AppError, AppResult};
+use crate::revocations;
 
 /// One record change. Short field names — changes are sent by the thousands.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -228,6 +229,9 @@ fn step(conn: &Connection, c: &Change, own: &str) -> AppResult<Step> {
     };
     if c.u.is_empty() || c.u.len() > MAX_UID {
         return Err(AppError::Invalid(crate::tr!(SyncBadRecordName)));
+    }
+    if s.table == revocations::TABLE && !revocations::admit(conn, &c.u, c.d.as_ref())? {
+        return Ok(Step::Skip);
     }
     let known = outbox::known(conn, &c.t, &c.u)?;
     let queued = outbox::queued_at(conn, &c.t, &c.u)?;

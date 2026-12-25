@@ -1,12 +1,42 @@
 // "Settings → Own agent → Conversation sync": the own agent's conversations go directly between the person's own
-// computers (no sync server, no relay). Computers of one sync vault find each other on the network by themselves;
-// any other joins once with a code shown on one of them. Typed addresses are for computers in the person's own VPN.
+// computers (no sync server, no relay). Computers of one sync vault find each other on the network and ask to be let in,
+// and the person allows each one; any other joins once with a code shown on one of them. Typed addresses are for computers in the person's own VPN.
 import { useCallback, useEffect, useState } from "react";
-import { api, type LocalPeer, type LocalPeers } from "../api";
+import { api, type LocalPeer, type LocalPeerRequest, type LocalPeers } from "../api";
 import { useLang, useT } from "../i18n";
 import { useApp } from "../state/app";
 import { Icon } from "./Icon";
 import { Confirm, Field, Toggle } from "./ui";
+
+const when = (at: number, lang: string) =>
+  new Date(at).toLocaleString(lang, { dateStyle: "short", timeStyle: "short" });
+
+/** A name from another computer inside a sentence: its direction does not disturb the text around it. */
+const quoted = (name: string) => `\u2068${name || "?"}\u2069`;
+
+function RequestRow({ r, onChanged }: { r: LocalPeerRequest; onChanged: () => void }) {
+  const t = useT();
+  const { fail } = useApp();
+  // The request may have gone meanwhile, so the list is read again after an error too.
+  const answer = (p: Promise<void>) => void p.catch(fail).finally(onChanged);
+  return (
+    <div className="local-peer ask stack" style={{ gap: 6 }}>
+      <div className="row" style={{ gap: 8, flexWrap: "wrap" }}>
+        <strong className="grow">
+          <bdi>{r.name || r.key}</bdi>
+        </strong>
+        <button className="btn sm primary" onClick={() => answer(api.localPeerAllow(r.id))}>
+          {t("local.sync.allow")}
+        </button>
+        <button className="btn sm" onClick={() => answer(api.localPeerRefuse(r.id))}>
+          {t("local.sync.refuse")}
+        </button>
+      </div>
+      <span className="mono small">{t("local.sync.requestKey", { key: r.key, addr: r.addr })}</span>
+      {r.old && <span className="muted small">{t("local.sync.requestOld")}</span>}
+    </div>
+  );
+}
 
 function PeerRow({ p, onChanged }: { p: LocalPeer; onChanged: () => void }) {
   const t = useT();
@@ -14,9 +44,7 @@ function PeerRow({ p, onChanged }: { p: LocalPeer; onChanged: () => void }) {
   const { fail } = useApp();
   const [addr, setAddr] = useState(p.addr);
   const [forgetting, setForgetting] = useState(false);
-  const time = p.lastSync
-    ? new Date(p.lastSync).toLocaleString(lang, { dateStyle: "short", timeStyle: "short" })
-    : null;
+  const time = p.lastSync ? when(p.lastSync, lang) : null;
   return (
     <div className="local-peer stack" style={{ gap: 6 }}>
       <div className="row" style={{ gap: 8 }}>
@@ -64,6 +92,7 @@ function PeerRow({ p, onChanged }: { p: LocalPeer; onChanged: () => void }) {
 
 export function LocalSyncSettings() {
   const t = useT();
+  const lang = useLang();
   const { fail } = useApp();
   const [v, setV] = useState<LocalPeers | null>(null);
   const [joining, setJoining] = useState(false);
@@ -118,6 +147,22 @@ export function LocalSyncSettings() {
               {t("local.sync.noDiscovery")}
             </p>
           )}
+          {v.removedHere !== null && (
+            <p className="flow-note small" role="status">
+              {t("local.sync.removedHere", { by: quoted(v.removedHere) })}
+            </p>
+          )}
+          {v.requests.length > 0 && (
+            <div className="stack local-peers" role="group" aria-label={t("local.sync.requests")}>
+              <strong>{t("local.sync.requests")}</strong>
+              <p className="muted small" style={{ margin: 0 }}>
+                {t("local.sync.requestHint")}
+              </p>
+              {v.requests.map((r) => (
+                <RequestRow key={r.id} r={r} onChanged={load} />
+              ))}
+            </div>
+          )}
           {v.peers.length === 0 ? (
             <p className="muted small" style={{ margin: 0 }}>
               {t("local.sync.none")}
@@ -128,6 +173,21 @@ export function LocalSyncSettings() {
                 <PeerRow key={p.id + p.addr} p={p} onChanged={load} />
               ))}
             </div>
+          )}
+          {v.removed.map((r) => (
+            <p key={r.name + r.at} className="muted small" style={{ margin: 0 }}>
+              {t("local.sync.removed", { name: quoted(r.name), by: quoted(r.by), time: when(r.at, lang) })}
+            </p>
+          ))}
+          {v.codeGuessed && (
+            <p className="flow-note small" role="status">
+              {t("local.sync.guessed")}
+            </p>
+          )}
+          {v.outdated !== null && (
+            <p className="flow-note small" role="status">
+              {t("local.sync.outdated", { name: quoted(v.outdated) })}
+            </p>
           )}
           {joined && (
             <p className="small" role="status" style={{ margin: 0 }}>
@@ -189,6 +249,9 @@ export function LocalSyncSettings() {
               </button>
             </div>
           )}
+          <p className="muted small" style={{ margin: 0 }}>
+            {t("local.sync.key", { key: v.key })}
+          </p>
           {v.addresses.length > 0 && (
             <p className="muted small" style={{ margin: 0 }}>
               {t("local.sync.thisAddress", { list: v.addresses.join(", ") })}

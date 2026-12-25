@@ -23,9 +23,11 @@ import { fileSize } from "../lib/format";
 import { checkHubAddress, firewallShown, hubState } from "../lib/hub";
 import { ago, diagnosisVerdict, linkKind, statusKey } from "../lib/sync";
 import { isAndroid } from "../lib/platform";
+import { isLocalAddress, localNetworkGranted, needsLocalNetwork } from "../lib/localNetwork";
 import { scanQr } from "../lib/scan";
 import { useApp } from "../state/app";
 import { Icon } from "./Icon";
+import { LocalNetworkNotice, syncAddresses, useLocalNetwork } from "./LocalNetwork";
 import { Confirm, Field, Modal, NumberInput, Segmented, Toggle } from "./ui";
 
 const PAIR_SECONDS = 5 * 60;
@@ -121,6 +123,23 @@ function CopiedNotice({ onDone }: { onDone: () => void }) {
   );
 }
 
+/**
+ * Before connecting with a string or QR: on Android 17+ asks for the local network if the string leads there. `false`
+ * means the user refused and the string has no other address.
+ */
+function useReachable() {
+  const { ensure, dialog } = useLocalNetwork();
+  const [refused, setRefused] = useState(false);
+  const reachable = async (line: string) => {
+    if (localNetworkGranted()) return true;
+    const addresses = await api.syncLinkAddresses(line);
+    const ok = (await ensure(addresses)) || !addresses.every(isLocalAddress);
+    setRefused(!ok);
+    return ok;
+  };
+  return { reachable, dialog, refused, allowed: () => setRefused(false) };
+}
+
 export const DEVICE_NAME_KEY = "wf.syncDeviceName";
 
 function Connect({ onDone, canShare }: { onDone: () => void; canShare: boolean }) {
@@ -138,6 +157,7 @@ function Connect({ onDone, canShare }: { onDone: () => void; canShare: boolean }
   const [recovery, setRecovery] = useState("");
   const [busy, setBusy] = useState<"connect" | "share" | null>(null);
   const [keep, setKeep] = useState(false);
+  const net = useReachable();
   useEffect(() => {
     api
       .syncDefaultName()
@@ -148,6 +168,7 @@ function Connect({ onDone, canShare }: { onDone: () => void; canShare: boolean }
   const submit = async (line = text) => {
     setBusy("connect");
     try {
+      if (!(await net.reachable(line))) return;
       const k = linkKind(line);
       const done = await api.syncConnect(line, name, k === "server" ? recovery : undefined);
       toast(done ? t("sync.connected") : t("sync.needKey"));
@@ -247,6 +268,8 @@ function Connect({ onDone, canShare }: { onDone: () => void; canShare: boolean }
             {busy === "connect" ? t("sync.connecting") : t("sync.connect")}
           </button>
         </div>
+        {net.refused && <LocalNetworkNotice onGranted={net.allowed} />}
+        {net.dialog}
       </section>
       {canShare && (
         <section
@@ -842,6 +865,9 @@ function Connected({ view, onChange }: { view: SyncView; onChange: () => void })
             {t("sync.now")}
           </button>
         </div>
+        {needsLocalNetwork(syncAddresses(view)) && (
+          <LocalNetworkNotice onGranted={() => void run(() => api.syncNow())} />
+        )}
         {fromPc && view.state === "offline" && <PcUnreachable name={view.device ?? ""} onChange={onChange} />}
         {view.message && view.state !== "ok" && <span className="small error-text">{view.message}</span>}
         <span className="muted small">
@@ -980,6 +1006,7 @@ function PcUnreachable({ name, onChange }: { name: string; onChange: () => void 
   const [checks, setChecks] = useState<Checked[] | null>(null);
   const [busy, setBusy] = useState(false);
   const [paste, setPaste] = useState<string | null>(null);
+  const net = useReachable();
   const why = () => {
     setBusy(true);
     setChecks(null);
@@ -988,13 +1015,19 @@ function PcUnreachable({ name, onChange }: { name: string; onChange: () => void 
       .then(setChecks, fail)
       .finally(() => setBusy(false));
   };
-  const apply = (line: string) =>
-    api.syncRescan(line, name).then((r) => {
+  const apply = async (line: string) => {
+    try {
+      // After a refusal the notice above says what to do.
+      if (!(await net.reachable(line))) return;
+      const r = await api.syncRescan(line, name);
       setPaste(null);
       setChecks(null);
       toast(t(`sync.pc.rescanned.${r}`));
       onChange();
-    }, fail);
+    } catch (e) {
+      fail(e);
+    }
+  };
   // No camera or no permission: say why and offer the same step by hand.
   const scan = () =>
     scanQr(t, dark).then(
@@ -1009,6 +1042,7 @@ function PcUnreachable({ name, onChange }: { name: string; onChange: () => void 
   const verdict = checks && diagnosisVerdict(checks);
   return (
     <div className="stack" style={{ gap: 8 }}>
+      {net.dialog}
       {/* After the check, the generic causes and advice do not repeat the verdict, which names the specific cause and action. */}
       {!verdict && <span className="small">{t("sync.pcOfflineHint")}</span>}
       <div className="row wrap" style={{ gap: 8 }}>
@@ -1182,6 +1216,13 @@ function PairDialog({
  *  says how the node is reached now. */
 function DirectPath({ direct, onChange }: { direct: NonNullable<SyncView["direct"]>; onChange: () => void }) {
   const t = useT();
+  const { ensure, dialog } = useLocalNetwork();
+  const set = async (on: boolean) => {
+    // A refusal doesn't stop it: the usual address still works, and the notice above explains.
+    if (on) await ensure(direct.addresses ?? []);
+    await api.syncDirectSet(on);
+    onChange();
+  };
   const relay =
     direct.relay === "public"
       ? t("sync.direct.relayPublic")
@@ -1198,20 +1239,23 @@ function DirectPath({ direct, onChange }: { direct: NonNullable<SyncView["direct
   const tone =
     direct.state === "direct" || direct.state === "relay" ? "ok" : direct.state === "unsupported" ? "warn" : "";
   return (
-    <Toggle
-      checked={direct.state !== "off"}
-      label={t("sync.direct.toggle")}
-      hint={t("sync.direct.hint")}
-      onChange={(v) => void api.syncDirectSet(v).then(onChange)}
-    >
-      {line[direct.state] && (
-        <span className={`toggle-status ${tone}`} role="status">
-          <span>
-            {line[direct.state]}
-            {relay && direct.state !== "relay" && direct.state !== "unsupported" ? ` · ${relay}` : ""}
+    <>
+      {dialog}
+      <Toggle
+        checked={direct.state !== "off"}
+        label={t("sync.direct.toggle")}
+        hint={t("sync.direct.hint")}
+        onChange={(v) => void set(v)}
+      >
+        {line[direct.state] && (
+          <span className={`toggle-status ${tone}`} role="status">
+            <span>
+              {line[direct.state]}
+              {relay && direct.state !== "relay" && direct.state !== "unsupported" ? ` · ${relay}` : ""}
+            </span>
           </span>
-        </span>
-      )}
-    </Toggle>
+        )}
+      </Toggle>
+    </>
   );
 }

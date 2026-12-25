@@ -12,12 +12,13 @@ const app = {
 vi.mock("../state/app", () => ({ useApp: () => app }));
 const api = {
   appUpdateCheck: vi.fn(),
-  appUpdateInstall: vi.fn(async () => {}),
   desktopUpdateCheck: vi.fn(),
   desktopUpdateInstall: vi.fn(async () => {}),
   setSetting: vi.fn(async () => {}),
   syncStatus: vi.fn(async () => ({ connected: true, source: null })),
 };
+// The phone's own flow has its own tests (PhoneUpdate.test.tsx).
+vi.mock("./PhoneUpdate", () => ({ PhoneUpdate: ({ version }: { version: string }) => <i>phone {version}</i> }));
 vi.mock("@tauri-apps/api/event", () => ({ listen: vi.fn(async () => () => {}) }));
 vi.mock("../api", () => ({ api, errorMessage: (e: Error) => e.message }));
 const platform = { android: true };
@@ -34,30 +35,19 @@ beforeEach(() => {
 });
 
 describe("phone app update", () => {
-  it("newer available: version, size, Auto Blocker hint and update button", async () => {
+  it("newer available: version, size, Auto Blocker hint and the phone's own installation", async () => {
     api.appUpdateCheck.mockResolvedValue({ version: "0.44.0", size: 20 * 1048576 });
     render(<AppUpdate current="0.43.0" />);
     expect(await screen.findByText(/Є нова версія 0.44.0 \(20.0 МБ\)/)).toBeTruthy();
     expect(screen.getByText(/Auto Blocker/)).toBeTruthy();
-    fireEvent.click(screen.getByRole("button", { name: /Завантажити й оновити/ }));
-    await waitFor(() => expect(api.appUpdateInstall).toHaveBeenCalled());
-    expect((await screen.findByRole("status")).textContent).toMatch(/Workflowice-update\.apk/);
+    expect(screen.getByText("phone 0.44.0")).toBeTruthy();
+    expect(screen.queryByRole("button", { name: /Завантажити й оновити/ })).toBeNull();
   });
 
   it("no newer version: says so", async () => {
     api.appUpdateCheck.mockResolvedValue(null);
     render(<AppUpdate current="0.43.0" />);
     expect(await screen.findByText(/найновішу версію 0.43.0/)).toBeTruthy();
-  });
-
-  it("download error (SHA-256 mismatch) is shown to the user and the button is enabled again", async () => {
-    api.appUpdateCheck.mockResolvedValue({ version: "0.44.0", size: 1 });
-    api.appUpdateInstall.mockRejectedValueOnce(new Error("не збігається"));
-    render(<AppUpdate current="0.43.0" />);
-    fireEvent.click(await screen.findByRole("button", { name: /Завантажити й оновити/ }));
-    expect((await screen.findByRole("alert")).textContent).toBe("не збігається");
-    expect(screen.queryByRole("status")).toBeNull();
-    expect((screen.getByRole("button", { name: /Завантажити й оновити/ }) as HTMLButtonElement).disabled).toBe(false);
   });
 
   it("the reminder appears once per version, not on every open", async () => {
@@ -74,6 +64,15 @@ describe("phone app update", () => {
 describe("desktop app update via the server", () => {
   beforeEach(() => {
     platform.android = false;
+  });
+
+  it("a failed installation is shown to the user and the button is enabled again", async () => {
+    api.desktopUpdateCheck.mockResolvedValue({ version: "0.44.0", installable: true });
+    api.desktopUpdateInstall.mockRejectedValueOnce(new Error("не збігається"));
+    render(<AppUpdate current="0.43.0" />);
+    fireEvent.click(await screen.findByRole("button", { name: /Завантажити й оновити/ }));
+    expect((await screen.findByRole("alert")).textContent).toBe("не збігається");
+    expect((screen.getByRole("button", { name: /Завантажити й оновити/ }) as HTMLButtonElement).disabled).toBe(false);
   });
 
   it("on desktop it requests its own package kind, not an APK", async () => {

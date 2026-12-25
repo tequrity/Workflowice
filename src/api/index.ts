@@ -210,12 +210,25 @@ export type LocalConversation = {
 export type LocalConversations = { project: string; auto: string; manual: boolean; list: LocalConversation[] };
 /** Conversation sync between the person's own computers (`local/peers.rs`). */
 export type LocalPeer = { id: string; name: string; addr: string; online: boolean; lastSync: number | null };
+/** A computer that asks to be let in; name and address are its own claim. `old` — a version that cannot show its key. */
+export type LocalPeerRequest = { id: string; name: string; key: string; addr: string; old: boolean };
 export type LocalPeers = {
   on: boolean;
   discovery: boolean;
   addresses: string[];
+  /** The beginning of this computer's key, for comparing with a request on another one. */
+  key: string;
   peers: LocalPeer[];
+  requests: LocalPeerRequest[];
+  /** Computers removed on any of the person's computers; `by` is that computer's own claim and may be empty. */
+  removed: { name: string; by: string; at: number }[];
+  /** This computer itself was removed, on the computer with this name (may be empty). */
+  removedHere: string | null;
   code: string | null;
+  /** The last code was withdrawn after too many wrong attempts. */
+  codeGuessed: boolean;
+  /** A removed computer that has to be updated before it can join again. */
+  outdated: string | null;
 };
 export type LocalEvent = { channel: number; conversation: string } & (
   | { kind: "text"; text: string }
@@ -355,7 +368,8 @@ export type SyncView = SyncStatus & {
   /** The profile is a copy from another installation, disconnected from sync. */
   copied?: boolean;
   /** The direct path (iroh): its state on this device and the node's relay (`public`, `off` or a URL). */
-  direct?: { state: DirectState; relay: string | null } | null;
+  /** `addresses`: where the node can be reached directly. */
+  direct?: { state: DirectState; relay: string | null; addresses?: string[] } | null;
 };
 export type DirectState = "off" | "unsupported" | "waiting" | "direct" | "relay";
 /** State of sync serving from this PC. */
@@ -426,9 +440,14 @@ export function shareOnPhone(f: PhoneOpen): void {
   if (!bridge()?.share?.(f.path, f.mime)) throw new Error(translate(uiLang(), "share.failed"));
 }
 
-/** App update on the phone: into "Downloads"; where that isn't possible, the user picks a place in the system sheet. */
-function saveUpdateOnPhone(f: PhoneOpen): void {
-  if (!bridge()?.saveUpdate?.(f.path)) shareOnPhone(f);
+/**
+ * The spare way to update the phone app, when it may not install the file itself: into "Downloads". Where that isn't
+ * possible, the user picks a place in the system sheet, and the result is `false`.
+ */
+export function saveUpdateOnPhone(f: PhoneOpen): boolean {
+  if (bridge()?.saveUpdate?.(f.path)) return true;
+  shareOnPhone(f);
+  return false;
 }
 
 /** Report on the phone goes to "Downloads"; a user-facing path or `null` if not possible (Android 9, failure). */
@@ -502,6 +521,8 @@ export const api = {
   localPairStart: () => call<string>("local_pair_start"),
   localPairCancel: () => call<void>("local_pair_cancel"),
   localPairJoin: (code: string, address: string | null) => call<string>("local_pair_join", { code, address }),
+  localPeerAllow: (id: string) => call<void>("local_peer_allow", { id }),
+  localPeerRefuse: (id: string) => call<void>("local_peer_refuse", { id }),
   localPeerForget: (id: string) => call<void>("local_peer_forget", { id }),
   localPeerAddress: (id: string, address: string) => call<void>("local_peer_address", { id, address }),
   localTurnStop: (channel: number) => call<void>("local_turn_stop", { channel }),
@@ -617,8 +638,8 @@ export const api = {
   appUpdateCheck: () => call<AppRelease | null>("app_update_check"),
   desktopUpdateCheck: () => call<DesktopRelease | null>("desktop_update_check"),
   desktopUpdateInstall: () => call<void>("desktop_update_install"),
-  /** Downloads (with SHA-256 verification) and opens the Android installer. */
-  appUpdateInstall: () => call<PhoneOpen>("app_update_download").then(saveUpdateOnPhone),
+  /** Downloads the newer phone app (with SHA-256 verification); see components/PhoneUpdate. */
+  appUpdateDownload: () => call<PhoneOpen>("app_update_download"),
   checkPassword: (password: string) => call<void>("profile_check_password", { password }),
   changePassword: (oldPassword: string, newPassword: string) =>
     call<void>("profile_change_password", { oldPassword, newPassword }),
@@ -629,6 +650,8 @@ export const api = {
   syncStatus: () => call<SyncView>("sync_status"),
   syncDirectSet: (on: boolean) => call<void>("sync_direct_set", { on }),
   syncDefaultName: () => call<string>("sync_default_name"),
+  /** `IP:port` addresses inside a connection string or QR, without connecting. */
+  syncLinkAddresses: (text: string) => call<string[]>("sync_link_addresses", { text }),
   /** `false`: connected to an existing store, but the recovery key is still needed. */
   syncConnect: (text: string, name: string, recovery?: string) =>
     call<boolean>("sync_connect", { text, name, recovery: recovery || null }),

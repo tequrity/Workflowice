@@ -1,6 +1,8 @@
 import { fireEvent, render } from "@testing-library/react";
-import { describe, expect, it, vi } from "vitest";
+import { useEffect } from "react";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import type { Message } from "../api";
+import { recall, restore } from "../lib/snapshot";
 
 vi.mock("../state/app", () => ({
   useApp: () => ({
@@ -88,5 +90,33 @@ describe("chat input field", () => {
     const data: Record<string, string> = { "text/plain": "Дата\tСума\n28.11\t12 480,00", "text/html": "" };
     fireEvent.paste(ta, { clipboardData: { files: [], getData: (k: string) => data[k] ?? "" } });
     expect(ta.value).toBe("| Дата | Сума |\n| --- | --- |\n| 28.11 | 12 480,00 |\n");
+  });
+});
+
+describe("the unfinished draft", () => {
+  afterEach(() => restore(null));
+  const props = { onSent: vi.fn(), onGeneral: vi.fn(), onUp: vi.fn(), target: null, targetStep: null };
+
+  it("typing keeps it, clearing the field drops it", () => {
+    const { container } = render(<Composer {...props} />);
+    const field = container.querySelector("textarea")!;
+    fireEvent.change(field, { target: { value: "недописане" } });
+    expect(recall("chatDraft")).toBe("недописане");
+    fireEvent.change(field, { target: { value: "" } });
+    expect(recall("chatDraft")).toBeUndefined();
+  });
+
+  it("a snapshot restored between the first render and its effects is not erased by the empty field", () => {
+    const Restore = () => {
+      useEffect(() => restore({ chatDraft: "з минулого разу" }), []);
+      return null;
+    };
+    render(
+      <>
+        <Restore />
+        <Composer {...props} />
+      </>,
+    );
+    expect(recall("chatDraft")).toBe("з минулого разу");
   });
 });

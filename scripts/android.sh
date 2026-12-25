@@ -18,7 +18,8 @@ ANDROID_RUST_TARGETS=(aarch64-linux-android x86_64-linux-android)
 ANDROID_DIR="$TOOLS_DIR/android"
 ANDROID_SDK="$ANDROID_DIR/sdk"
 ANDROID_AVD_DIR="$ANDROID_DIR/avd"
-ANDROID_AVD="workflowice-test"
+# WF_ANDROID_AVD runs the check on another Android version (an AVD created by hand in $ANDROID_AVD_DIR).
+ANDROID_AVD="${WF_ANDROID_AVD:-workflowice-test}"
 
 android_env() {
   export JAVA_HOME="$ANDROID_DIR/jdk"
@@ -311,8 +312,12 @@ BUILDS_ANDROID="builds/android"
 # release is the APK for phones (arm64), signed with the key from secrets/; debug is for the test emulator (x86_64).
 #
 # The phone APK may request only these permissions. A new permission from a plugin or library stops the build: either
-# add it here deliberately or remove it from the manifest (tools:node="remove"). Never add REQUEST_INSTALL_PACKAGES: with
-# it Play Protect blocks this app as harmful, without it the same build is "safe" (checked on 2026-12-18).
+# add it here deliberately or remove it from the manifest (tools:node="remove").
+#
+# REQUEST_INSTALL_PACKAGES and UPDATE_PACKAGES_WITHOUT_USER_ACTION let the app install its own updates (decision 232).
+# Play Protect blocked builds with the first one on 2026-12-18 and accepted them on 2026-12-25, so its verdict can change
+# again: before a release, install the APK in an emulator with Google Play and look at what Play Protect says. If it
+# blocks the app, take both permissions out of the manifest and of this list: the app then saves updates to Downloads.
 ANDROID_ALLOWED_PERMISSIONS=(
   android.permission.INTERNET
   android.permission.ACCESS_NETWORK_STATE
@@ -321,6 +326,9 @@ ANDROID_ALLOWED_PERMISSIONS=(
   android.permission.USE_BIOMETRIC
   android.permission.USE_FINGERPRINT
   android.permission.RECEIVE_BOOT_COMPLETED
+  android.permission.REQUEST_INSTALL_PACKAGES
+  android.permission.UPDATE_PACKAGES_WITHOUT_USER_ACTION
+  android.permission.ACCESS_LOCAL_NETWORK
   org.workflowice.Workflowice.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION
 )
 
@@ -486,9 +494,10 @@ android_launch() {
 }
 
 # Phone ↔ the PC's built-in hub, with the real core and TLS. The hub is an ignored core test (src-tauri/src/hub/live.rs)
-# with a temporary profile on the host; the emulator sees the host at 10.0.2.2.
-android_hub_test() {
-  say "Phone ↔ PC: connect via pairing string, sync both ways, \"PC unavailable\" and recovery"
+# with a temporary profile on the host; the emulator sees the host at 10.0.2.2. PHASE is a phase of android-smoke.mjs
+# that needs the hub: hub or selfupdate (APK is the file the app installs over itself).
+android_hub_test() { # PHASE [APK]
+  local phase="$1" apk="${2:-}"
   (cd "$ROOT/src-tauri" && cargo test --quiet --lib --no-run) || die "The core for the hub failed to build"
   local dir pid rc=0
   dir="$(umask 077; mktemp -d "${XDG_RUNTIME_DIR:-${TMPDIR:-/tmp}}/wf-hub.XXXXXX")" || die "Failed to create a temporary directory"
@@ -500,7 +509,7 @@ android_hub_test() {
     kill "$pid" 2>/dev/null || true; rm -rf "$dir"; die "The hub on the PC did not start (log: $ANDROID_DIR/hub.log)"
   fi
   android_launch
-  HUB="$dir" PHASE=hub timeout 600 node "$ROOT/e2e/android-smoke.mjs" || rc=$?
+  HUB="$dir" PHASE="$phase" APK="$apk" timeout 900 node "$ROOT/e2e/android-smoke.mjs" || rc=$?
   # The check itself tells the hub to quit; if it failed earlier, that is done here (kill would stop only cargo, not the
   # test).
   printf 'end quit' >"$dir/cmd"
@@ -542,7 +551,8 @@ cmd_android_test() {
     || die "After the update the phone does not have $(version)"
   android_launch
   PHASE=update timeout 600 node "$ROOT/e2e/android-smoke.mjs" || die "The post-update check failed"
-  android_hub_test
+  say "Phone ↔ PC: connect via pairing string, sync both ways, \"PC unavailable\" and recovery"
+  android_hub_test hub
   # The release build is optimised by R8 and the debug one isn't, so what R8 breaks shows up only in release. Hence one
   # more: a release x86_64 build with a test key that the check can attach to.
   say "Release build (optimised, as users get it): QR scanning and background work"
@@ -554,6 +564,10 @@ cmd_android_test() {
   adb install "$rel" >/dev/null || die "The release test build did not install"
   android_launch
   PHASE=release timeout 600 node "$ROOT/e2e/android-smoke.mjs" || die "The release build check failed"
+  say "Self-update: permissions, installing over itself, the way back into the app"
+  adb uninstall "$ANDROID_PKG" >/dev/null 2>&1 || true
+  adb install "$rel" >/dev/null || die "The release test build did not install"
+  android_hub_test selfupdate "$rel"
   adb uninstall "$ANDROID_PKG" >/dev/null 2>&1 || true
   rm -f "$rel"
   adb emu kill >/dev/null 2>&1 || true
@@ -586,7 +600,7 @@ Android — ./Workflowice.sh android <command>
   key-seal            seal the signing key password in this PC's TPM (once on every build PC)
   key-seal --forget-plain  remove the plain-text password from keystore.properties (after key-seal on all PCs)
   test                check on a headless emulator: install, profile, chat, sections, update on top,
-                      connection to the PC hub
+                      connection to the PC hub, self-update
   publish [ssh-host]  put the built APK on the sync server — phones will offer to update
                       (a server on another machine — via ssh, e.g. user@host; the address is remembered)
 EOF

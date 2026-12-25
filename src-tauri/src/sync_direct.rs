@@ -53,6 +53,8 @@ pub struct View {
     pub state: State,
     /// `public`, `none` or the URL of the node's own relay; `None` until the node told it.
     pub relay: Option<String>,
+    /// Where the node can be reached directly, as it told this device.
+    pub addresses: Vec<String>,
 }
 
 pub fn is_on(c: &rusqlite::Connection) -> AppResult<bool> {
@@ -68,7 +70,8 @@ pub fn set_on(c: &rusqlite::Connection, on: bool) -> AppResult<()> {
 }
 
 pub async fn view<D: Db>(db: &D) -> AppResult<View> {
-    let (on, node, relay) = db.with(|c, _, _| Ok((is_on(c)?, meta(c, NODE)?, meta(c, RELAY)?)))?;
+    let (on, node, relay, addrs) =
+        db.with(|c, _, _| Ok((is_on(c)?, meta(c, NODE)?, meta(c, RELAY)?, meta(c, ADDRS)?)))?;
     let fwd = net::front_door();
     let state = match (on, node.as_deref(), fwd) {
         (false, _, _) => State::Off,
@@ -83,6 +86,12 @@ pub async fn view<D: Db>(db: &D) -> AppResult<View> {
     Ok(View {
         state,
         relay: relay.filter(|r| !r.is_empty()),
+        addresses: addrs
+            .unwrap_or_default()
+            .split(',')
+            .filter(|a| !a.is_empty())
+            .map(str::to_string)
+            .collect(),
     })
 }
 

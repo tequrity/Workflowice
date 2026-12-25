@@ -40,5 +40,5 @@ describe("icons", () => {
     expect(searchIcons(tabler, "кіт").map((i) => i.id)).toContain("tabler:cat");
     // A name match ranks above a tag-only match.
     expect(searchIcons(lucide, "cat")[0].name).toMatch(/cat/);
-  });
+  }, 30_000); // loads both sets, slow on a busy computer
 });

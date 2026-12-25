@@ -169,6 +169,16 @@ pub fn parse_pair(s: &str) -> AppResult<Pair> {
     Ok(p)
 }
 
+/// The addresses a string or QR leads to. The phone asks for local network access before connecting only if one of them
+/// is private.
+pub fn addresses(s: &str) -> AppResult<Vec<String>> {
+    if s.trim_start().starts_with(PAIR_PREFIX) {
+        Ok(parse_pair(s)?.server.a)
+    } else {
+        Ok(parse_invite(s)?.server.a)
+    }
+}
+
 pub fn pair_string(p: &Pair) -> String {
     encode(p, PAIR_PREFIX)
 }
@@ -262,6 +272,28 @@ mod tests {
         assert_eq!(parse_pair(&pair_string(&p)).unwrap(), p);
         p.k = encode_b64(&[1u8; 16]);
         assert!(parse_pair(&pair_string(&p)).is_err());
+    }
+
+    #[test]
+    fn addresses_are_read_from_both_kinds_of_strings_and_garbage_is_an_error() {
+        let i = Invite {
+            server: server(),
+            c: "abcdef".into(),
+            f: None,
+        };
+        assert_eq!(addresses(&invite_string(&i)).unwrap(), server().a);
+        let p = Pair {
+            server: server(),
+            v: "vault".into(),
+            s: "secret".into(),
+            k: encode_b64(&[1u8; 32]),
+            t: None,
+        };
+        assert_eq!(
+            addresses(&format!(" {}", pair_string(&p))).unwrap(),
+            server().a
+        );
+        assert!(addresses("https://sync.example.test").is_err());
     }
 
     #[test]

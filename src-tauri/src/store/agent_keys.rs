@@ -6,6 +6,9 @@ use rusqlite::{Connection, OptionalExtension, params};
 
 use crate::error::{AppError, AppResult};
 
+/// The secret of this computer's own identity in conversation sync (`local::peers`); a copied profile must not keep it.
+pub const PEER_SECRET: &str = "peer_secret";
+
 pub fn get(conn: &Connection, agent: &str) -> AppResult<Option<String>> {
     Ok(conn
         .query_row(

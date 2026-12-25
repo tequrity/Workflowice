@@ -102,6 +102,18 @@ pub async fn local_peer_forget(id: String) -> AppResult<()> {
 }
 
 #[tauri::command]
+pub async fn local_peer_allow(id: String) -> AppResult<()> {
+    service()?.allow(&id).await?;
+    nudge();
+    Ok(())
+}
+
+#[tauri::command]
+pub async fn local_peer_refuse(id: String) -> AppResult<()> {
+    service()?.refuse(&id)
+}
+
+#[tauri::command]
 pub async fn local_peer_address(id: String, address: String) -> AppResult<()> {
     service()?.set_addr(&id, &address)?;
     nudge();

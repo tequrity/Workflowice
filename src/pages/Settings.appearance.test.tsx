@@ -1,7 +1,8 @@
 // Settings → Appearance and Notifications: style controls are shown only where the style uses them;
 // switching styles remembers the previous style's settings; "Theme sound" is the default sound choice.
 import { fireEvent, render, screen } from "@testing-library/react";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { OPEN_SECTION, restore } from "../lib/snapshot";
 import { DEFAULT_APPEARANCE, type Appearance } from "../theme/tokens";
 
 const setSetting = vi.fn<(key: string, value: unknown) => Promise<void>>(() => Promise.resolve());
@@ -297,5 +298,24 @@ describe("Notifications: Winter Forest sounds", () => {
       (o) => o.textContent,
     );
     expect(names).toEqual(expect.arrayContaining(["Порив вітру", "Хрускіт снігу й дзвіночок", "Тихий низький дзвін"]));
+  });
+});
+
+describe("Settings on a phone after an update", () => {
+  const phone = () =>
+    vi.stubGlobal("matchMedia", () => ({ matches: true, addEventListener: vi.fn(), removeEventListener: vi.fn() }));
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    restore(null);
+  });
+
+  it("the restored snapshot opens the section the update was started from, once", () => {
+    phone();
+    restore({ settingsTab: "notifications", [OPEN_SECTION]: true });
+    const first = render(<Settings />);
+    expect(screen.getByRole("button", { name: "Назад" })).toBeTruthy();
+    first.unmount();
+    render(<Settings />);
+    expect(screen.queryByRole("button", { name: "Назад" })).toBeNull();
   });
 });

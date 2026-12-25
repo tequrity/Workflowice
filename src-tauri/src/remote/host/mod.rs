@@ -30,7 +30,7 @@ pub use self::core::OwnAgent;
 use self::core::{Core, lock};
 use self::gate::{Gate, Times};
 use self::pairing::{Pairing, PairingView};
-pub use self::revoked::{OnlyHere, SharedList};
+pub use self::revoked::{OnlyHere, SharedList, Spread};
 use crate::error::{AppError, AppResult};
 use crate::flow_service::Flow;
 use crate::store::remote::{self as trust, Device, Kind, Level, LogRow};

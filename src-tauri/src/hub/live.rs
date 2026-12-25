@@ -7,7 +7,8 @@
 //! foreign root for the same name (the phone must not connect); `pcmsg <day> <text>` — a PC chat entry plus sync; `apk
 //! <version> <build number>` — serve phones a fake APK of this version the same way as the "Choose APK…" button
 //! (Android can't install it — the check verifies the phone sees the update from the PC, downloads and verifies it, and
-//! opens the installer); `has <text>` — whether an entry from the phone reached the PC profile (up to 40 s); `stop` /
+//! treats it properly); `apkfile <path>` — serve a real APK as version 99.0.0, for the phone to install over itself
+//! (without the usual checks: they reject a test build for the emulator); `has <text>` — whether an entry from the phone reached the PC profile (up to 40 s); `stop` /
 //! `start` — stop and restart the node on the same port; `quit`. The emulator sees the PC at 10.0.2.2 — that address
 //! goes into the QR.
 
@@ -109,6 +110,18 @@ async fn live_hub_for_the_android_emulator() {
                 .unwrap();
                 match h.publish_app(&pc, pc.dir(), &p).await {
                     Ok(a) => reply(&dir, n, true, &a.version),
+                    Err(e) => reply(&dir, n, false, &e.to_string()),
+                }
+            }
+            "apkfile" => {
+                let to = app_dir(pc.dir());
+                match workflowice_sync::apps::publish_android(
+                    &to,
+                    Path::new(arg),
+                    "99.0.0",
+                    99_000_000,
+                ) {
+                    Ok(_) => reply(&dir, n, true, ""),
                     Err(e) => reply(&dir, n, false, &e.to_string()),
                 }
             }
