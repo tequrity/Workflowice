@@ -172,13 +172,20 @@ impl Shared {
         (self.policy)(ip)
     }
 
-    fn handshake_seat(&self, ip: IpAddr) -> Option<Seat<IpAddr>> {
+    fn handshake_seat(&self, ip: IpAddr, proven: bool) -> Option<Seat<IpAddr>> {
+        let take = |s: &Seats<IpAddr>| {
+            if proven {
+                s.take(ip)
+            } else {
+                s.take_unproven(ip)
+            }
+        };
         let known = lock(&self.registry).seen.values().any(|s| *s == ip);
         // A stranger behind the same address may fill the seats of known devices; then the common ones are left.
         known
-            .then(|| self.known.take(ip))
+            .then(|| take(&self.known))
             .flatten()
-            .or_else(|| self.strangers.take(ip))
+            .or_else(|| take(&self.strangers))
     }
 
     fn admit(&self, conn: &Connection, addr: SocketAddr) -> Option<(Peer, Cut)> {
@@ -429,13 +436,14 @@ async fn accept<H: Handler>(ep: Endpoint, shared: Arc<Shared>, handler: Arc<H>) 
             incoming.ignore();
             continue;
         }
-        // An address that has not proved it receives our packets does that first: no work for spoofed floods.
-        if !incoming.remote_addr_validated() {
-            let _ = incoming.retry();
-            continue;
-        }
-        let Some(seat) = shared.handshake_seat(ip) else {
-            incoming.refuse();
+        let proven = incoming.remote_addr_validated();
+        let Some(seat) = shared.handshake_seat(ip, proven) else {
+            if proven {
+                incoming.refuse();
+            } else {
+                // Too many at once: from now on addresses prove first that they receive our packets.
+                let _ = incoming.retry();
+            }
             continue;
         };
         tokio::spawn(connection(

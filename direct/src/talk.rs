@@ -75,12 +75,19 @@ where
             incoming.ignore();
             continue;
         }
-        if !incoming.remote_addr_validated() {
-            let _ = incoming.retry();
-            continue;
-        }
-        let Some(handshake) = handshakes.take(ip) else {
-            incoming.refuse();
+        // See `Seats::take_unproven`: the proof is only asked for when many come at once.
+        let proven = incoming.remote_addr_validated();
+        let seat = if proven {
+            handshakes.take(ip)
+        } else {
+            handshakes.take_unproven(ip)
+        };
+        let Some(handshake) = seat else {
+            if proven {
+                incoming.refuse();
+            } else {
+                let _ = incoming.retry();
+            }
             continue;
         };
         let (allow, policy, handler) = (allow.clone(), policy.clone(), handler.clone());

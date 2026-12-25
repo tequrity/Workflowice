@@ -256,6 +256,64 @@ fn lan_ip() -> Option<IpAddr> {
     (!ip.is_loopback() && !ip.is_unspecified()).then_some(ip)
 }
 
+/// Two ways to the host, like Wi-Fi and a VPN: the host sees the device under two addresses. If the host asks both for a
+/// proof of the address (QUIC Retry), both demands reach the device together. Returns the addresses to call.
+async fn two_ways(host: SocketAddr) -> [SocketAddr; 2] {
+    let bind = || async { tokio::net::UdpSocket::bind("127.0.0.1:0").await.unwrap() };
+    let near = [bind().await, bind().await];
+    let far = [bind().await, bind().await];
+    let entries = [0, 1].map(|i: usize| near[i].local_addr().unwrap());
+    tokio::spawn(async move {
+        let mut buf = [[0; 2048]; 4];
+        let [b0, b1, b2, b3] = &mut buf;
+        let mut device = None;
+        let mut demands = Vec::new();
+        loop {
+            let (way, packet) = tokio::select! {
+                Ok((n, from)) = near[0].recv_from(b0) => {
+                    device = Some(from);
+                    let _ = far[0].send_to(&b0[..n], host).await;
+                    continue;
+                }
+                Ok((n, from)) = near[1].recv_from(b1) => {
+                    device = Some(from);
+                    let _ = far[1].send_to(&b1[..n], host).await;
+                    continue;
+                }
+                Ok((n, _)) = far[0].recv_from(b2) => (0, b2[..n].to_vec()),
+                Ok((n, _)) = far[1].recv_from(b3) => (1, b3[..n].to_vec()),
+            };
+            let Some(device) = device else { continue };
+            let is_retry = packet[0] & 0xF0 == 0xF0;
+            demands.push((way, packet));
+            if is_retry && demands.len() < 2 {
+                continue;
+            }
+            for (way, packet) in demands.drain(..) {
+                let _ = near[way].send_to(&packet, device).await;
+            }
+        }
+    });
+    entries
+}
+
+/// The first packets of a device go to every address it knows, so they arrive from several addresses of the device. A
+/// proof of one of them must not be demanded from the others.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_device_with_two_ways_to_the_host_gets_in_at_once() {
+    for n in 0..5 {
+        let secret = new_secret();
+        let (host, _seen) = host_with(&[id_of(&secret)], anyone(), |_| {}).await;
+        let ways = two_ways(at(host.port())).await;
+        let client = Client::bind(&secret, anyone()).await.unwrap();
+        let start = Instant::now();
+        let r = client.link(host.id(), &ways).session().await;
+        let took = start.elapsed();
+        assert!(r.is_ok(), "attempt {n}: {:?} after {took:?}", r.err());
+        assert!(took < Duration::from_secs(1), "attempt {n} took {took:?}");
+    }
+}
+
 #[tokio::test(flavor = "multi_thread")]
 async fn a_new_path_from_a_forbidden_address_ends_the_connection() {
     if lan_ip().is_none() {
@@ -413,6 +471,17 @@ fn seats_are_limited_in_total_and_per_key_and_given_back() {
     assert!(s.take(3).is_none(), "three in all");
     drop(a);
     assert!(s.take(3).is_some());
+}
+
+#[test]
+fn addresses_without_a_proof_never_take_more_than_half_of_the_seats() {
+    let s = Seats::new(4, 2);
+    let _a = s.take_unproven(1).unwrap();
+    let _b = s.take_unproven(2).unwrap();
+    assert!(s.take_unproven(3).is_none());
+    let _c = s.take(3).unwrap();
+    let _d = s.take(4).expect("the rest is for those with a proof");
+    assert!(s.take(5).is_none());
 }
 
 #[tokio::test(flavor = "multi_thread")]

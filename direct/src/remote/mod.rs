@@ -247,9 +247,21 @@ impl<K: Eq + Hash + Copy> Seats<K> {
     }
 
     pub fn take(&self, key: K) -> Option<Seat<K>> {
+        self.take_of(self.total, key)
+    }
+
+    /// A seat for an address that hasn't proved it receives our packets, while at least half of them are free. After
+    /// that such an address has to prove itself first, so forged ones can never take the other half.
+    ///
+    /// Asking everybody for the proof would be simpler, but it is good for one address only, and a device with two ways
+    /// here (Wi-Fi and a VPN) sends its answer over both: the one that doesn't fit ends the attempt.
+    pub fn take_unproven(&self, key: K) -> Option<Seat<K>> {
+        self.take_of(self.total / 2, key)
+    }
+
+    fn take_of(&self, total: usize, key: K) -> Option<Seat<K>> {
         let mut m = lock(&self.taken);
-        if m.values().sum::<usize>() >= self.total || m.get(&key).copied().unwrap_or(0) >= self.each
-        {
+        if m.values().sum::<usize>() >= total || m.get(&key).copied().unwrap_or(0) >= self.each {
             return None;
         }
         *m.entry(key).or_default() += 1;
