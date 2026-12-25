@@ -279,7 +279,7 @@ Später ändert <kbd>Stufe ändern</kbd> die Stufe, und <kbd>Entziehen</kbd> nim
 
 Solange ein Gerät verbunden ist, steht oben auf jeder Seite „Verbunden: …“. Klicken Sie darauf und dann auf <kbd>Alle trennen</kbd>, um alle Verbindungen zu trennen. Die Geräte können sich wieder verbinden, ein Telefon nach dem Fingerabdruck. Um es ganz zu verbieten, entziehen Sie dem Gerät den Zugriff oder schalten Sie den Zugriff aus.
 
-- **Das Gerät findet diesen PC nicht.** Beide müssen im selben Netzwerk oder VPN sein, und die App muss hier mit entsperrtem Profil geöffnet sein. Hilft das nicht, erlauben Sie Workflowice in der Firewall (UDP).
+- **Das Gerät findet diesen PC nicht.** Beide müssen im selben Netzwerk oder VPN sein, und die App muss hier mit entsperrtem Profil geöffnet sein. Hilft das nicht, klappen Sie in diesem Abschnitt „Die Firewall (…) blockiert möglicherweise Geräte…“ auf, kopieren Sie die Befehle und führen Sie sie in einem Terminal aus. Sie öffnen den Port nur für lokale Netze und VPNs; die Befehle zum Rückgängigmachen stehen daneben.
 
 ## So halten Sie Claude Code auf einem separaten Datenträger
 

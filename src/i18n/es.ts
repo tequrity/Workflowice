@@ -1309,7 +1309,7 @@ export const es: Record<Key, string> = {
   "local.sync.guessed":
     "El código se retiró tras 5 intentos erróneos. Si no fuiste tú, alguien en la red intentaba adivinarlo. Muestra un código nuevo para volver a intentarlo.",
   "local.sync.outdated":
-    "«{name}» se quitó antes y tiene una versión anterior. Actualiza Workflowice en él y vuelve a introducir un código.",
+    "Un ordenador con una versión anterior intentó conectarse con un código. Actualiza Workflowice en él y vuelve a introducir el código.",
   "local.sync.removed": "Quitado: {name} (en «{by}», {time})",
   "local.sync.removedHere":
     "Este ordenador se quitó de la sincronización de conversaciones en «{by}». Para conectarlo de nuevo usa un código: recibirá una clave nueva.",

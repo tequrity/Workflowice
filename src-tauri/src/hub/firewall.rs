@@ -1,8 +1,27 @@
 //! Firewall hint (the app never changes the system by itself). Without root, detect whether ufw
-//! or firewalld is running and give the user ready commands: allow the node port only from private networks and
-//! tunnels — and undo exactly that.
+//! or firewalld is running and give the user ready commands: allow a port only from private networks and tunnels — and
+//! undo exactly that.
 
 use serde::Serialize;
+
+/// What a port is opened for.
+#[derive(Debug, Clone, Copy)]
+pub struct Rule {
+    /// The rule's name where the firewall keeps one.
+    name: &'static str,
+    protos: &'static [&'static str],
+}
+
+/// The sync node.
+pub const SYNC: Rule = Rule {
+    name: "Workflowice sync",
+    protos: &["tcp"],
+};
+/// Access to Flow. Connections are UDP; a computer that joins by a code also needs TCP on the same port.
+pub const FLOW: Rule = Rule {
+    name: "Workflowice Flow",
+    protos: &["udp", "tcp"],
+};
 
 /// Networks the node accepts connections from (same as the node filter, IPv4 only — the node listens on IPv4).
 pub const NETS: [&str; 4] = [
@@ -23,55 +42,79 @@ pub struct Hint {
     pub undo: Option<String>,
 }
 
-const RULE: &str = "Workflowice sync";
-
-pub fn ufw(port: u16) -> Hint {
-    let line = |verb: &str| {
-        NETS.iter()
-            .map(|n| {
-                format!(
-                    "sudo ufw {verb}allow from {n} to any port {port} proto tcp comment '{RULE}'"
-                )
-            })
-            .collect::<Vec<_>>()
-            .join("\n")
-    };
-    Hint {
-        kind: "ufw".into(),
-        allow: Some(line("")),
-        undo: Some(line("delete ")),
+impl Rule {
+    fn pairs(self) -> impl Iterator<Item = (&'static str, &'static str)> {
+        self.protos
+            .iter()
+            .flat_map(|p| NETS.iter().map(move |n| (*n, *p)))
     }
 }
 
-pub fn firewalld(port: u16) -> Hint {
-    let line = |verb: &str| {
-        let mut v: Vec<String> = NETS
-            .iter()
-            .map(|n| {
+/// Several commands as one: pasted line by line, the lines after the first would go to sudo's question about the
+/// password in some terminals.
+fn as_one(commands: &[String], between: &str) -> String {
+    commands.join(&format!("{between} \\\n"))
+}
+/// Stop at the first failure.
+const AND: &str = " &&";
+/// Go on: a rule that is already gone doesn't keep the others.
+const THEN: &str = ";";
+
+pub fn ufw(port: u16, rule: Rule) -> Hint {
+    let line = |verb: &str, between: &str| {
+        let v = rule
+            .pairs()
+            .map(|(n, p)| {
                 format!(
-                    "sudo firewall-cmd --permanent --{verb}-rich-rule='rule family=\"ipv4\" source address=\"{n}\" port port=\"{port}\" protocol=\"tcp\" accept'"
+                    "sudo ufw {verb}allow from {n} to any port {port} proto {p} comment '{}'",
+                    rule.name
+                )
+            })
+            .collect::<Vec<_>>();
+        as_one(&v, between)
+    };
+    Hint {
+        kind: "ufw".into(),
+        allow: Some(line("", AND)),
+        undo: Some(line("delete ", THEN)),
+    }
+}
+
+pub fn firewalld(port: u16, rule: Rule) -> Hint {
+    let line = |verb: &str, between: &str| {
+        let mut v: Vec<String> = rule
+            .pairs()
+            .map(|(n, p)| {
+                format!(
+                    "sudo firewall-cmd --permanent --{verb}-rich-rule='rule family=\"ipv4\" source address=\"{n}\" port port=\"{port}\" protocol=\"{p}\" accept'"
                 )
             })
             .collect();
         v.push("sudo firewall-cmd --reload".into());
-        v.join("\n")
+        as_one(&v, between)
     };
     Hint {
         kind: "firewalld".into(),
-        allow: Some(line("add")),
-        undo: Some(line("remove")),
+        allow: Some(line("add", AND)),
+        undo: Some(line("remove", THEN)),
     }
 }
 
-pub fn windows(port: u16) -> Hint {
+pub fn windows(port: u16, rule: Rule) -> Hint {
+    let name = format!("{} {port}", rule.name);
+    let allow = |proto: &&str| {
+        format!(
+            "netsh advfirewall firewall add rule name=\"{name}\" dir=in action=allow protocol={} localport={port} remoteip={}",
+            proto.to_uppercase(),
+            NETS.join(",")
+        )
+    };
     Hint {
         kind: "windows".into(),
-        allow: Some(format!(
-            "netsh advfirewall firewall add rule name=\"{RULE} {port}\" dir=in action=allow protocol=TCP localport={port} remoteip={}",
-            NETS.join(",")
-        )),
+        allow: Some(rule.protos.iter().map(allow).collect::<Vec<_>>().join("\n")),
+        // Removes every rule of this name.
         undo: Some(format!(
-            "netsh advfirewall firewall delete rule name=\"{RULE} {port}\""
+            "netsh advfirewall firewall delete rule name=\"{name}\""
         )),
     }
 }
@@ -88,13 +131,24 @@ fn active(unit: &str) -> Option<bool> {
     Some(String::from_utf8_lossy(&out.stdout).trim() == "active")
 }
 
-/// Hint for this PC and node port.
-pub fn detect(port: u16) -> Hint {
+/// The service also runs while ufw itself is switched off; its settings say which it is.
+#[cfg(any(target_os = "linux", test))]
+fn ufw_enabled(conf: &str) -> bool {
+    !conf
+        .lines()
+        .any(|l| l.trim().eq_ignore_ascii_case("ENABLED=no"))
+}
+
+/// Hint for this PC and port.
+pub fn detect(port: u16, rule: Rule) -> Hint {
     #[cfg(target_os = "linux")]
     {
-        match (active("ufw.service"), active("firewalld.service")) {
-            (Some(true), _) => ufw(port),
-            (_, Some(true)) => firewalld(port),
+        let ufw_on = active("ufw.service").map(|on| {
+            on && std::fs::read_to_string("/etc/ufw/ufw.conf").map_or(true, |c| ufw_enabled(&c))
+        });
+        match (ufw_on, active("firewalld.service")) {
+            (Some(true), _) => ufw(port, rule),
+            (_, Some(true)) => firewalld(port, rule),
             (Some(false), Some(false)) => Hint {
                 kind: "none".into(),
                 allow: None,
@@ -109,11 +163,11 @@ pub fn detect(port: u16) -> Hint {
     }
     #[cfg(windows)]
     {
-        windows(port)
+        windows(port, rule)
     }
     #[cfg(not(any(target_os = "linux", windows)))]
     {
-        let _ = port;
+        let _ = (port, rule);
         Hint {
             kind: "unknown".into(),
             allow: None,
@@ -128,25 +182,53 @@ mod tests {
 
     #[test]
     fn commands_allow_only_private_networks_and_undo_exactly_that() {
-        let h = ufw(41000);
+        let h = ufw(41000, SYNC);
         let (allow, undo) = (h.allow.unwrap(), h.undo.unwrap());
         assert_eq!(allow.lines().count(), 4);
         assert!(allow.contains("from 192.168.0.0/16 to any port 41000 proto tcp"));
         assert!(!allow.contains("0.0.0.0/0") && !allow.contains("from any"));
         for (a, u) in allow.lines().zip(undo.lines()) {
-            assert_eq!(u, a.replace("ufw allow", "ufw delete allow"));
+            let a = a.replace("ufw allow", "ufw delete allow");
+            assert_eq!(u, a.replace("' && \\", "'; \\"));
         }
-        let f = firewalld(41000);
+        // One command: every line but the last goes on.
+        let goes_on = allow.lines().filter(|l| l.ends_with("&& \\")).count();
+        assert_eq!(goes_on, 3);
+        let f = firewalld(41000, SYNC);
         assert!(
             f.allow.unwrap().contains("--add-rich-rule")
                 && f.undo.unwrap().contains("--remove-rich-rule")
         );
-        let w = windows(41000);
+        let w = windows(41000, SYNC);
         assert!(
             w.allow
                 .unwrap()
                 .contains("remoteip=10.0.0.0/8,172.16.0.0/12,192.168.0.0/16,100.64.0.0/10")
         );
         assert!(w.undo.unwrap().contains("delete rule"));
+    }
+
+    #[test]
+    fn a_ufw_that_is_switched_off_blocks_nothing() {
+        assert!(ufw_enabled("# x\nENABLED=yes\nLOGLEVEL=low\n") && ufw_enabled(""));
+        assert!(!ufw_enabled("# x\nENABLED=no\n"));
+    }
+
+    #[test]
+    fn access_to_flow_opens_both_protocols_and_still_only_private_networks() {
+        for h in [ufw(38940, FLOW), firewalld(38940, FLOW)] {
+            let (allow, undo) = (h.allow.unwrap(), h.undo.unwrap());
+            for net in NETS {
+                for proto in ["udp", "tcp"] {
+                    for all in [&allow, &undo] {
+                        let hits = all.lines().filter(|l| l.contains(net) && l.contains(proto));
+                        assert_eq!(hits.count(), 1, "{net} {proto}");
+                    }
+                }
+            }
+        }
+        let w = windows(38940, FLOW).allow.unwrap();
+        assert!(w.contains("protocol=UDP") && w.contains("protocol=TCP"));
+        assert!(w.lines().all(|l| l.contains("remoteip=10.0.0.0/8,")));
     }
 }

@@ -279,7 +279,7 @@ Plus tard, <kbd>Changer le niveau</kbd> modifie le niveau et <kbd>Révoquer</kbd
 
 Tant qu'un appareil est connecté, chaque page affiche « Connecté : … » en haut. Cliquez dessus, puis sur <kbd>Tout déconnecter</kbd> pour couper toutes les connexions. Les appareils pourront se reconnecter, un téléphone après l'empreinte. Pour l'interdire complètement, révoquez l'appareil ou désactivez l'accès.
 
-- **L'appareil ne trouve pas ce PC.** Les deux doivent être sur le même réseau ou VPN, et l'application doit être ouverte ici avec le profil déverrouillé. Si cela ne suffit pas, autorisez Workflowice dans le pare-feu (UDP).
+- **L'appareil ne trouve pas ce PC.** Les deux doivent être sur le même réseau ou VPN, et l'application doit être ouverte ici avec le profil déverrouillé. Si cela ne suffit pas, dépliez dans cette section « Le pare-feu (…) peut bloquer les appareils… », copiez les commandes et exécutez-les dans un terminal. Elles n'ouvrent le port que pour les réseaux locaux et les VPN ; les commandes pour annuler se trouvent à côté.
 
 ## Comment conserver Claude Code sur un disque séparé
 

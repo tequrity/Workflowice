@@ -39,7 +39,7 @@ use workflowice_sync::private_peer;
 use self::{
     beacon::{BEACON, Hello, Trust, broadcasts, own_ips, pack, unpack},
     book::{Known, Standing},
-    join::{Answer, Attempt, JOIN, JOIN2, Pairing, Welcome, code_key},
+    join::{Answer, Attempt, JOIN2, OLD_JOIN, Pairing, Welcome, code_key},
     requests::Requests,
 };
 use crate::{
@@ -58,8 +58,6 @@ const BEACON_EVERY: Duration = Duration::from_secs(10);
 const AWAY_AFTER: Duration = Duration::from_secs(45);
 /// How long a joining computer waits for the answer.
 const JOIN_WAIT: Duration = Duration::from_secs(15);
-/// How long it tries only the current way of joining before the one computers on 0.62-0.64 understand.
-const OLD_JOIN_AFTER: Duration = Duration::from_secs(6);
 /// Removed computers shown in the settings at most.
 const SHOWN_REMOVED: usize = 5;
 
@@ -122,8 +120,8 @@ pub struct View {
     pub code: Option<String>,
     /// The last code was withdrawn after too many wrong attempts.
     pub code_guessed: bool,
-    /// A removed computer on an older version tried to join: it has to be updated first.
-    pub outdated: Option<String>,
+    /// A computer on 0.62–0.64 tried to join with a code: it has to be updated first.
+    pub outdated: bool,
 }
 
 #[derive(Serialize, Deserialize)]
@@ -589,8 +587,13 @@ impl<D: Db> Peers<D> {
         if data.starts_with(BEACON) {
             self.on_beacon(data, from).await;
             None
-        } else if data.starts_with(JOIN) || data.starts_with(JOIN2) {
+        } else if data.starts_with(JOIN2) {
             self.on_join(data, from).await
+        } else if data.starts_with(OLD_JOIN) {
+            if let Ok(mut p) = self.0.pairing.lock() {
+                p.old_knock(from.ip(), Instant::now());
+            }
+            None
         } else {
             None
         }
@@ -723,7 +726,7 @@ impl<D: Db> Peers<D> {
             if let Some(reply) = p.repeat(data, now) {
                 return Some(reply);
             }
-            p.knock(data, now)?
+            p.knock(data, from.ip(), now)?
         };
         let h = &knock.hello;
         key_id(&h.id).ok()?;
@@ -733,10 +736,7 @@ impl<D: Db> Peers<D> {
         let name = clean_name(&h.name);
         let standing = self.0.db.with(|c, _, _| book::standing(c, &h.id)).ok()?;
         if standing == Standing::Removed {
-            // The code stays valid: the computer comes again with a new key. An older version cannot do that.
-            if knock.is_old() {
-                self.0.pairing.lock().ok()?.outdated = Some(name);
-            }
+            // The code stays valid: the computer comes again with a new key.
             return knock.reply(&Answer::NewKey);
         }
         let (secret, group, _) = self.keys().ok()?;
@@ -792,9 +792,6 @@ impl<D: Db> Peers<D> {
             if Instant::now() >= next_send {
                 for t in &targets {
                     let _ = udp.send_to(&attempt.request, t).await;
-                    if start.elapsed() >= OLD_JOIN_AFTER {
-                        let _ = udp.send_to(&attempt.old_request, t).await;
-                    }
                 }
                 next_send = Instant::now() + Duration::from_secs(2);
             }
@@ -955,7 +952,7 @@ impl<D: Db> Peers<D> {
             removed_here: self.removed_here()?,
             code: pairing.code(Instant::now()),
             code_guessed: pairing.guessed,
-            outdated: pairing.outdated.clone(),
+            outdated: pairing.outdated,
         })
     }
 

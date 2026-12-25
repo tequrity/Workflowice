@@ -75,7 +75,7 @@ const noPeers: LocalPeers = {
   removedHere: null,
   code: null,
   codeGuessed: false,
-  outdated: null,
+  outdated: false,
 };
 let peers = noPeers;
 vi.mock("../api", async (orig) => ({ ...(await orig<typeof import("../api")>()), api }));
@@ -273,12 +273,12 @@ describe("Settings → Own agent → Conversation sync", () => {
     peers.removed = [{ name: "old-pc", by: "desk", at: 0 }];
     peers.removedHere = "office";
     peers.codeGuessed = true;
-    peers.outdated = "laptop";
+    peers.outdated = true;
     render(<LocalSyncSettings />);
     expect(await screen.findByText(/Прибрано: .old-pc. \(на «.desk.»/)).toBeTruthy();
     expect(screen.getByText(/прибрали із синхронізації розмов на «.office.»/)).toBeTruthy();
     expect(screen.getByText(/Код скасовано після 5 хибних спроб/)).toBeTruthy();
-    expect(screen.getByText(/«.laptop.» раніше прибрали/)).toBeTruthy();
+    expect(screen.getByText(/на якому старіша версія/)).toBeTruthy();
   });
 
   it("says when the discovery port is taken", async () => {

@@ -1,15 +1,15 @@
 //! Connecting a computer with a code: the person reads it on one computer and types it on the other, so both are let in
 //! at once, with no request to answer.
 //!
-//! The code has 50 bits. It is stretched with Argon2id and works for ten minutes, once, and for five attempts. In
-//! version 2 (0.65) the answer is sealed with a key from an ephemeral X25519 exchange, and the code only proves who
-//! takes part in it: a recording of the exchange is of no use later, even to someone who works out the code, and
-//! stepping into the middle would take guessing the code within its ten minutes. Version 1 (0.62–0.64) seals the answer
-//! with the code itself, so a recording can be attacked offline at leisure for the group key inside. It is still
-//! accepted from older computers, and used by this one only after version 2 got no answer for a while. The group key
-//! alone opens nothing on 0.65: its holder can only ask to be let in.
+//! The code has 50 bits. It is stretched with Argon2id and works for ten minutes, once, and for five attempts. The
+//! answer is sealed with a key from an ephemeral X25519 exchange, and the code only proves who takes part in it: a
+//! recording of the exchange is of no use later, even to someone who works out the code, and stepping into the middle
+//! would take guessing the code within its ten minutes. Versions 0.62–0.64 sealed the answer with the code itself, so a
+//! recording could be attacked offline at leisure. That exchange is gone since 0.66: such a request is never opened, the
+//! person is only told to update that computer.
 
 use std::collections::HashSet;
+use std::net::IpAddr;
 use std::time::{Duration, Instant};
 
 use ring::agreement::{EphemeralPrivateKey, UnparsedPublicKey, X25519, agree_ephemeral};
@@ -24,9 +24,9 @@ use super::{hex32, other};
 use crate::crypto::{self, KEY_LEN, KdfParams};
 use crate::error::AppResult;
 
-pub const JOIN: &[u8; 4] = b"WFJ1";
+/// How a request of 0.62–0.64 begins.
+pub const OLD_JOIN: &[u8; 4] = b"WFJ1";
 pub const JOIN2: &[u8; 4] = b"WFJ2";
-const WELCOME: &[u8; 4] = b"WFW1";
 const WELCOME2: &[u8; 4] = b"WFW2";
 const INNER: &[u8; 4] = b"WFI2";
 
@@ -36,6 +36,8 @@ pub const CODE_VALID: Duration = Duration::from_secs(600);
 pub const ATTEMPTS: usize = 5;
 /// How long a lost answer is repeated to the computer that has just joined.
 const REPEAT: Duration = Duration::from_secs(60);
+/// Addresses remembered in [`Window::current`] at most.
+const CURRENT: usize = 64;
 
 type Key = Zeroizing<[u8; KEY_LEN]>;
 
@@ -136,6 +138,8 @@ struct Window {
     key: Key,
     until: Instant,
     wrong: HashSet<[u8; 32]>,
+    /// Where current requests came from. 0.65 sends an old one as well when it gets no answer: it isn't outdated.
+    current: HashSet<IpAddr>,
 }
 
 /// A request that knows the code.
@@ -143,31 +147,21 @@ pub struct Knock {
     pub hello: Hello,
     key: Key,
     request: Vec<u8>,
-    /// The other side's ephemeral key; `None` in version 1.
-    x: Option<String>,
+    /// The other side's ephemeral key.
+    x: String,
 }
 
 impl Knock {
-    pub fn is_old(&self) -> bool {
-        self.x.is_none()
-    }
-
-    /// The packet to send back; `None` if this version cannot carry the answer.
+    /// The packet to send back.
     pub fn reply(&self, answer: &Answer) -> Option<Vec<u8>> {
-        match (&self.x, answer) {
-            (Some(x), _) => {
-                let (mine, public) = ephemeral().ok()?;
-                let key = session_key(mine, x, &self.key, &self.request, &public)?;
-                let body = pack(INNER, &key, answer).ok()?;
-                let sealed = Sealed {
-                    x: public,
-                    body: crypto::to_hex(&body),
-                };
-                pack(WELCOME2, &self.key, &sealed).ok()
-            }
-            (None, Answer::Welcome(w)) => pack(WELCOME, &self.key, w).ok(),
-            (None, Answer::NewKey) => None,
-        }
+        let (mine, public) = ephemeral().ok()?;
+        let key = session_key(mine, &self.x, &self.key, &self.request, &public)?;
+        let body = pack(INNER, &key, answer).ok()?;
+        let sealed = Sealed {
+            x: public,
+            body: crypto::to_hex(&body),
+        };
+        pack(WELCOME2, &self.key, &sealed).ok()
     }
 }
 
@@ -176,8 +170,8 @@ pub struct Pairing {
     window: Option<Window>,
     /// The last code was withdrawn after too many wrong attempts; said until the next one is shown.
     pub guessed: bool,
-    /// A removed computer of an older version tried to come back: it cannot change its key by itself.
-    pub outdated: Option<String>,
+    /// A computer on 0.62–0.64 tried to join. Anyone on the network can cause this, so it is only a hint.
+    pub outdated: bool,
     answered: Option<([u8; 32], Vec<u8>, Instant)>,
 }
 
@@ -190,6 +184,7 @@ impl Pairing {
                 code: code.clone(),
                 until: now + CODE_VALID,
                 wrong: HashSet::new(),
+                current: HashSet::new(),
             }),
             ..Self::default()
         };
@@ -209,14 +204,19 @@ impl Pairing {
         same.then(|| reply.clone())
     }
 
+    /// A request of 0.62–0.64 came. Its content is not looked at.
+    pub fn old_knock(&mut self, from: IpAddr, now: Instant) {
+        let open = self.window.as_ref().filter(|w| w.until > now);
+        self.outdated |= open.is_some_and(|w| !w.current.contains(&from));
+    }
+
     /// A request to join. A computer repeats its packet while it waits, so the same packet counts as one attempt.
-    pub fn knock(&mut self, data: &[u8], now: Instant) -> Option<Knock> {
+    pub fn knock(&mut self, data: &[u8], from: IpAddr, now: Instant) -> Option<Knock> {
         let w = self.window.as_mut().filter(|w| w.until > now)?;
-        let (hello, x) = match unpack::<Hello2>(JOIN2, &w.key, data) {
-            Some(h) => (Some(h.hello), Some(h.x)),
-            None => (unpack::<Hello>(JOIN, &w.key, data), None),
-        };
-        let Some(hello) = hello else {
+        if w.current.len() < CURRENT {
+            w.current.insert(from);
+        }
+        let Some(Hello2 { hello, x }) = unpack(JOIN2, &w.key, data) else {
             w.wrong.insert(Sha256::digest(data).into());
             if w.wrong.len() >= ATTEMPTS {
                 self.window = None;
@@ -235,7 +235,7 @@ impl Pairing {
     /// A computer joined: the code is used up.
     pub fn done(&mut self, knock: &Knock, reply: &[u8], now: Instant) {
         self.window = None;
-        self.outdated = None;
+        self.outdated = false;
         let hash = Sha256::digest(&knock.request).into();
         self.answered = Some((hash, reply.to_vec(), now));
     }
@@ -246,28 +246,21 @@ pub struct Attempt {
     key: Key,
     mine: Option<EphemeralPrivateKey>,
     pub request: Vec<u8>,
-    /// For a computer that did not answer version 2.
-    pub old_request: Vec<u8>,
 }
 
 impl Attempt {
     pub fn new(key: Key, hello: Hello) -> AppResult<Self> {
         let (mine, x) = ephemeral()?;
-        let old_request = pack(JOIN, &key, &hello)?;
         let request = pack(JOIN2, &key, &Hello2 { hello, x })?;
         Ok(Self {
             key,
             mine: Some(mine),
             request,
-            old_request,
         })
     }
 
     /// Read a packet that may be the answer.
     pub fn read(&mut self, data: &[u8]) -> Option<Answer> {
-        if let Some(w) = unpack::<Welcome>(WELCOME, &self.key, data) {
-            return Some(Answer::Welcome(w));
-        }
         // Opens only for someone who knows the code, so nobody else can use up the one-time key.
         let sealed = unpack::<Sealed>(WELCOME2, &self.key, data)?;
         let mine = self.mine.take()?;
@@ -284,6 +277,7 @@ mod tests {
     use super::*;
 
     const CODE: &str = "ABCDE-FGHJK";
+    const IP: IpAddr = IpAddr::V4(std::net::Ipv4Addr::new(10, 0, 0, 5));
 
     fn hello() -> Hello {
         Hello::new("id".into(), 7, "laptop".into())
@@ -319,7 +313,7 @@ mod tests {
         let (mut p, code) = window();
         let key = code_key(&code).unwrap();
         let mut b = Attempt::new(key.clone(), hello()).unwrap();
-        let knock = p.knock(&b.request, Instant::now()).unwrap();
+        let knock = p.knock(&b.request, IP, Instant::now()).unwrap();
         let reply = knock.reply(&welcome()).unwrap();
         // The listener has both packets and, later, the code: only the outer layer opens.
         let sealed: Sealed = unpack(WELCOME2, &key, &reply).unwrap();
@@ -341,7 +335,7 @@ mod tests {
         let first = Attempt::new(key.clone(), hello()).unwrap();
         let mut second = Attempt::new(key, hello()).unwrap();
         let reply = p
-            .knock(&first.request, Instant::now())
+            .knock(&first.request, IP, Instant::now())
             .and_then(|k| k.reply(&welcome()))
             .unwrap();
         assert!(second.read(&reply).is_none());
@@ -355,7 +349,7 @@ mod tests {
             assert!(p.code(now).is_some() && !p.guessed);
             let a = Attempt::new(code_key(&format!("{CODE}{i}")).unwrap(), hello()).unwrap();
             for _ in 0..10 {
-                assert!(p.knock(&a.request, now).is_none());
+                assert!(p.knock(&a.request, IP, now).is_none());
             }
         }
         assert!(p.code(now).is_none() && p.guessed);
@@ -369,24 +363,29 @@ mod tests {
         let (mut p, code) = window();
         let now = Instant::now();
         let a = Attempt::new(code_key(&code).unwrap(), hello()).unwrap();
-        assert!(p.knock(&a.request, now + CODE_VALID).is_none());
-        let knock = p.knock(&a.request, now).unwrap();
+        assert!(p.knock(&a.request, IP, now + CODE_VALID).is_none());
+        let knock = p.knock(&a.request, IP, now).unwrap();
         p.done(&knock, b"reply", now);
-        assert!(p.knock(&a.request, now).is_none() && p.code(now).is_none());
+        assert!(p.knock(&a.request, IP, now).is_none() && p.code(now).is_none());
         assert_eq!(p.repeat(&a.request, now).as_deref(), Some(&b"reply"[..]));
-        assert!(p.repeat(&a.old_request, now).is_none());
         assert!(p.repeat(&a.request, now + REPEAT).is_none());
     }
 
     #[test]
-    fn an_older_computer_joins_with_the_old_packets() {
-        let (mut p, code) = window();
-        let key = code_key(&code).unwrap();
-        let mut a = Attempt::new(key, hello()).unwrap();
-        let knock = p.knock(&a.old_request, Instant::now()).unwrap();
-        assert!(knock.is_old());
-        assert!(knock.reply(&Answer::NewKey).is_none());
-        let reply = knock.reply(&welcome()).unwrap();
-        assert!(matches!(a.read(&reply), Some(Answer::Welcome(_))));
+    fn an_old_request_opens_nothing_and_only_says_that_the_computer_is_outdated() {
+        let now = Instant::now();
+        let mut p = Pairing::default();
+        p.old_knock(IP, now);
+        assert!(!p.outdated, "no code is shown");
+        let code = p.open(now).unwrap();
+        let old = pack(OLD_JOIN, &code_key(&code).unwrap(), &hello()).unwrap();
+        // Even with the right code inside.
+        assert!(p.knock(&old, IP, now).is_none());
+        p.old_knock(IP, now);
+        assert!(!p.outdated, "0.65 sends both");
+        p.old_knock([10, 0, 0, 9].into(), now);
+        assert!(p.outdated && p.code(now).is_some());
+        p.open(now).unwrap();
+        assert!(!p.outdated);
     }
 }

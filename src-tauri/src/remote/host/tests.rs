@@ -1238,6 +1238,7 @@ test!(the_whole_way_from_the_qr_to_the_agent, {
     let phone = caller(Kind::Phone);
     let k = phone_key();
     let point = k.public_key().as_ref();
+    assert!(!pc.host.state().unwrap().reached);
     pc.host.pair(true).await.unwrap();
     let qr = pairing(&pc).text.unwrap();
     assert!(pairing(&pc).svg.unwrap().contains("<svg"));
@@ -1262,6 +1263,8 @@ test!(the_whole_way_from_the_qr_to_the_agent, {
         pc.host.state().unwrap().pairing.is_none()
     })
     .await;
+    // Whoever got in here once shows that the port isn't closed.
+    assert!(pc.host.state().unwrap().reached);
     let device = &pc.host.state().unwrap().devices[0];
     assert_eq!(
         (device.name.as_str(), device.kind),

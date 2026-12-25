@@ -1296,7 +1296,7 @@ export const id: Record<Key, string> = {
   "local.sync.guessed":
     "Kode ditarik setelah 5 percobaan salah. Jika bukan Anda, seseorang di jaringan sedang menebaknya. Tampilkan kode baru untuk mencoba lagi.",
   "local.sync.outdated":
-    "“{name}” pernah dihapus dan memakai versi lama. Perbarui Workflowice di sana, lalu masukkan kode lagi.",
+    "Komputer dengan versi lama mencoba terhubung dengan kode. Perbarui Workflowice di sana, lalu masukkan kodenya lagi.",
   "local.sync.removed": "Dihapus: {name} (di “{by}”, {time})",
   "local.sync.removedHere":
     "Komputer ini dihapus dari sinkronisasi percakapan di “{by}”. Untuk menghubungkannya lagi, gunakan kode: komputer ini akan mendapat kunci baru.",

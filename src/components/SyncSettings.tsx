@@ -26,6 +26,7 @@ import { isAndroid } from "../lib/platform";
 import { isLocalAddress, localNetworkGranted, needsLocalNetwork } from "../lib/localNetwork";
 import { scanQr } from "../lib/scan";
 import { useApp } from "../state/app";
+import { FirewallHint } from "./FirewallHint";
 import { Icon } from "./Icon";
 import { LocalNetworkNotice, syncAddresses, useLocalNetwork } from "./LocalNetwork";
 import { Confirm, Field, Modal, NumberInput, Segmented, Toggle } from "./ui";
@@ -436,7 +437,7 @@ function HubCard({ hub, onChange }: { hub: HubStatus; onChange: () => void }) {
 
       <PhoneApp hub={hub} run={run} />
 
-      {firewallShown(fw) && <FirewallHint fw={fw} />}
+      {firewallShown(fw) && <FirewallHint fw={fw} unknown={t("sync.hub.fwUnknownHint", { port: fw.port })} />}
 
       <details className="sync-fold" open={!hub.addresses.length || undefined}>
         <summary>{t("sync.hub.more")}</summary>
@@ -569,50 +570,6 @@ function PhoneApp({ hub, run }: { hub: HubStatus; run: (f: () => Promise<unknown
             </button>
           )}
         </div>
-      </div>
-    </details>
-  );
-}
-
-/** Firewall commands to copy: allow and (collapsed) revert. The app itself changes nothing on the system. */
-function FirewallHint({ fw }: { fw: HubFirewall & { port: number } }) {
-  const t = useT();
-  const { fail, toast } = useApp();
-  const copy = (s: string) => navigator.clipboard.writeText(s).then(() => toast(t("common.copied")), fail);
-  const known = fw.kind !== "unknown" && !!fw.allow;
-  const label = fw.kind === "windows" ? "Windows" : fw.kind;
-  return (
-    <details className="sync-fold" data-testid="hub-firewall">
-      <summary>{known ? t("sync.hub.fw", { kind: label ?? "", port: fw.port }) : t("sync.hub.fwUnknown")}</summary>
-      <div className="stack" style={{ gap: 8, marginTop: 10 }}>
-        {known ? (
-          <>
-            <span className="muted small">{t("sync.hub.fwHint")}</span>
-            <pre className="inset small cmd-block">{fw.allow}</pre>
-            <div>
-              <button className="btn sm" onClick={() => void copy(fw.allow!)}>
-                <Icon name="copy" size={14} />
-                {t("common.copy")}
-              </button>
-            </div>
-            {fw.undo && (
-              <details className="sync-fold">
-                <summary>{t("sync.hub.fwUndo")}</summary>
-                <pre className="inset small cmd-block" style={{ marginTop: 8 }}>
-                  {fw.undo}
-                </pre>
-                <div style={{ marginTop: 8 }}>
-                  <button className="btn sm" onClick={() => void copy(fw.undo!)}>
-                    <Icon name="copy" size={14} />
-                    {t("common.copy")}
-                  </button>
-                </div>
-              </details>
-            )}
-          </>
-        ) : (
-          <span className="muted small">{t("sync.hub.fwUnknownHint", { port: fw.port })}</span>
-        )}
       </div>
     </details>
   );

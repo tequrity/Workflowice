@@ -261,6 +261,7 @@ const accessState = {
   running: !["off", "broken", "starting"].includes(ACCESS),
   error: ACCESS === "broken" ? "Address already in use" : null,
   port: 47910,
+  reached: !["off", "empty"].includes(ACCESS),
   addresses: ACCESS === "offline" ? [] : ["192.168.1.24:47910"],
   pairing: null as Record<string, unknown> | null,
   devices:
@@ -290,6 +291,18 @@ const accessState = {
         ],
   listFull: ACCESS === "full",
 };
+// The command as the core produces it for firewalld (src-tauri/src/hub/firewall.rs).
+const flowRules = (verb: string) =>
+  [
+    ...["udp", "tcp"].flatMap((p) =>
+      ["10.0.0.0/8", "172.16.0.0/12", "192.168.0.0/16", "100.64.0.0/10"].map(
+        (n) =>
+          `sudo firewall-cmd --permanent --${verb}-rich-rule='rule family="ipv4" source address="${n}" port port="47910" protocol="${p}" accept'`,
+      ),
+    ),
+    "sudo firewall-cmd --reload",
+  ].join(verb === "add" ? " && \\\n" : "; \\\n");
+const flowFirewall = { kind: "firewalld", allow: flowRules("add"), undo: flowRules("remove") };
 const accessWindow = (patch: Record<string, unknown>) => ({
   svg: null,
   text: null,
@@ -332,7 +345,7 @@ const localPeers = {
   removed: q.get("peerNotes") === "1" ? [{ name: "old-laptop", by: "office-pc", at: Date.now() - 86_400_000 }] : [],
   removedHere: null,
   codeGuessed: q.get("peerNotes") === "1",
-  outdated: null,
+  outdated: false,
   peers:
     q.get("peers") === "1"
       ? [
@@ -1611,10 +1624,10 @@ const handlers: Record<string, (a: Record<string, unknown>) => unknown> = {
     kind: "ufw",
     allow: ["10.0.0.0/8", "172.16.0.0/12", "192.168.0.0/16", "100.64.0.0/10"]
       .map((n) => `sudo ufw allow from ${n} to any port ${hubDemo.port} proto tcp comment 'Workflowice sync'`)
-      .join("\n"),
+      .join(" && \\\n"),
     undo: ["10.0.0.0/8", "172.16.0.0/12", "192.168.0.0/16", "100.64.0.0/10"]
       .map((n) => `sudo ufw delete allow from ${n} to any port ${hubDemo.port} proto tcp comment 'Workflowice sync'`)
-      .join("\n"),
+      .join("; \\\n"),
   }),
   sync_default_name: () => "Робочий ПК",
   // The connected PC is unavailable — no device list (as in the core: the PC itself provides it).
@@ -2231,6 +2244,7 @@ const handlers: Record<string, (a: Record<string, unknown>) => unknown> = {
       : { channels: [], conversations: {}, asks: [] },
   local_send: () => "dc1",
   remote_host_state: () => structuredClone(accessState),
+  remote_host_firewall: () => flowFirewall,
   remote_host_log: () => accessLog,
   remote_host_switch: (a) => {
     Object.assign(accessState, { on: a.on, running: a.on, pairing: null, error: null });

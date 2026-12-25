@@ -1313,7 +1313,7 @@ export const de: Record<Key, string> = {
   "local.sync.guessed":
     "Der Code wurde nach 5 falschen Versuchen zurückgezogen. Wenn Sie das nicht waren, hat jemand im Netzwerk geraten. Zeigen Sie für einen neuen Versuch einen neuen Code an.",
   "local.sync.outdated":
-    "„{name}“ wurde früher entfernt und hat eine ältere Version. Aktualisieren Sie dort Workflowice und geben Sie dann erneut einen Code ein.",
+    "Ein Computer mit einer älteren Version wollte sich mit einem Code verbinden. Aktualisieren Sie dort Workflowice und geben Sie den Code dann erneut ein.",
   "local.sync.removed": "Entfernt: {name} (auf „{by}“, {time})",
   "local.sync.removedHere":
     "Dieser Computer wurde auf „{by}“ aus der Gesprächssynchronisierung entfernt. Um ihn wieder zu verbinden, verwenden Sie einen Code: Er bekommt einen neuen Schlüssel.",

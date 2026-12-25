@@ -2,7 +2,16 @@
 // src-tauri/src/remote/wire.rs (operations, answers, events) and the commands around it. Every operation is checked by
 // the computer it is sent to; nothing here decides who may do what.
 import { Channel, invoke } from "@tauri-apps/api/core";
-import type { AgentSession, FeedItem, FlowUsage, LocalAsk, LocalDecision, LocalEvent, LocalMessage } from "./index";
+import type {
+  AgentSession,
+  FeedItem,
+  FlowUsage,
+  HubFirewall,
+  LocalAsk,
+  LocalDecision,
+  LocalEvent,
+  LocalMessage,
+} from "./index";
 import { sendBytes } from "./bytes";
 
 export type RemoteLevel = "none" | "view" | "control";
@@ -47,6 +56,8 @@ export type RemoteHostState = {
   running: boolean;
   error: string | null;
   port: number | null;
+  /** A device has got in on this port before: the firewall lets at least one network through. */
+  reached: boolean;
   addresses: string[];
   pairing: RemotePairing | null;
   devices: RemoteDevice[];
@@ -93,6 +104,8 @@ export const remoteHost = {
   revoke: (device: number) => invoke<void>("remote_host_revoke", { device }),
   /** Ends every session; the devices may come back. Returns how many there were. */
   disconnectAll: () => invoke<number>("remote_host_disconnect_all"),
+  /** Commands that let devices through this computer's firewall; `null` while access is off. */
+  firewall: () => invoke<Omit<HubFirewall, "port"> | null>("remote_host_firewall"),
   log: () => invoke<RemoteLogRow[]>("remote_host_log"),
 };
 

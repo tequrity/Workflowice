@@ -337,7 +337,9 @@ profile unlocked, so there is no access after a restart until somebody signs in 
 
 - **Port.** UDP. The app picks a free one the first time and keeps it; the section shows it. If another program holds it,
   another port is used until the next start, and devices may not find the PC.
-- **Firewall.** The app does not change it. To let in devices from your network with `ufw`, use the port shown there:
+- **Firewall.** The app does not change it. If `ufw`, `firewalld` or the Windows firewall runs, the section shows one command
+  that opens the port for private networks and VPNs, and one that undoes it; it is unfolded until the first device has got
+  in. For `ufw` its parts look like this:
 
   ```bash
   sudo ufw allow from 192.168.0.0/16 to any port <port> proto udp comment 'Workflowice Flow'

@@ -64,7 +64,7 @@ async fn five_wrong_codes_close_the_window() {
     for i in 0..5 {
         let key = code_key(&format!("AAAAA-AAAA{i}")).unwrap();
         let hello = json!({"id": public_id(&new_secret()), "port": 1, "name": "x"});
-        let pkt = pack(JOIN, &key, &hello).unwrap();
+        let pkt = pack(JOIN2, &key, &hello).unwrap();
         assert!(a.peers.view().await.unwrap().code.is_some(), "{i}");
         assert!(
             a.peers
@@ -281,53 +281,19 @@ async fn a_removed_computer_comes_back_by_a_code_with_a_new_key_whoever_shows_it
 }
 
 #[tokio::test(flavor = "multi_thread")]
-async fn a_removed_computer_on_an_older_version_is_not_let_in_and_the_person_is_told() {
+async fn a_computer_on_an_older_version_is_not_joined_and_the_person_is_told() {
     let a = pc("desk").await;
     let id = public_id(&new_secret());
-    a.dev.c(|c| {
-        book::add(c, &id, "laptop", 5, None).unwrap();
-        book::remove(c, &id, "desk").unwrap();
-    });
     let code = a.peers.pair_start().await.unwrap();
     let hello = json!({"id": id, "port": 5, "name": "laptop"});
-    let pkt = pack(JOIN, &code_key(&code).unwrap(), &hello).unwrap();
-    assert!(
-        a.peers
-            .on_packet(&pkt, from([127, 0, 0, 1]))
-            .await
-            .is_none()
-    );
+    // Exactly what 0.62-0.64 send, with the right code.
+    let pkt = pack(b"WFJ1", &code_key(&code).unwrap(), &hello).unwrap();
+    let reply = a.peers.on_packet(&pkt, from([127, 0, 0, 1])).await;
+    assert!(reply.is_none());
     let v = view(&a).await;
-    assert!(v.peers.is_empty());
-    assert_eq!(v.outdated.as_deref(), Some("laptop"));
+    assert!(v.peers.is_empty() && v.requests.is_empty());
+    assert!(v.outdated && !v.code_guessed);
     assert_eq!(v.code, Some(code), "the code still works");
-}
-
-#[tokio::test(flavor = "multi_thread")]
-async fn a_computer_that_only_knows_the_old_way_of_joining_is_joined() {
-    let b = pc("laptop").await;
-    let old = UdpSocket::bind("127.0.0.1:0").await.unwrap();
-    let to = old.local_addr().unwrap().to_string();
-    let (code, id) = ("ABCDE-FGHJK", public_id(&new_secret()));
-    let answer = json!({"id": id, "port": 9, "name": "old-desk", "group": "07".repeat(32)});
-    let host = tokio::spawn(async move {
-        let key = code_key(code).unwrap();
-        let mut buf = [0u8; 4096];
-        loop {
-            let (n, from) = old.recv_from(&mut buf).await.unwrap();
-            // Exactly what 0.62-0.64 look at.
-            if unpack::<Value>(b"WFJ1", &key, &buf[..n]).is_some() {
-                let reply = pack(b"WFW1", &key, &answer).unwrap();
-                old.send_to(&reply, from).await.unwrap();
-            }
-        }
-    });
-    assert_eq!(
-        b.peers.pair_join(code, Some(&to)).await.unwrap(),
-        "old-desk"
-    );
-    assert_eq!(b.peers.keys().unwrap().1, [7u8; 32]);
-    host.abort();
 }
 
 #[tokio::test(flavor = "multi_thread")]

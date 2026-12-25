@@ -4,7 +4,8 @@
 use tauri::State;
 
 use super::host::{HostState, RemoteHost};
-use crate::error::AppResult;
+use crate::error::{AppError, AppResult};
+use crate::hub::firewall::{self, Hint};
 use crate::store::remote::{Level, LogRow};
 
 /// UI event without a payload: read [`remote_host_state`] again.
@@ -57,6 +58,18 @@ pub async fn remote_host_revoke(host: H<'_>, device: i64) -> AppResult<()> {
 #[tauri::command]
 pub async fn remote_host_disconnect_all(host: H<'_>) -> AppResult<usize> {
     Ok(host.disconnect_all())
+}
+
+/// How to let other devices through this computer's firewall; `None` while access is off. The app changes nothing
+/// itself.
+#[tauri::command]
+pub async fn remote_host_firewall(host: H<'_>) -> AppResult<Option<Hint>> {
+    let Some(port) = host.state()?.port else {
+        return Ok(None);
+    };
+    tauri::async_runtime::spawn_blocking(move || Some(firewall::detect(port, firewall::FLOW)))
+        .await
+        .map_err(|e| AppError::Other(e.to_string().into()))
 }
 
 #[tauri::command]

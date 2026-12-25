@@ -166,9 +166,11 @@ pub async fn hub_firewall(app: AppHandle) -> AppResult<FirewallView> {
     let port = rt(&app).hub.status(&d, &dir).await?.port;
     let hint = match port {
         Some(p) => Some(
-            tauri::async_runtime::spawn_blocking(move || hub::firewall::detect(p))
-                .await
-                .map_err(|e| crate::error::AppError::Other(e.to_string().into()))?,
+            tauri::async_runtime::spawn_blocking(move || {
+                hub::firewall::detect(p, hub::firewall::SYNC)
+            })
+            .await
+            .map_err(|e| crate::error::AppError::Other(e.to_string().into()))?,
         ),
         None => None,
     };

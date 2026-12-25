@@ -228,7 +228,7 @@ export type LocalPeers = {
   /** The last code was withdrawn after too many wrong attempts. */
   codeGuessed: boolean;
   /** A removed computer that has to be updated before it can join again. */
-  outdated: string | null;
+  outdated: boolean;
 };
 export type LocalEvent = { channel: number; conversation: string } & (
   | { kind: "text"; text: string }

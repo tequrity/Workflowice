@@ -4,6 +4,26 @@ All notable changes to Workflowice are documented in this file. The format is ba
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project follows
 [Semantic Versioning](https://semver.org/).
 
+## [0.66.0] — 2026-12-25
+
+### Added
+
+- **Settings → Access to Flow says when the firewall may be in the way** — if a firewall runs on this PC and no device has
+  ever got in, the commands that open the port are shown right away, ready to copy. They open it only for private
+  networks and VPNs, and the commands to undo that are next to them. They also unfold by themselves when nobody answers
+  a code for 20 seconds. The app never changes the firewall itself.
+
+### Changed
+
+- The firewall commands, also those in **Sync**, are now one command: one paste, one password.
+- A `ufw` that is installed but switched off no longer counts as a firewall that blocks devices.
+
+### Security
+
+- **PCs on 0.62–0.64 can no longer be connected with a code** — their older exchange could be recorded and attacked later.
+  To connect a new PC for own-agent conversations, both need 0.65 or newer; if an older one tries, the PC that shows the
+  code says so. PCs that are already connected stay connected.
+
 ## [0.65.3] — 2026-12-25
 
 ### Fixed

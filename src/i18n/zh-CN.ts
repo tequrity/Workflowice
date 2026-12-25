@@ -1224,7 +1224,7 @@ export const zhCN: Record<Key, string> = {
   "local.sync.refuse": "拒绝",
   "local.sync.key": "这台电脑的密钥：{key}",
   "local.sync.guessed": "输错 5 次后代码已作废。如果不是你输入的，说明网络中有人在猜。请显示新代码后重试。",
-  "local.sync.outdated": "“{name}”之前已被移除，并且运行的是旧版本。请先更新那台电脑上的 Workflowice，再重新输入代码。",
+  "local.sync.outdated": "有一台运行旧版本的电脑尝试用代码连接。请先更新那台电脑上的 Workflowice，再重新输入代码。",
   "local.sync.removed": "已移除：{name}（在“{by}”上，{time}）",
   "local.sync.removedHere": "这台电脑已在“{by}”上从对话同步中移除。要重新连接，请使用代码：它会获得新的密钥。",
   "access.nav": "访问 Flow",

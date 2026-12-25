@@ -108,6 +108,8 @@ pub struct HostState {
     pub running: bool,
     pub error: Option<String>,
     pub port: Option<u16>,
+    /// A device has got in on this port before, so the firewall lets at least one network through.
+    pub reached: bool,
     pub addresses: Vec<String>,
     pub pairing: Option<PairingView>,
     pub devices: Vec<DeviceView>,
@@ -327,9 +329,9 @@ impl RemoteHost {
     // ── What the person does in the settings ────────────────────────────────
 
     pub fn state(&self) -> AppResult<HostState> {
-        let (on, devices, list_full) = self.db(|c| {
+        let (on, devices, list_full, kept) = self.db(|c| {
             let full = crate::revocations::is_full(c)?;
-            Ok((trust::is_on(c)?, trust::devices(c)?, full))
+            Ok((trust::is_on(c)?, trust::devices(c)?, full, trust::port(c)?))
         })?;
         let running = self.running();
         let live: Vec<String> = running
@@ -337,12 +339,15 @@ impl RemoteHost {
             .flat_map(|r| r.host.connected())
             .map(|p| p.key.to_string())
             .collect();
+        let port = running.as_ref().map(|r| r.host.port());
         Ok(HostState {
             on,
             list_full,
             running: running.is_some(),
             error: lock(&self.0.run).error.clone(),
-            port: running.as_ref().map(|r| r.host.port()),
+            port,
+            // A device is only stored after it has connected here, and the port kept doesn't change.
+            reached: port == Some(kept) && !devices.is_empty(),
             addresses: running
                 .as_ref()
                 .map(|r| (r.core.addrs)().iter().map(ToString::to_string).collect())

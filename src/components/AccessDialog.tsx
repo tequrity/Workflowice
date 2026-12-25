@@ -3,9 +3,11 @@
 // the person's hand.
 import { useEffect, useState, type ReactNode } from "react";
 import { remoteHost, type RemoteHostState, type RemotePairing, type RemoteRequest } from "../api/remote";
+import type { HubFirewall } from "../api";
 import { isolate, useT } from "../i18n";
 import { allowRequest, timeLeft } from "../lib/remoteAccess";
 import { useApp } from "../state/app";
+import { FirewallHint } from "./FirewallHint";
 import { Icon } from "./Icon";
 import { Modal } from "./ui";
 
@@ -13,6 +15,8 @@ export type AccessLevel = "view" | "control";
 
 /** How long "Allow" doesn't react after the words appear: they may replace the code just as the person clicks. */
 export const ALLOW_AFTER_MS = 1000;
+/** How long a code is shown with no device coming before the firewall command unfolds by itself. */
+export const SUSPECT_AFTER_MS = 20_000;
 
 export function LevelPick({ value, onChange }: { value: AccessLevel; onChange: (l: AccessLevel) => void }) {
   const t = useT();
@@ -107,11 +111,14 @@ function CopyRow({ label, value }: { label: string; value: string }) {
 export function InviteDialog({
   pairing,
   port,
+  fw,
   onOpen,
   onClose,
 }: {
   pairing: RemotePairing | null;
   port: number | null;
+  /** The firewall on this computer, if one runs. */
+  fw: (HubFirewall & { port: number }) | null;
   /** Open a window for a phone or for a computer instead of this one. */
   onOpen: (phone: boolean) => void;
   /** Close the dialog and the window. */
@@ -119,6 +126,13 @@ export function InviteDialog({
 }) {
   const t = useT();
   const phone = !pairing?.code;
+  const until = pairing && !pairing.ended ? pairing.until : null;
+  const [suspect, setSuspect] = useState<number | null>(null);
+  useEffect(() => {
+    if (until === null) return;
+    const timer = setTimeout(() => setSuspect(until), SUSPECT_AFTER_MS);
+    return () => clearTimeout(timer);
+  }, [until]);
   const steps = phone ? ["access.phoneStep1", "access.phoneStep2"] : ["access.pcStep1", "access.pcStep2"];
   return (
     <Modal
@@ -173,6 +187,7 @@ export function InviteDialog({
                 {t(phone ? "access.otherPc" : "access.otherPhone")}
               </button>
               {port !== null && <p className="muted small">{t("access.noConnect", { port })}</p>}
+              {fw && <FirewallHint fw={fw} unknown="" open={until !== null && suspect === until} />}
             </div>
           </div>
         )}

@@ -1304,7 +1304,7 @@ export const ptBR: Record<Key, string> = {
   "local.sync.guessed":
     "O código foi cancelado após 5 tentativas erradas. Se não foi você, alguém na rede estava tentando adivinhar. Mostre um novo código para tentar de novo.",
   "local.sync.outdated":
-    '"{name}" foi removido antes e usa uma versão mais antiga. Atualize o Workflowice nele e digite um código de novo.',
+    "Um computador com uma versão mais antiga tentou se conectar com um código. Atualize o Workflowice nele e digite o código de novo.",
   "local.sync.removed": 'Removido: {name} (em "{by}", {time})',
   "local.sync.removedHere":
     'Este computador foi removido da sincronização de conversas em "{by}". Para conectá-lo de novo, use um código: ele receberá uma nova chave.',

@@ -184,9 +184,9 @@ export function LocalSyncSettings() {
               {t("local.sync.guessed")}
             </p>
           )}
-          {v.outdated !== null && (
+          {v.outdated && (
             <p className="flow-note small" role="status">
-              {t("local.sync.outdated", { name: quoted(v.outdated) })}
+              {t("local.sync.outdated")}
             </p>
           )}
           {joined && (

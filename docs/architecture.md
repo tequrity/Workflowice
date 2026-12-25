@@ -169,7 +169,8 @@ set up. The group key only gives the right to ask: an unknown key becomes a requ
 person allows or refuses it on each PC. Beacons are signed by the PC's own key and list its addresses, so a replay from
 elsewhere is dropped (`peers/beacon.rs`). Any other PC joins with a 10-character code, which lets both in directly
 (`peers/join.rs`): it is stretched with Argon2id and only authenticates an ephemeral X25519 exchange, works
-once and for 10 minutes, and is withdrawn after 5 wrong attempts. PCs on 0.62–0.64 use an older exchange, which is still accepted. Who is let in is read
+once and for 10 minutes, and is withdrawn after 5 wrong attempts. The older exchange of 0.62–0.64 is gone since 0.66: such a request is recognized
+by its first bytes only, never opened, and the person is told to update that PC. Who is let in is read
 from the database under the same lock as the data it guards (`peers/book.rs`). The transport refuses addresses that are
 not private before the handshake, and limits the connections of one PC.
 

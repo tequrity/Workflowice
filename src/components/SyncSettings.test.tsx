@@ -556,7 +556,7 @@ describe("This desktop hosts sync", () => {
     render(<SyncSettings />);
     await screen.findByText("Роздає синхронізацію");
     await act(async () => {});
-    expect(screen.queryByTestId("hub-firewall")).toBeNull();
+    expect(screen.queryByTestId("firewall-hint")).toBeNull();
   });
 });
 

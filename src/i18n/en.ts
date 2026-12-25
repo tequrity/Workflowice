@@ -1289,7 +1289,7 @@ export const en: Record<Key, string> = {
   "local.sync.guessed":
     "The code was withdrawn after 5 wrong attempts. If it was not you, someone on the network was guessing. Show a new code to try again.",
   "local.sync.outdated":
-    "“{name}” was removed earlier and runs an older version. Update Workflowice on it, then enter a code again.",
+    "A computer with an older version tried to connect with a code. Update Workflowice on it, then enter the code again.",
   "local.sync.removed": "Removed: {name} (on “{by}”, {time})",
   "local.sync.removedHere":
     "This computer was removed from conversation sync on “{by}”. To connect it again, use a code: it will get a new key.",
