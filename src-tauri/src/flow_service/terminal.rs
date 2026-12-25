@@ -29,7 +29,7 @@ impl Flow {
         Ok(n)
     }
 
-    /// Show the channel on another device. The person at the computer notices nothing: their size and marks stay (see
+    /// Show the channel on another device. By itself this changes nothing for the person at the computer (see
     /// `Terminals::attach_as`).
     pub fn attach_remote(
         &self,
@@ -81,8 +81,8 @@ impl Flow {
         self.state().terminals.write_as(id, caller, data)
     }
 
-    /// `false`: another device can't change the size while the app's window shows the channel.
-    pub fn resize(&self, id: i64, caller: Caller, cols: u16, rows: u16) -> AppResult<bool> {
+    /// Whoever asks last gets the size.
+    pub fn resize(&self, id: i64, caller: Caller, cols: u16, rows: u16) -> AppResult<()> {
         self.state().terminals.resize_as(id, caller, cols, rows)
     }
 

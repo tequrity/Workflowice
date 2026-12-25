@@ -202,3 +202,25 @@ describe("the conversation", () => {
     expect(sent("screen")).toHaveLength(0);
   });
 });
+
+it("scrolling up brings the earlier part of the conversation by itself", async () => {
+  const said = (text: string): FeedItem => ({ kind: "agent", text, at: null });
+  call.mockImplementation(async (_pc, op, a: { before: number | null }) => {
+    if (op !== "feed") return { lines: [], asks: false, hash: "h", cols: 80, rows: 24 };
+    const page = { supported: true, session: "s", stamp: "1", total: 2 };
+    return a.before === null
+      ? { ...page, start: 1, items: [said("the end")] }
+      : { ...page, start: 0, items: [said("the beginning")] };
+  });
+  const { container } = render(
+    <RemoteChat station={station("a")} channel={channel("shop")} phone onTerminal={vi.fn()} onStart={vi.fn()} />,
+  );
+  await screen.findByText("the end");
+  expect(screen.queryByText("the beginning")).toBeNull();
+  const box = container.querySelector(".flow-chat-feed")!;
+  vi.spyOn(box, "scrollHeight", "get").mockReturnValue(3000);
+  vi.spyOn(box, "clientHeight", "get").mockReturnValue(500);
+  fireEvent.scroll(box, { target: { scrollTop: 100 } });
+  await screen.findByText("the beginning");
+  expect(screen.getByText("the end")).toBeTruthy();
+});

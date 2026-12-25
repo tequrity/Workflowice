@@ -1,6 +1,8 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import type { FeedItem, FeedView } from "../api";
 import {
+  askSize,
+  liveLines,
   askedSession,
   isLeftBehind,
   mergeFeed,
@@ -65,5 +67,35 @@ describe("channel chat", () => {
   it("shows the bottom of the screen without trailing blank lines", () => {
     const screen = ["a", "b", "Allow?", "1. Yes", "", " "];
     expect(screenTail(screen, 3)).toEqual(["b", "Allow?", "1. Yes"]);
+  });
+});
+
+describe("what only the agent's screen has", () => {
+  const field = ["╭──────────╮", "│ > draft  │", "╰──────────╯", "  ? for shortcuts"];
+  const items: FeedItem[] = [agent("I will **run** the tests now and tell you.")];
+
+  it("is shown below the last known line, without the field for typing and the status", () => {
+    const screen = [
+      "● I will run the tests",
+      "  now and tell you.",
+      "",
+      "● Of 12 tests, 11 pass so far",
+      "  ☐ Fix the last one",
+      "✻ Working… (3s · esc to interrupt)",
+      ...field,
+    ];
+    expect(liveLines(screen, items)).toEqual(["● Of 12 tests, 11 pass so far", "  ☐ Fix the last one"]);
+  });
+  it("is nothing once the conversation has it all", () => {
+    expect(liveLines(["● I will run the tests", "  now and tell you.", "", ...field], items)).toEqual([]);
+  });
+  it("finds a field between two rules, and an empty prompt without a frame", () => {
+    expect(liveLines(["new words", "────────", "❯ draft", "────────", "  hint"], items)).toEqual(["new words"]);
+    expect(liveLines(["new words", "❯ "], items)).toEqual(["new words"]);
+  });
+  it("a long question is shown whole", () => {
+    const long = Array.from({ length: 30 }, (_, i) => `plan step number ${i}`);
+    expect(askSize(["● I will run the tests", ...long], items)).toBe(30);
+    expect(askSize(["Allow?", "1. Yes"], items)).toBe(14);
   });
 });

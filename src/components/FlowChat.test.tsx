@@ -103,3 +103,16 @@ describe("FlowChat", () => {
     expect(await screen.findByText(/не вдалося прочитати/)).toBeTruthy();
   });
 });
+
+it("shows what the terminal shows before the agent has recorded it", async () => {
+  vi.useFakeTimers();
+  try {
+    feed.mockResolvedValue(answer([{ kind: "agent", text: "Starting the build.", at: null }]));
+    lines = ["● Starting the build.", "● Halfway through the build", "────────", "❯ ", "────────"];
+    render(<FlowChat channel={ch()} onTerminal={() => {}} />);
+    await act(async () => void (await vi.advanceTimersByTimeAsync(2000)));
+    expect(screen.getByTestId("chat-live").textContent).toBe("● Halfway through the build");
+  } finally {
+    vi.useRealTimers();
+  }
+});

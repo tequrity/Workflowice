@@ -2,7 +2,8 @@
 //! `WF_REMOTE_LIVE=<folder>`. Real host, real network; the profile is temporary and the data made up.
 //!
 //! Controlled via files in the folder, like `hub/live.rs`: `cmd` holds "<number> <action> [argument]", the answer comes
-//! in `done` as "<number> <JSON>". The emulator sees this computer at 10.0.2.2.
+//! in `done` as "<number> <JSON>". The emulator sees this computer at 10.0.2.2; with `WF_REMOTE_ALL` the QR holds all the
+//! addresses of this computer instead, as in the app.
 //! - `qr`, `code` — open a window; answers with the text of the QR, or with the address and the code;
 //! - `request` — the words of the device that waits, or `null`;
 //! - `view`, `control`, `refuse` — the person's answer to it;
@@ -50,7 +51,10 @@ async fn act(pc: &Pc, action: &str) -> Value {
 async fn live_computer_for_the_android_emulator() {
     let dir = std::path::PathBuf::from(std::env::var("WF_REMOTE_LIVE").expect("WF_REMOTE_LIVE"));
     let pc = Pc::with(Config {
-        ips: || vec![PHONE_SEES],
+        ips: || match std::env::var_os("WF_REMOTE_ALL") {
+            Some(_) => crate::hub::addrs::local(),
+            None => vec![PHONE_SEES],
+        },
         ..Config::default()
     });
     pc.host.switch(true).await.unwrap();

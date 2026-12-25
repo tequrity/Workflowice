@@ -1,12 +1,14 @@
 // A CLI agent's channel as a chat, in the app's theme. The agent keeps running as the real CLI in its terminal (its own
 // login, its tmux session): the conversation is read from the agent's own session file, what the person writes is typed
 // into the terminal, and when the agent asks something (a permission, a menu) its screen is shown with keys to answer.
-import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { api, type FeedItem, type FlowChannel } from "../api";
 import { useT } from "../i18n";
 import {
   askedSession,
+  askSize,
   isLeftBehind,
+  liveLines,
   mergeFeed,
   pinOf,
   QUICK_KEYS,
@@ -16,7 +18,7 @@ import {
 } from "../lib/flowChat";
 import { promptText } from "../lib/flowFiles";
 import { useApp } from "../state/app";
-import { FeedItemView } from "./FeedItems";
+import { FeedItemView, LiveLines } from "./FeedItems";
 import { keepForChannel, screenLines, sendKeys, typeIntoAgent } from "./FlowTerminal";
 import { Icon } from "./Icon";
 
@@ -95,7 +97,10 @@ export function FlowChat({ channel, onTerminal }: { channel: FlowChannel; onTerm
   // The agent's screen: its status line while it works, the question when it waits.
   useEffect(() => {
     if (!channel.running) return;
-    const timer = setInterval(() => setScreen(screenLines(id)), SCREEN_MS);
+    const timer = setInterval(() => {
+      const now = screenLines(id);
+      setScreen((old) => (old.join("\n") === now.join("\n") ? old : now));
+    }, SCREEN_MS);
     return () => clearInterval(timer);
   }, [id, channel.running]);
 
@@ -131,7 +136,11 @@ export function FlowChat({ channel, onTerminal }: { channel: FlowChannel; onTerm
   };
 
   const status = channel.running && !channel.waiting ? statusLine(screen) : null;
-  const tail = channel.running && channel.waiting ? screenTail(screen) : [];
+  const tail = channel.running && channel.waiting ? screenTail(screen, askSize(screen, items)) : [];
+  const live = useMemo(
+    () => (channel.running && !channel.waiting ? liveLines(screen, items) : []),
+    [channel.running, channel.waiting, screen, items],
+  );
 
   return (
     <div className="flow-chat stack">
@@ -155,6 +164,7 @@ export function FlowChat({ channel, onTerminal }: { channel: FlowChannel; onTerm
         ) : (
           items.map((it, i) => <FeedItemView key={i} it={it} />)
         )}
+        <LiveLines lines={live} />
         {status && (
           <p className="chat-status small row" role="status">
             <span className="chat-spin" aria-hidden />

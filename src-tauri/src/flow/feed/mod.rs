@@ -72,6 +72,7 @@ pub enum Note {
 }
 
 pub use claude::items as claude;
+pub(in crate::flow) use claude::queued;
 pub use codex::items as codex;
 pub use gemini::items as gemini;
 pub use opencode::items as opencode;

@@ -42,8 +42,13 @@ What was trimmed:
 
 One JSON object per line. The conversation is a DAG: `uuid` / `parentUuid`. Use the lines with
 `type` ∈ `user`, `assistant`, `system`. Other types are housekeeping you can skip:
-`queue-operation`, `last-prompt`, `call-started`, `tools-used`, `cost-state`, `mode`,
-`attachment`, `api-request*`, `atis-latch`.
+`last-prompt`, `call-started`, `tools-used`, `cost-state`, `mode`,
+`api-request*`, `atis-latch`, and `attachment` except `queued_command`.
+
+What the person writes while the agent works never becomes a `user` line: `queue-operation` (`enqueue`, `dequeue`, `remove`,
+`popAll`) follows the queue, and `attachment` with `type: "queued_command"` is the message once the agent has taken it
+(background notices use both, too; see `origin.kind` and `commandMode`). `system` lines with `local_command` hold a command
+such as `/cost` and its output, `informational` a notice.
 Common fields: `sessionId`, `timestamp`, `cwd`, `version`, `gitBranch`, `isSidechain`, `isMeta`.
 
 - **User text:** `{"type":"user","message":{"role":"user","content":"…"}}`. `content` is a string or an array of `{"type":"text","text"}` blocks.

@@ -1,4 +1,4 @@
-import { act, render, waitFor } from "@testing-library/react";
+import { act, fireEvent, render, waitFor } from "@testing-library/react";
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import type { FlowChannel } from "../api";
 import { DEFAULT_APPEARANCE } from "../theme/tokens";
@@ -80,6 +80,35 @@ describe("drawing the saved screen", () => {
     await waitFor(() => expect(api.flowResize).toHaveBeenCalledWith(1, 100, 30));
     for (const call of api.flowResize.mock.calls) expect(call).toEqual([1, 100, 30]);
     expect(channelText(1).replace(/\s+/g, "")).toBe(`${"A".repeat(40)}Y`);
+    unmount();
+  });
+
+  it("follows the size a phone has set, and takes its own back when the person returns", async () => {
+    let ch: Ch | null = null;
+    api.flowAttach.mockImplementation(async (_id: number, _m: unknown, c: Ch) => {
+      ch = c;
+      return 1;
+    });
+    const { container, unmount } = render(<FlowTerminal channel={channel(7)} session={0} />);
+    await waitFor(() => expect(ch).not.toBeNull());
+    act(() => ch!.onmessage(first(100, 30, "$ ")));
+    await waitFor(() => expect(api.flowResize).toHaveBeenCalled());
+    api.flowResize.mockClear();
+    const sized = first(44, 20, "");
+    sized[0] = 2;
+    act(() => {
+      ch!.onmessage([]);
+      ch!.onmessage(sized);
+      ch!.onmessage([...new TextEncoder().encode("\r\n" + "A".repeat(44) + "B")]);
+    });
+    await waitFor(() => expect(channelText(7)).toContain("B"));
+    expect(channelText(7)).toContain("$");
+    expect(guessSize(null).cols).toBe(100);
+    expect(api.flowResize).not.toHaveBeenCalled();
+    fireEvent.pointerDown(container.querySelector(".flow-term-box")!);
+    expect(api.flowResize).toHaveBeenCalledExactlyOnceWith(7, 100, 30);
+    fireEvent.pointerDown(container.querySelector(".flow-term-box")!);
+    expect(api.flowResize).toHaveBeenCalledOnce();
     unmount();
   });
 

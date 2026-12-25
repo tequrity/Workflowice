@@ -1,12 +1,12 @@
 // The chat of an agent that runs on another computer. Everything the person does here goes there: a message is typed and
 // sent by that computer in one step, an answer to a question goes with the screen the person was looking at, and the
 // field for messages is locked while a question is open, so that a message never becomes an accidental answer.
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { errorMessage } from "../../../api";
 import { remote } from "../../../api/remote";
 import { useT, type Key } from "../../../i18n";
 import { nameFor } from "../../../lib/flowFiles";
-import { screenTail, statusLine } from "../../../lib/flowChat";
+import { askSize, liveLines, screenTail, statusLine } from "../../../lib/flowChat";
 import {
   aboveOptions,
   channelKey,
@@ -23,7 +23,7 @@ import { recall, remember } from "../../../lib/snapshot";
 import { useSteady } from "../../../lib/useHeld";
 import type { RemoteChannel } from "../../../api/remote";
 import { useApp } from "../../../state/app";
-import { FeedItemView, type Picture } from "../../FeedItems";
+import { FeedItemView, LiveLines, type Picture } from "../../FeedItems";
 import { Icon } from "../../Icon";
 import { useRemoteFeed, useRemoteScreen, type RemoteScreen } from "./useRemoteChat";
 
@@ -241,6 +241,8 @@ export function RemoteChat({
     void refreshScreen();
     void feed.refresh();
   });
+  // A question has its card.
+  const live = useMemo(() => (screen && !screen.asks ? liveLines(screen.lines, feed.items) : []), [screen, feed.items]);
   const question = asks && screen ? questionOf(screen.lines) : null;
   // A question that has just come or changed isn't answered by a tap meant for the one before it.
   const steady = useSteady(asks && screen ? `${uid} ${screen.hash}` : null);
@@ -257,6 +259,18 @@ export function RemoteChat({
   const picker = useRef<HTMLInputElement>(null);
   const box = useRef<HTMLDivElement>(null);
   const stick = useRef(true);
+  /** How far the feed's end was when earlier items were asked for: they come above, and what is read stays in place. */
+  const above = useRef<number | null>(null);
+  const showEarlier = () => {
+    const el = box.current;
+    if (!el || above.current !== null) return;
+    stick.current = false;
+    above.current = el.scrollHeight - el.scrollTop;
+    feed
+      .showEarlier()
+      .catch(fail)
+      .finally(() => requestAnimationFrame(() => (above.current = null)));
+  };
 
   // What is on this screen has been seen here; at the computer itself the mark stays.
   useEffect(() => {
@@ -265,7 +279,8 @@ export function RemoteChat({
   useLayoutEffect(() => {
     const el = box.current;
     if (el && stick.current) el.scrollTop = el.scrollHeight;
-  }, [feed.items, asks, status]);
+    else if (el && above.current !== null) el.scrollTop = el.scrollHeight - above.current;
+  }, [feed.items, asks, status, live]);
 
   const canSend = online && control && channel.running && !asks && !sending && !uploading;
   const send = async () => {
@@ -425,16 +440,11 @@ export function RemoteChat({
         onScroll={(e) => {
           const el = e.currentTarget;
           stick.current = el.scrollHeight - el.scrollTop - el.clientHeight < 40;
+          if (feed.earlier && online && !stick.current && el.scrollTop < 200) showEarlier();
         }}
       >
         {feed.earlier && (
-          <button
-            className="btn sm chat-earlier"
-            onClick={() => {
-              stick.current = false;
-              void feed.showEarlier().catch(fail);
-            }}
-          >
+          <button className="btn sm chat-earlier" onClick={showEarlier}>
             {t("flow.chat.earlier")}
           </button>
         )}
@@ -447,6 +457,7 @@ export function RemoteChat({
         ) : (
           feed.items.map((it, i) => <FeedItemView key={i} it={it} picture={picture} />)
         )}
+        {feed.loaded && channel.running && <LiveLines lines={live} />}
         {feed.error && (
           <p className="error-text small" role="alert">
             {feed.error}
@@ -461,7 +472,7 @@ export function RemoteChat({
         {asks && screen && (
           <AskCard
             question={question}
-            tail={screenTail(aboveOptions(screen.lines, question))}
+            tail={screenTail(aboveOptions(screen.lines, question), askSize(screen.lines, feed.items))}
             phone={phone}
             disabled={held}
             onKey={control ? answers.press : null}

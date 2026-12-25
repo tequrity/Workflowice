@@ -35,6 +35,7 @@ const act = (tool: "read" | "edit" | "search", name: string, detail: string, dif
 });
 
 export function demoRemote(mode: string | null, uk: boolean) {
+  let terminal: { onmessage: (m: number[]) => void } | undefined;
   const say = (a: string, b: string) => (uk ? a : b);
   const now = Date.now();
   const computers =
@@ -80,7 +81,19 @@ export function demoRemote(mode: string | null, uk: boolean) {
     cols: 120,
     rows: 32,
     cursor: null,
-    lines: c.waiting ? menu : c.agent ? ["✻ Working… (1m 12s · esc to interrupt)"] : ["$ "],
+    lines: c.waiting
+      ? menu
+      : c.agent
+        ? [
+            say("● Оплата вже окремо, переношу замовлення", "● Payments are done, moving the orders"),
+            "  ☒ src/payments.ts",
+            "  ☐ src/orders.ts",
+            "✻ Working… (1m 12s · esc to interrupt)",
+            "─".repeat(60),
+            "❯ ",
+            "─".repeat(60),
+          ]
+        : ["$ "],
     hash: `h${hash}`,
     asks: c.waiting,
   });
@@ -248,24 +261,28 @@ export function demoRemote(mode: string | null, uk: boolean) {
         return { done: {} };
     }
   };
-  const text = [
-    `~/${say("Проєкти", "Projects")}/demo-shop  (main)  120×32`,
-    "",
-    say(
-      "› Додай знижку 10% для постійних покупців і онови тести.",
-      "› Add a 10% loyalty discount and update the tests.",
-    ),
-    "",
-    "● Read src/cart.ts (84 lines)",
-    "● Update src/discount.ts",
-    "  ⎿ 4 - return total;",
-    "    4 + const k = loyal ? 0.9 : 1;",
-    "    5 + return total * k;",
-    "",
-    `╭${"─".repeat(100)}╮`,
-    ...menu.map((l) => `│ ${l.padEnd(98)} │`),
-    `╰${"─".repeat(100)}╯`,
-  ].join("\r\n");
+  /** The agent draws its screen for the width it has, like a real one. */
+  const drawn = (cols: number, rows: number) => {
+    const inside = Math.min(100, cols - 2);
+    return [
+      `~/${say("Проєкти", "Projects")}/demo-shop  (main)  ${cols}×${rows}`,
+      "",
+      say(
+        "› Додай знижку 10% для постійних покупців і онови тести.",
+        "› Add a 10% loyalty discount and update the tests.",
+      ),
+      "",
+      "● Read src/cart.ts (84 lines)",
+      "● Update src/discount.ts",
+      "  ⎿ 4 - return total;",
+      "    4 + const k = loyal ? 0.9 : 1;",
+      "    5 + return total * k;",
+      "",
+      `╭${"─".repeat(inside)}╮`,
+      ...menu.map((l) => `│ ${l.slice(0, inside - 2).padEnd(inside - 2)} │`),
+      `╰${"─".repeat(inside)}╯`,
+    ].join("\r\n");
+  };
   return {
     remote_computers: () => computers,
     remote_watch: (a: Args) => {
@@ -291,7 +308,8 @@ export function demoRemote(mode: string | null, uk: boolean) {
     },
     remote_attach: (a: Args) => {
       const sink = a.sink as { onmessage: (m: number[]) => void };
-      const body = [...new TextEncoder().encode(text)];
+      terminal = sink;
+      const body = [...new TextEncoder().encode(drawn(120, 32))];
       const head = new Uint8Array(21);
       const v = new DataView(head.buffer);
       v.setBigUint64(9, BigInt(body.length), true);
@@ -303,7 +321,15 @@ export function demoRemote(mode: string | null, uk: boolean) {
     },
     remote_drawn: () => undefined,
     remote_input: () => undefined,
-    remote_resize: () => undefined,
+    // As the computer does: whoever asks last gets the size.
+    remote_resize: (a: Args) => {
+      const [cols, rows] = [a.cols as number, a.rows as number];
+      const again = new TextEncoder().encode(`\x1b[2J\x1b[3J\x1b[H${drawn(cols, rows)}`);
+      setTimeout(() => {
+        terminal?.onmessage([2, cols & 255, cols >> 8, rows & 255, rows >> 8]);
+        terminal?.onmessage([1, ...again]);
+      }, 20);
+    },
     remote_detach: () => undefined,
     remote_upload: () => "file.png",
   };

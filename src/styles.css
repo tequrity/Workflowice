@@ -828,6 +828,8 @@ body > .popover.raised.date-pop { position: fixed; z-index: 55; background: var(
 /* A card of the style, marked "waiting" in amber whatever the style does with cards. */
 [data-style="grimoire"][data-mode="light"] .chat-msg.person { background: color-mix(in srgb, var(--accent) 8%, var(--base)); border: 1px solid var(--line); }
 .chat-ask { gap: 10px; padding: 12px 14px; max-width: 92ch; outline: 2px solid var(--warn); outline-offset: -1px; }
+/* What is only on the agent's screen: an answer being written, a command's output, a task list. */
+.chat-live { margin: 0; padding: 2px 10px; border-inline-start: 2px solid var(--line); color: var(--ink); font-family: 'JetBrains Mono', 'DejaVu Sans Mono', Consolas, monospace; white-space: pre-wrap; overflow-wrap: anywhere; }
 .chat-screen { margin: 0; padding: 8px 10px; border-radius: 8px; background: color-mix(in srgb, var(--ink) 5%, var(--card)); color: var(--ink); font-family: 'JetBrains Mono', 'DejaVu Sans Mono', Consolas, monospace; font-size: 0.85em; max-height: 280px; overflow: auto; white-space: pre; }
 .chat-keys { gap: 6px; align-items: center; }
 .flow-chat-input { gap: 6px; padding: 10px max(14px, calc((100% - 960px) / 2)) 12px; border-top: 1px solid var(--line); }

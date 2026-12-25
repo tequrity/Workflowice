@@ -1,5 +1,5 @@
-// The terminal of a channel on another computer. That computer decides the size, so a phone shows it as it is there and
-// scrolls; a larger window may ask for its own size. Nothing the terminal prints reaches this device's clipboard, and
+// The terminal of a channel on another computer. As with `tmux attach`, it takes the size of this screen when it is opened
+// or touched. If somebody else takes the size meanwhile, it is shown as it is there and scrolled. Nothing the terminal prints reaches this device's clipboard, and
 // the terminal's own answers to the program aren't sent: the computer there answers itself.
 import { Channel } from "@tauri-apps/api/core";
 import { FitAddon } from "@xterm/addon-fit";
@@ -10,7 +10,7 @@ import { remote, REMOTE_TERM, type RemoteChannel } from "../../../api/remote";
 import { useT } from "../../../i18n";
 import { cursorOptions, isCopy, isPaste, parseAttach, passToApp, TERM_OPTIONS, toBytes } from "../../../lib/flow";
 import { inputQueue } from "../../../lib/inputQueue";
-import { isTerminalReply, withCtrl } from "../../../lib/remoteFlow";
+import { cellsIn, isTerminalReply, phoneFont, withCtrl } from "../../../lib/remoteFlow";
 import { markSeen, noteFault, type Station } from "../../../lib/remoteStore";
 import { useApp } from "../../../state/app";
 import { termFont, termThemeFromCss } from "../../FlowTerminal";
@@ -36,6 +36,10 @@ const KEYS: { label: string; data: string; name?: "up" | "down" | "left" | "righ
 const ARROWS = KEYS.filter((k) => k.name).map((k) => k.data);
 /** Smaller than this can't be read; the rest is scrolled. */
 const MIN_FONT = 5;
+/** Around the terminal, both sides together (`.remote-term-box`). */
+const PADDING = 16;
+/** The phone's keyboard slides in: one new size at the end, not one for every step. */
+const SETTLE = 150;
 
 export function RemoteTerminal({
   station,
@@ -51,26 +55,33 @@ export function RemoteTerminal({
   const computer = station.computer.id;
   const control = station.level === "control";
   const box = useRef<HTMLDivElement>(null);
-  const term = useRef<{ t: Terminal; id: number | null; fit: FitAddon } | null>(null);
+  const term = useRef<{ t: Terminal; id: number | null; ask: () => void } | null>(null);
   const [link, setLink] = useState<Link>("connecting");
   const [size, setSize] = useState<{ cols: number; rows: number } | null>(null);
+  /** The size this screen asked for. */
+  const [own, setOwn] = useState<{ cols: number; rows: number } | null>(null);
+  const [width, setWidth] = useState(0);
   const [whole, setWhole] = useState(false);
   const [ctrl, setCtrl] = useState(false);
   const [keyboard, setKeyboard] = useState(false);
   const ctrlRef = useRef(false);
   const controlRef = useRef(control);
-  const font = Math.max(11, Math.min(20, appearance.fontSize - 1));
-  const look = useRef({ appearance, font });
+  const wholeRef = useRef(whole);
+  const chosen = Math.max(11, Math.min(20, appearance.fontSize - 1));
+  const font = phone ? phoneFont(width - PADDING, chosen) : chosen;
+  const look = useRef({ appearance, chosen });
   useEffect(() => {
     ctrlRef.current = ctrl;
     controlRef.current = control;
-    look.current = { appearance, font };
+    wholeRef.current = whole;
+    look.current = { appearance, chosen };
   });
 
   // Agents switch the arrows to application mode: the key has to be sent as the program expects it.
   const press = useCallback((data: string) => {
     const x = term.current;
     if (!x || x.id === null || !controlRef.current) return;
+    x.ask();
     const app = x.t.modes.applicationCursorKeysMode && ARROWS.includes(data);
     send(x.id, app ? data.replace("[", "O") : ctrlRef.current ? withCtrl(data) : data);
     setCtrl(false);
@@ -79,17 +90,21 @@ export function RemoteTerminal({
   const hasScreen = channel.running || channel.exit !== null;
   useEffect(() => {
     if (!hasScreen || !box.current) return;
+    const here = box.current;
+    const room = here.parentElement ?? here;
+    // The font first: a size asked for with another one would be wrong, and the agent would draw its screen twice.
+    setWidth(room.clientWidth);
     const x = new Terminal({
       ...TERM_OPTIONS,
       ...cursorOptions(look.current.appearance),
       fontFamily: termFont,
-      fontSize: look.current.font,
+      fontSize: phone ? phoneFont(room.clientWidth - PADDING, look.current.chosen) : look.current.chosen,
       theme: termThemeFromCss(),
     });
     const fit = new FitAddon();
     x.loadAddon(fit);
     x.open(box.current);
-    const me = { t: x, id: null as number | null, fit };
+    const me = { t: x, id: null as number | null, ask: () => {} };
     term.current = me;
     // A program there may not write to the clipboard here.
     x.parser.registerOscHandler(52, () => true);
@@ -104,6 +119,7 @@ export function RemoteTerminal({
     }
     x.onData((d) => {
       if (me.id === null || !controlRef.current || isTerminalReply(d)) return;
+      me.ask();
       send(me.id, ctrlRef.current ? withCtrl(d) : d);
       if (ctrlRef.current) setCtrl(false);
     });
@@ -120,11 +136,25 @@ export function RemoteTerminal({
     });
 
     let alive = true;
-    /** Ask for the size of this window. The computer refuses while its own window shows the channel. */
-    const ask = () => {
-      const d = phone ? undefined : fit.proposeDimensions();
-      if (me.id !== null && d?.cols && d.rows) void remote.resize(me.id, d.cols, d.rows).catch(() => {});
+    const fits = () => {
+      if (!phone) return fit.proposeDimensions();
+      const s = here.querySelector<HTMLElement>(".xterm-screen");
+      if (!s) return null;
+      return cellsIn(
+        { width: room.clientWidth - PADDING, height: room.clientHeight - PADDING },
+        { width: s.offsetWidth, height: s.offsetHeight, cols: x.cols, rows: x.rows },
+      );
     };
+    /** Take the size of this screen, unless the terminal has it. A device that may only watch can't. */
+    const ask = () => {
+      if (me.id === null || !controlRef.current || wholeRef.current) return;
+      const d = fits();
+      if (!d?.cols || !d.rows) return;
+      setOwn((o) => (o?.cols === d.cols && o.rows === d.rows ? o : { cols: d.cols, rows: d.rows }));
+      if (x.cols !== d.cols || x.rows !== d.rows) void remote.resize(me.id, d.cols, d.rows).catch(() => {});
+    };
+    me.ask = ask;
+    room.addEventListener("pointerdown", ask);
     const sized = (cols: number, rows: number) => {
       if (!cols || !rows) return;
       if (x.cols !== cols || x.rows !== rows) x.resize(cols, rows);
@@ -189,21 +219,24 @@ export function RemoteTerminal({
         setLink("closed");
         fail(e);
       });
-    let frame = 0;
+    let soon: ReturnType<typeof setTimeout>;
     const ro = new ResizeObserver(() => {
-      cancelAnimationFrame(frame);
-      frame = requestAnimationFrame(ask);
+      setWidth(room.clientWidth);
+      clearTimeout(soon);
+      soon = setTimeout(ask, phone ? SETTLE : 16);
     });
-    if (!phone) ro.observe(box.current);
+    ro.observe(room);
     return () => {
       alive = false;
       ro.disconnect();
-      cancelAnimationFrame(frame);
+      clearTimeout(soon);
+      room.removeEventListener("pointerdown", ask);
       attached.then((n) => remote.detach(n)).catch(() => {});
       term.current = null;
       x.dispose();
       setLink("connecting");
       setSize(null);
+      setOwn(null);
     };
   }, [computer, channel.uid, hasScreen, phone, fail]);
 
@@ -218,9 +251,12 @@ export function RemoteTerminal({
         const wide = el.querySelector<HTMLElement>(".xterm-screen")?.offsetWidth;
         const now = x.t.options.fontSize ?? font;
         const room = el.parentElement?.clientWidth ?? el.clientWidth;
-        if (wide) px = Math.max(MIN_FONT, Math.min(font, Math.floor(((room - 16) / wide) * now * 4) / 4));
+        if (wide) px = Math.max(MIN_FONT, Math.min(font, Math.floor(((room - PADDING) / wide) * now * 4) / 4));
       }
-      if (x.t.options.fontSize !== px) x.t.options.fontSize = px;
+      if (x.t.options.fontSize !== px) {
+        x.t.options.fontSize = px;
+        x.ask();
+      }
       const theme = termThemeFromCss();
       if (JSON.stringify(x.t.options.theme) !== JSON.stringify(theme)) x.t.options.theme = theme;
     });
@@ -237,13 +273,15 @@ export function RemoteTerminal({
           ? t("remote.termEnded")
           : null;
   const off = link !== "live";
+  const mine = !!size && own?.cols === size.cols && own.rows === size.rows;
+  const shape = size ? `${size.cols}×${size.rows}` : "";
   return (
     <div className={`remote-term${phone ? " phone" : ""}`}>
       <div className="tinfo">
         <span className="grow" role="status">
-          {note ?? (size ? t("remote.termSize", { size: `${size.cols}×${size.rows}` }) : "")}
+          {note ?? (!size || mine ? shape : t("remote.termSize", { size: shape }))}
         </span>
-        {phone && (
+        {phone && !mine && (
           <button className="btn ghost sm" aria-pressed={whole} onClick={() => setWhole((v) => !v)}>
             {t(whole ? "remote.termRead" : "remote.termWhole")}
           </button>

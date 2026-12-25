@@ -9,16 +9,26 @@ use crate::flow::transcripts::clean_person_text;
 
 pub fn items(jsonl: &str) -> Vec<Item> {
     let mut out = Vec::new();
+    let mut waiting = Waiting::default();
     for line in jsonl.lines() {
         let Ok(v) = serde_json::from_str::<Value>(line) else {
             continue;
         };
         let kind = s(&v, "type").unwrap_or("");
-        if kind != "user" && kind != "assistant" {
-            continue;
-        }
+        waiting.follow(kind, &v);
         let flag = |k: &str| v.get(k).and_then(Value::as_bool).unwrap_or(false);
         if flag("isSidechain") || flag("isMeta") {
+            continue;
+        }
+        if let Some((prompt, human)) = queued(&v) {
+            person(&mut out, Some(prompt), ms(v.get("timestamp")), human);
+            continue;
+        }
+        if kind == "system" {
+            notice(&mut out, &v);
+            continue;
+        }
+        if kind != "user" && kind != "assistant" {
             continue;
         }
         // The summary is also marked `isVisibleInTranscriptOnly`: check it before skipping those.
@@ -36,16 +46,100 @@ pub fn items(jsonl: &str) -> Vec<Item> {
         if kind == "user" {
             // Background notices Claude Code writes on the person's behalf aren't the person's words; tool results in
             // them still belong to their calls.
-            let human = v
-                .pointer("/origin/kind")
-                .and_then(Value::as_str)
-                .is_none_or(|k| k == "human");
-            person(&mut out, content, at, human);
+            person(&mut out, content, at, by_person(&v));
         } else {
             agent(&mut out, content, at);
         }
     }
+    // Background notices wait in the same queue.
+    waiting
+        .0
+        .retain(|(t, _)| !t.trim_start().starts_with("<task-notification"));
+    for (text, at) in waiting.0 {
+        person(&mut out, Some(&Value::String(text)), at, true);
+    }
     out
+}
+
+/// What Claude Code itself prints between the messages: a command such as `/cost` with its answer, and its notices.
+fn notice(out: &mut Vec<Item>, v: &Value) {
+    let text = s(v, "content").unwrap_or("");
+    let at = ms(v.get("timestamp"));
+    match s(v, "subtype") {
+        Some("local_command") if text.contains("<command-name>") => {
+            person(out, v.get("content"), at, true);
+        }
+        Some("local_command") => {
+            let mut text = text.to_string();
+            for tag in ["local-command-stdout", "local-command-stderr"] {
+                text = text
+                    .replace(&format!("<{tag}>"), "")
+                    .replace(&format!("</{tag}>"), "");
+            }
+            let text = text.trim();
+            if !text.is_empty() {
+                // Its columns are made of spaces, so it is shown as printed.
+                let text = format!("~~~~\n{text}\n~~~~");
+                out.push(Item::Agent { text, at });
+            }
+        }
+        Some("informational") if !text.trim().is_empty() => out.push(Item::Agent {
+            text: text.trim().to_string(),
+            at,
+        }),
+        _ => {}
+    }
+}
+
+fn by_person(v: &Value) -> bool {
+    v.pointer("/origin/kind")
+        .and_then(Value::as_str)
+        .is_none_or(|k| k == "human")
+}
+
+/// What was written while the agent worked and reached it in the middle of its turn. It is recorded only as an
+/// attachment, and so are background notices; the flag tells whether these are the person's words.
+pub(in crate::flow) fn queued(v: &Value) -> Option<(&Value, bool)> {
+    let a = v.get("attachment")?;
+    if s(a, "type") != Some("queued_command") {
+        return None;
+    }
+    let meta = a.get("isMeta").and_then(Value::as_bool).unwrap_or(false);
+    let human = !meta && s(a, "commandMode").is_none_or(|m| m == "prompt") && by_person(a);
+    Some((a.get("prompt")?, human))
+}
+
+/// Messages the agent hasn't taken yet, so that the person sees theirs at once and not when the agent gets to it.
+#[derive(Default)]
+struct Waiting(std::collections::VecDeque<(String, Option<i64>)>);
+
+impl Waiting {
+    fn follow(&mut self, kind: &str, v: &Value) {
+        if kind == "system" && s(v, "subtype") == Some("turn_duration") {
+            // The turn is over, so whatever waited is taken now, or was left by a run that was closed.
+            self.0.clear();
+        }
+        if kind != "queue-operation" {
+            return;
+        }
+        let text = s(v, "content");
+        match s(v, "operation") {
+            Some("enqueue") => {
+                if let Some(t) = text {
+                    self.0.push_back((t.to_string(), ms(v.get("timestamp"))));
+                }
+            }
+            Some("dequeue") => {
+                self.0.pop_front();
+            }
+            Some("remove") => {
+                if let Some(i) = self.0.iter().position(|(t, _)| Some(t.as_str()) == text) {
+                    self.0.remove(i);
+                }
+            }
+            _ => self.0.clear(),
+        }
+    }
 }
 
 fn person(out: &mut Vec<Item>, content: Option<&Value>, at: Option<i64>, human: bool) {
@@ -115,7 +209,16 @@ fn agent(out: &mut Vec<Item>, content: Option<&Value>, at: Option<i64>) {
                     });
                 }
             }
-            Some("tool_use") => out.push(action(b, at)),
+            Some("tool_use") => {
+                // The question is what the person has to read, so it doesn't hide inside a folded action.
+                if s(b, "name") == Some("AskUserQuestion") {
+                    let text = questions(b.get("input"));
+                    if !text.is_empty() {
+                        out.push(Item::Agent { text, at });
+                    }
+                }
+                out.push(action(b, at));
+            }
             _ => {}
         }
     }
@@ -162,6 +265,12 @@ fn action(b: &Value, at: Option<i64>) -> Item {
         "WebFetch" => (Tool::Web, get("url"), None, None),
         "WebSearch" => (Tool::Web, get("query"), None, None),
         "Task" | "Agent" => (Tool::Task, get("description"), None, None),
+        "AskUserQuestion" => {
+            let first = input
+                .pointer("/questions/0/question")
+                .and_then(Value::as_str);
+            (Tool::Other, first.unwrap_or("").to_string(), None, None)
+        }
         "TodoWrite" => (Tool::Plan, String::new(), None, Some(todos(&input))),
         "ExitPlanMode" => (Tool::Plan, String::new(), None, Some(get("plan"))),
         _ => (Tool::Other, any_string(&input), None, None),
@@ -176,6 +285,37 @@ fn action(b: &Value, at: Option<i64>) -> Item {
         failed: false,
         at,
     }
+}
+
+/// The questions of a call with their options, Markdown.
+fn questions(input: Option<&Value>) -> String {
+    let list = |v: Option<&Value>, k: &str| {
+        v.and_then(|v| v.get(k))
+            .and_then(Value::as_array)
+            .cloned()
+            .unwrap_or_default()
+    };
+    list(input, "questions")
+        .iter()
+        .filter_map(|q| {
+            let options: Vec<String> = list(Some(q), "options")
+                .iter()
+                .filter_map(|o| {
+                    let label = s(o, "label")?;
+                    Some(match s(o, "description").filter(|d| !d.is_empty()) {
+                        Some(d) => format!("- **{label}**: {d}"),
+                        None => format!("- **{label}**"),
+                    })
+                })
+                .collect();
+            Some(format!(
+                "**{}**\n\n{}",
+                s(q, "question")?,
+                options.join("\n")
+            ))
+        })
+        .collect::<Vec<_>>()
+        .join("\n\n")
 }
 
 /// The agent's to-do list as text: `[x]` done, `[~]` in progress, `[ ]` to do.

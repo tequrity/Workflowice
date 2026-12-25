@@ -1,7 +1,9 @@
 // The terminal of another computer: what is sent there, what is acknowledged, and what is never let through.
 import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { Terminal } from "@xterm/xterm";
-import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { uk } from "../../../i18n/uk";
+import { phoneFont } from "../../../lib/remoteFlow";
 import { DEFAULT_APPEARANCE } from "../../../theme/tokens";
 import { channel, station } from "../fixtures";
 
@@ -124,4 +126,50 @@ it("lets the computer know when it is closed", async () => {
   const { unmount } = await show();
   unmount();
   await waitFor(() => expect(remote.detach).toHaveBeenCalledWith(5));
+});
+
+describe("the size on a phone", () => {
+  const measure = (over: Record<string, (el: HTMLElement) => number>) => {
+    for (const [k, f] of Object.entries(over))
+      vi.spyOn(HTMLElement.prototype, k as "offsetWidth", "get").mockImplementation(function (this: HTMLElement) {
+        return f(this);
+      });
+  };
+  /** Letters of 8×16 on a phone where 45×30 of them fit. */
+  const phone = () => {
+    vi.spyOn(Element.prototype, "clientWidth", "get").mockReturnValue(45 * 8 + 16);
+    vi.spyOn(Element.prototype, "clientHeight", "get").mockReturnValue(30 * 16 + 16);
+    measure({ offsetWidth: () => terminals[0].cols * 8, offsetHeight: () => terminals[0].rows * 16 });
+  };
+
+  it("is that of the phone, so lines wrap instead of running off the screen", async () => {
+    phone();
+    const fonts: unknown[] = [];
+    remote.resize.mockImplementation(async () => void fonts.push(terminals[0].options.fontSize));
+    await show();
+    // Already asked with the font for this width, so the first size is the final one.
+    await waitFor(() => expect(fonts[0]).toBe(phoneFont(45 * 8, DEFAULT_APPEARANCE.fontSize - 1)));
+    expect(fonts[0]).not.toBe(DEFAULT_APPEARANCE.fontSize - 1);
+    await waitFor(() => expect(remote.resize).toHaveBeenCalledWith(5, 45, 30));
+    await act(async () => sink.onmessage([REMOTE_TERM.size, 45, 0, 30, 0]));
+    expect(screen.getByRole("status").textContent).toBe("45×30");
+    expect(screen.queryByRole("button", { name: uk["remote.termWhole"] })).toBeNull();
+  });
+
+  it("taken by the computer, comes back with a touch", async () => {
+    phone();
+    const { container } = await show();
+    await act(async () => sink.onmessage([REMOTE_TERM.size, 120, 0, 40, 0]));
+    expect(screen.getByRole("status").textContent).toContain("120×40");
+    remote.resize.mockClear();
+    fireEvent.pointerDown(container.querySelector(".remote-term-scroll")!);
+    expect(remote.resize).toHaveBeenCalledExactlyOnceWith(5, 45, 30);
+  });
+
+  it("isn't asked for by a device that may only watch", async () => {
+    phone();
+    const { container } = await show("view");
+    fireEvent.pointerDown(container.querySelector(".remote-term-scroll")!);
+    expect(remote.resize).not.toHaveBeenCalled();
+  });
 });

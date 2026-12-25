@@ -194,7 +194,7 @@ pub async fn flow_input(flow: F<'_>, id: i64, data: String) -> AppResult<()> {
 
 #[tauri::command]
 pub async fn flow_resize(flow: F<'_>, id: i64, cols: u16, rows: u16) -> AppResult<()> {
-    flow.resize(id, Caller::Local, cols, rows).map(|_| ())
+    flow.resize(id, Caller::Local, cols, rows)
 }
 
 /// Split the channel screen: a shell in the channel folder next to the agent. Only for channels in tmux.

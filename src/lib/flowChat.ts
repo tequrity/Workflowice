@@ -82,3 +82,66 @@ export const QUICK_KEYS: { label: string; data: string; aria?: string }[] = [
   { label: "Enter", data: "\r" },
   { label: "Esc", data: "\x1b" },
 ];
+
+/** Letters and digits only: a line of the screen is wrapped, framed and without Markdown, the conversation isn't. */
+const bare = (s: string) => s.replace(/[^\p{L}\p{N}]+/gu, "");
+/** A shorter line may be found in the conversation by chance. */
+const SURE = 6;
+const RULE = /^\s*[─━╭╰┌└][─━\s\S]*[─━╮╯┐┘]\s*$/;
+const PROMPT = /^[\s│┃|]*[❯›>](\s|$)/;
+/** How many lines the field for typing may take, with its frame. */
+const FIELD = 14;
+
+/** Where the agent's own field for typing begins; the chat has one of its own. The screen's end if there is none. */
+function fieldStart(screen: string[]): number {
+  const rules: number[] = [];
+  for (let i = screen.length - 1; i >= 0 && rules.length < 2; i--) if (RULE.test(screen[i])) rules.push(i);
+  const [end, start] = rules;
+  if (start !== undefined && end - start <= FIELD && screen.slice(start + 1, end).some((l) => PROMPT.test(l)))
+    return start;
+  // Without a frame: an empty prompt near the end.
+  for (let i = screen.length - 1; i >= Math.max(0, screen.length - 6); i--)
+    if (/^\s*[❯›>]\s*$/.test(screen[i])) return i;
+  return screen.length;
+}
+
+/** All that an item says, as the agent's screen may show it. */
+function words(it: FeedItem): string {
+  switch (it.kind) {
+    case "action":
+      return `${it.name} ${it.detail} ${it.output ?? ""} ${it.diff ?? ""}`;
+    case "note":
+      return "";
+    default:
+      return it.text;
+  }
+}
+
+/** The first line below the last one the conversation already has; 0 if it has none of them. */
+function unknownFrom(screen: string[], items: FeedItem[], end: number): number {
+  const known = bare(items.slice(-40).map(words).join(" "));
+  for (let i = end - 1; i >= 0; i--) {
+    const l = bare(screen[i]);
+    if (l.length >= SURE && known.includes(l)) return i + 1;
+  }
+  return 0;
+}
+
+/** How many lines of the screen's bottom the "waiting for you" card shows: the whole question, however long it is. */
+export const askSize = (screen: string[], items: FeedItem[]): number =>
+  Math.max(14, screen.length - unknownFrom(screen, items, screen.length));
+
+/**
+ * What the agent's screen shows below the last thing the conversation already has: an answer being written, the output
+ * of a command, progress, a list of tasks. The agent records only finished messages, and some things never.
+ */
+export function liveLines(screen: string[], items: FeedItem[]): string[] {
+  const end = fieldStart(screen);
+  // The status has a line of its own.
+  const out = screen
+    .slice(unknownFrom(screen, items, end), end)
+    .filter((l) => !/^\s*[─━]+\s*$/.test(l) && !statusLine([l]));
+  while (out.length && !out[0].trim()) out.shift();
+  while (out.length && !out[out.length - 1].trim()) out.pop();
+  return out;
+}

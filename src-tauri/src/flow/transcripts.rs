@@ -75,7 +75,6 @@ pub(crate) fn clean_person_text(s: &str) -> String {
         "local-command-stderr",
         "local-command-caveat",
         "command-message",
-        "command-args",
     ] {
         let (open, close) = (format!("<{tag}>"), format!("</{tag}>"));
         while let Some(a) = out.find(&open) {
@@ -101,7 +100,12 @@ pub(crate) fn clean_person_text(s: &str) -> String {
         let name = out[a + 14..b].to_string();
         out.replace_range(a..b + 15, &name);
     }
-    out.trim().to_string()
+    // `<command-args>` holds what the person wrote after the command.
+    let out = out.replace("<command-args></command-args>", "");
+    let out = out
+        .replace("\n<command-args>", " ")
+        .replace("<command-args>", " ");
+    out.replace("</command-args>", "").trim().to_string()
 }
 
 /// A short summary of an agent action: tool and main parameter (command, file, address).
@@ -148,7 +152,12 @@ pub fn parse_claude_with(jsonl: &str, media: bool) -> Conversation {
         let Ok(v) = serde_json::from_str::<Value>(line) else {
             continue;
         };
-        let kind = v.get("type").and_then(Value::as_str).unwrap_or("");
+        // What the person wrote while the agent worked is their message like any other.
+        let queued = super::feed::queued(&v).filter(|(_, human)| *human);
+        let kind = match queued {
+            Some(_) => "user",
+            None => v.get("type").and_then(Value::as_str).unwrap_or(""),
+        };
         if kind != "user" && kind != "assistant" {
             continue;
         }
@@ -178,7 +187,9 @@ pub fn parse_claude_with(jsonl: &str, media: bool) -> Conversation {
         if c.started.is_none() {
             c.started = at;
         }
-        let content = v.pointer("/message/content");
+        let content = queued
+            .map(|(prompt, _)| prompt)
+            .or_else(|| v.pointer("/message/content"));
         let mut text = Vec::new();
         let mut actions = Vec::new();
         let mut files = Vec::new();
@@ -764,5 +775,17 @@ mod real {
             crate::i18n::Lang::Uk,
         );
         std::fs::write(o, md).unwrap();
+    }
+
+    #[test]
+    fn a_message_written_while_the_agent_worked_is_in_the_log() {
+        let c = crate::flow::transcripts::parse_claude(
+            r#"{"type":"user","message":{"content":"Begin"}}
+{"type":"attachment","attachment":{"type":"queued_command","prompt":"Also the tests","commandMode":"prompt","origin":{"kind":"human"}}}
+{"type":"attachment","attachment":{"type":"queued_command","prompt":"notice","commandMode":"task-notification","origin":{"kind":"task-notification"}}}
+{"type":"assistant","message":{"content":[{"type":"text","text":"Both."}]}}"#,
+        );
+        let said: Vec<_> = c.turns.iter().map(|t| t.text.as_str()).collect();
+        assert_eq!(said, ["Begin", "Also the tests", "Both."]);
     }
 }

@@ -4,7 +4,8 @@
 //!
 //! Any number of viewers can watch a channel. Each has a thread of its own and a position in the ring buffer, so a slow
 //! or dead one holds back neither the channel nor the others; one that falls out of the buffer gets the whole screen
-//! again. The app's window on this computer owns the size of the terminal.
+//! again. The terminal has the size of whoever took it last, as with `tmux attach`: a device that opens it, or the app's
+//! window on this computer, which also gets it back when the last device leaves.
 
 use super::caller::Caller;
 use super::screen::{Emulator, Key, Snapshot};
@@ -103,6 +104,14 @@ fn header(full: bool, m: Mark, (cols, rows): (u16, u16)) -> [u8; HEADER_BYTES] {
     h
 }
 
+/// Tells the app's window that somebody else changed the size: a header with the first byte 2, of which only the size
+/// counts.
+fn sized(cols: u16, rows: u16) -> [u8; HEADER_BYTES] {
+    let mut h = header(false, Mark { epoch: 0, end: 0 }, (cols, rows));
+    h[0] = 2;
+    h
+}
+
 struct Shared {
     buf: VecDeque<u8>,
     /// The run and how many bytes it has output in total (`buf` holds only the tail).
@@ -114,7 +123,7 @@ struct Shared {
     modes: modes::Modes,
     /// Where in the output the size last changed.
     sized_at: u64,
-    /// The size the app's window asked for; it returns when the window shows the channel again.
+    /// The size the app's window asked for; it returns when the window shows the channel again or the last device leaves.
     local_size: Option<(u16, u16)>,
     viewers: Vec<Viewer>,
     /// A remote viewer typed here, so what it sees counts as seen until it leaves.
@@ -190,6 +199,12 @@ impl Shared {
         if let Some((e, _)) = &mut self.emulator {
             e.resize(size);
         }
+    }
+
+    /// The window's size, if a device had changed it and nobody but the window is looking any more.
+    fn window_size_back(&self) -> Option<(u16, u16)> {
+        let alone = self.has(Caller::Local) && !self.has(Caller::Remote);
+        self.local_size.filter(|l| alone && *l != self.size)
     }
 
     fn has(&self, caller: Caller) -> bool {
@@ -681,8 +696,11 @@ impl Terminals {
                     sink(b);
                 }
                 Frame::Output(b) => sink(b),
-                // The window sets the size itself.
-                Frame::Size(..) | Frame::End => {}
+                Frame::Size(cols, rows) => {
+                    sink(&[]);
+                    sink(&sized(cols, rows));
+                }
+                Frame::End => {}
             }
             true
         })
@@ -759,11 +777,20 @@ impl Terminals {
     /// window, whatever its number.
     pub fn detach(&self, id: i64, attach: Option<u64>) {
         let _ = self.term(id, |t| {
-            t.shared.lock().map_err(err)?.leave(|v| match attach {
+            let mut s = t.shared.lock().map_err(err)?;
+            s.leave(|v| match attach {
                 Some(n) => v.id == n,
                 None => v.caller == Caller::Local,
             });
+            let back = s.window_size_back();
+            if let Some(size) = back {
+                s.set_size(size);
+            }
+            drop(s);
             t.shared.changed.notify_all();
+            if let Some((cols, rows)) = back {
+                t.master.resize(size(cols, rows)).map_err(err)?;
+            }
             Ok(())
         });
     }
@@ -857,27 +884,29 @@ impl Terminals {
 
     /// The app's window has this size.
     pub fn resize(&self, id: i64, cols: u16, rows: u16) -> AppResult<()> {
-        self.resize_as(id, Caller::Local, cols, rows).map(|_| ())
+        self.resize_as(id, Caller::Local, cols, rows)
     }
 
-    /// `false`: a remote viewer can't change the size while the app's window shows the channel.
-    pub fn resize_as(&self, id: i64, caller: Caller, cols: u16, rows: u16) -> AppResult<bool> {
+    /// Whoever asks last gets the size; the others are told.
+    pub fn resize_as(&self, id: i64, caller: Caller, cols: u16, rows: u16) -> AppResult<()> {
         self.term(id, |t| {
             let new = size(cols, rows);
             let mut s = t.shared.lock().map_err(err)?;
-            match caller {
-                Caller::Local => s.local_size = Some((new.cols, new.rows)),
-                Caller::Remote if s.has(Caller::Local) => return Ok(false),
-                Caller::Remote => {}
+            if caller == Caller::Local {
+                s.local_size = Some((new.cols, new.rows));
+                // The window has it already: hearing its own size later could undo a newer one.
+                for v in s.viewers.iter_mut().filter(|v| v.caller == Caller::Local) {
+                    v.size = (new.cols, new.rows);
+                }
             }
             if s.size == (new.cols, new.rows) {
-                return Ok(true);
+                return Ok(());
             }
             s.set_size((new.cols, new.rows));
             drop(s);
             t.shared.changed.notify_all();
             t.master.resize(new).map_err(err)?;
-            Ok(true)
+            Ok(())
         })
     }
 
@@ -1833,7 +1862,7 @@ mod tests {
     }
 
     #[test]
-    fn the_window_owns_the_size_and_gets_it_back() {
+    fn whoever_took_the_size_last_has_it_and_the_window_gets_it_back() {
         let t = Terminals::default();
         t.start(
             47,
@@ -1843,13 +1872,27 @@ mod tests {
             |_| {},
         )
         .unwrap();
-        let (pc, _pc_rx) = view(&t, 47, Caller::Local, None);
+        let (pc, window) = view(&t, 47, Caller::Local, None);
         t.resize(47, 120, 40).unwrap();
+        let told = |size: (u16, u16)| {
+            while window.recv_timeout(Duration::from_secs(5)).expect("a size")
+                != Got::Size(size.0, size.1)
+            {}
+        };
+        // A device opens the channel and leaves: the window follows, then has its own size again.
+        let (first, _first_rx) = view(&t, 47, Caller::Remote, None);
+        t.resize_as(47, Caller::Remote, 50, 20).unwrap();
+        told((50, 20));
+        t.detach(47, Some(first));
+        told((120, 40));
+        assert_eq!(size_of(&t, 47), (120, 40));
+        // The person at the computer takes it back while the device is still there.
         let (_, phone) = view(&t, 47, Caller::Remote, None);
-        assert!(!t.resize_as(47, Caller::Remote, 50, 20).unwrap(), "refused");
+        t.resize_as(47, Caller::Remote, 60, 20).unwrap();
+        t.resize(47, 120, 40).unwrap();
         assert_eq!(size_of(&t, 47), (120, 40));
         t.detach(47, Some(pc));
-        assert!(t.resize_as(47, Caller::Remote, 50, 20).unwrap());
+        t.resize_as(47, Caller::Remote, 50, 20).unwrap();
         t.write_as(47, Caller::Remote, b"\r").unwrap();
         let mut sized = false;
         loop {

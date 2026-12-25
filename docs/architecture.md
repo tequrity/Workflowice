@@ -85,13 +85,17 @@ Flow can serve more than one client: the app's window and, through `remote/`, th
   buffer, so a slow viewer holds up neither the program nor other viewers. One that falls out of the buffer gets the
   whole saved screen again, with the same `(epoch, end)` mark as after connecting. For the window an empty message
   announces this.
-- **Size and marks.** The window decides the terminal's size; a remote viewer can only set it while the window doesn't
-  show the channel. Remote viewing keeps the "waiting" and "unread" marks; input clears them.
+- **Size and marks.** A program has one size, so whoever took it last has it, as with `tmux attach`. A device takes it
+  when it opens the terminal or is touched; the window takes it back on a click, a key or focus, and gets it back when
+  the last device leaves. The window hears of a foreign size through the channel's own stream (an empty message, then a
+  header with the first byte 2), so it draws every piece of output at the size it was printed for. Remote viewing keeps the "waiting" and "unread" marks; input clears them.
   Attaching makes tmux draw the whole screen again; that output counts as nothing new, and another device can cause it at
   most once in five seconds.
 - **Starting and joining.** Only a person's action and the restore after a restart may start a program
   (`tmux new-session -A`). Asking for the channel list only joins a session that is there (`attach-session`), so it can't
   bring back an agent that has just ended or been stopped.
+- **The chat shows the terminal.** An agent's record has only finished messages, so below them the chat adds the lines of
+  the agent's screen that the record doesn't have yet (`liveLines`, `src/lib/flowChat.ts`), without the field for typing.
 - **Answering an agent.** `send_message` strips escape sequences and pastes the text with Enter as one action.
   `press_key` needs the hash of the `screen_snapshot` the person saw, and is refused if the screen has changed since;
   only Esc and Ctrl+C work without it.

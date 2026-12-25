@@ -301,7 +301,7 @@ impl Service {
             let _ = match new_size {
                 Some((c, r)) => {
                     let (c, r) = dispatch::size(c, r);
-                    core.flow.resize(id, Caller::Remote, c, r).map(|_| ())
+                    core.flow.resize(id, Caller::Remote, c, r)
                 }
                 None => core.flow.input(id, Caller::Remote, &bytes),
             };

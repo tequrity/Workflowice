@@ -2,10 +2,12 @@ import { describe, expect, it } from "vitest";
 import type { FeedItem } from "../api";
 import type { RemoteChannel, RemotePart } from "../api/remote";
 import {
+  cellsIn,
   folderAbove,
   isTerminalReply,
   joinFeed,
   moveChannel,
+  phoneFont,
   pickChannel,
   pictureOf,
   questionOf,
@@ -249,4 +251,21 @@ it("the options that became buttons aren't repeated as text", () => {
   expect(aboveOptions(lines, null)).toBe(lines);
   const bare = ["", "❯ 1. Yes", "  2. No"];
   expect(aboveOptions(bare, questionOf(bare))).toBe(bare);
+});
+
+describe("the terminal on a phone", () => {
+  it("counts the columns and rows that fit", () => {
+    const drawn = { width: 640, height: 384, cols: 80, rows: 24 };
+    expect(cellsIn({ width: 363, height: 500 }, drawn)).toEqual({ cols: 45, rows: 31 });
+    expect(cellsIn({ width: 363, height: 500 }, { ...drawn, width: 0, height: 0 })).toBeNull();
+    expect(cellsIn({ width: 0, height: 0 }, drawn)).toBeNull();
+    // Little is left above the keyboard on a phone held sideways.
+    expect(cellsIn({ width: 700, height: 40 }, drawn)).toEqual({ cols: 87, rows: 5 });
+  });
+  it("makes the letters smaller on a narrow screen only, and never too small", () => {
+    expect(phoneFont(344, 15)).toBe(12.25);
+    expect(phoneFont(800, 15)).toBe(15);
+    expect(phoneFont(200, 15)).toBe(11);
+    expect(phoneFont(0, 15)).toBe(15);
+  });
 });

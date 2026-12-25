@@ -4,6 +4,25 @@ All notable changes to Workflowice are documented in this file. The format is ba
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project follows
 [Semantic Versioning](https://semver.org/).
 
+## [0.65.1] — 2026-12-25
+
+### Changed
+
+- **The terminal on a phone fits the phone** — lines wrap to its width, as over SSH with `tmux attach`, instead of
+  showing the PC's wide window to be dragged left and right. The size belongs to whoever used the terminal last: click
+  into it on the PC, and it is wide there again. It also returns when the phone leaves. Both the phone
+  and the PC need 0.65.1.
+
+### Fixed
+
+- **Your messages were missing from the chat with Claude Code** when you wrote them while it was working. They now show
+  at once, also while they still wait for the agent. Conversation logs have them, too.
+- **The Flow chat shows what the terminal shows** — also what the agent hasn't recorded yet or never records: an answer
+  while it is being written, progress, task lists, the output of commands such as `/cost`, and long questions in full.
+- Questions Claude Code asks are shown in the chat with all their options, and a command keeps the words you wrote after
+  it.
+- On the phone, earlier parts of a long conversation load as you scroll up.
+
 ## [0.65.0] — 2026-12-25
 
 ### Added

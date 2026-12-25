@@ -21,6 +21,7 @@ import {
   isTerminal,
   osc52Text,
   parseAttach,
+  SIZED,
   passToApp,
   pasteUnlessNative,
   termTheme,
@@ -111,7 +112,7 @@ export function screenLines(id: number): string[] {
   if (!e) return [];
   const b = e.t.buffer.active;
   const out: string[] = [];
-  for (let y = 0; y < e.t.rows; y++) out.push(b.getLine(b.viewportY + y)?.translateToString(true) ?? "");
+  for (let y = 0; y < e.t.rows; y++) out.push(b.getLine(b.baseY + y)?.translateToString(true) ?? "");
   return out;
 }
 
@@ -162,6 +163,8 @@ type Entry = {
   gate: ReplayGate | null;
   /** Saved screens still being drawn: meanwhile the terminal keeps the size they were printed for. */
   replays: number;
+  /** Another device has set the size; until the person comes back here, this terminal follows it. */
+  borrowed: boolean;
   dispose: () => void;
 };
 
@@ -183,6 +186,7 @@ if (typeof document !== "undefined" && document.fonts?.addEventListener) {
 /** Fit the terminal to its card and tell the program the new size (after the saved screen is drawn). */
 function fitToBox(e: Entry) {
   if (e.replays) return;
+  e.borrowed = false;
   e.fit.fit();
   if (e.live) api.flowResize(e.id, e.t.cols, e.t.rows).catch(() => {});
 }
@@ -209,6 +213,7 @@ function create(id: number, appearance: Parameters<typeof cursorOptions>[0]): En
     mark: null,
     gate: null,
     replays: 0,
+    borrowed: false,
     dispose: () => {},
   };
   const unguard = guardAgentPaste(
@@ -241,6 +246,12 @@ function create(id: number, appearance: Parameters<typeof cursorOptions>[0]): En
     ev.stopPropagation();
     if (e.live) void typeFiles(id, t, files);
   };
+  // The person is back at this window: the terminal gets its size again.
+  const back = () => {
+    if (e.borrowed) fitToBox(e);
+  };
+  host.addEventListener("pointerdown", back, true);
+  host.addEventListener("keydown", back, true);
   host.addEventListener("paste", pasteFiles, true);
   host.addEventListener("dragover", dragOver);
   host.addEventListener("drop", drop);
@@ -293,6 +304,8 @@ function create(id: number, appearance: Parameters<typeof cursorOptions>[0]): En
   const unquill = attachQuill(t, host);
   e.dispose = () => {
     unguard();
+    host.removeEventListener("pointerdown", back, true);
+    host.removeEventListener("keydown", back, true);
     host.removeEventListener("paste", pasteFiles, true);
     host.removeEventListener("dragover", dragOver);
     host.removeEventListener("drop", drop);
@@ -401,8 +414,14 @@ export function FlowTerminal({ channel, session }: { channel: FlowChannel; sessi
       });
     });
     ro.observe(box.current!);
+    e.borrowed = false;
+    const focused = () => {
+      if (e.borrowed) fitToBox(e);
+    };
+    window.addEventListener("focus", focused);
     const off = () => {
       ro.disconnect();
+      window.removeEventListener("focus", focused);
       cancelAnimationFrame(pending);
       e.host.remove();
     };
@@ -413,6 +432,7 @@ export function FlowTerminal({ channel, session }: { channel: FlowChannel; sessi
     }
     let alive = true;
     let first = true;
+    let fresh = true;
     const ch = new Channel<ArrayBuffer | number[]>();
     let gate = replayGate();
     e.gate = gate;
@@ -421,13 +441,28 @@ export function FlowTerminal({ channel, session }: { channel: FlowChannel; sessi
       let bytes = toBytes(m);
       if (!first && bytes.length === 0) {
         // The page fell too far behind the output: what comes next is the screen again, as after connecting.
+        // Or somebody else has changed the size.
         first = true;
-        gate = replayGate();
-        e.gate = gate;
+        return;
+      }
+      if (first && !fresh && bytes[0] === SIZED) {
+        first = false;
+        const { cols, rows } = parseAttach(bytes);
+        const own = e.fit.proposeDimensions();
+        e.borrowed = own?.cols !== cols || own?.rows !== rows;
+        // After the output before it is drawn, which was printed for the old size.
+        e.t.write("", () => {
+          if (e.t.cols !== cols || e.t.rows !== rows) e.t.resize(cols, rows);
+        });
         return;
       }
       if (first) {
         first = false;
+        if (!fresh) {
+          gate = replayGate();
+          e.gate = gate;
+        }
+        fresh = false;
         const h = parseAttach(bytes);
         if (h.full) e.t.reset();
         // Draw the output at the size it was printed for (while hidden, the window or the font may have changed, and a
@@ -446,7 +481,7 @@ export function FlowTerminal({ channel, session }: { channel: FlowChannel; sessi
       e.t.write(bytes, () => {
         g.end();
         e.replays--;
-        if (alive) fitToBox(e);
+        if (alive && !e.borrowed) fitToBox(e);
       });
     };
     const attached = api.flowAttach(id, e.mark, ch);

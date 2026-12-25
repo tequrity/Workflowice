@@ -359,3 +359,102 @@ fn opencode_tool_still_running_has_no_output() {
         "{items:?}"
     );
 }
+
+/// What the person writes while the agent works goes through a queue and never becomes a record of its own kind "user".
+const QUEUED: &str = r#"{"type":"user","timestamp":"2026-12-24T10:00:00Z","origin":{"kind":"human"},"message":{"role":"user","content":"Begin"}}
+{"type":"queue-operation","operation":"enqueue","timestamp":"2026-12-24T10:00:01Z","content":"Also the tests"}
+{"type":"queue-operation","operation":"enqueue","timestamp":"2026-12-24T10:00:02Z","content":"<task-notification>done</task-notification>"}
+{"type":"queue-operation","operation":"remove","timestamp":"2026-12-24T10:00:03Z","content":"Also the tests"}
+{"type":"queue-operation","operation":"remove","timestamp":"2026-12-24T10:00:03Z","content":"<task-notification>done</task-notification>"}
+{"type":"attachment","timestamp":"2026-12-24T10:00:03Z","attachment":{"type":"queued_command","prompt":"Also the tests","commandMode":"prompt","origin":{"kind":"human"}}}
+{"type":"attachment","timestamp":"2026-12-24T10:00:03Z","attachment":{"type":"queued_command","prompt":"<task-notification>done</task-notification>","commandMode":"task-notification","origin":{"kind":"task-notification"}}}
+{"type":"attachment","timestamp":"2026-12-24T10:00:03Z","attachment":{"type":"queued_command","prompt":"from another agent","commandMode":"prompt","isMeta":true,"origin":{"kind":"peer"}}}
+{"type":"assistant","timestamp":"2026-12-24T10:00:04Z","message":{"role":"assistant","content":[{"type":"text","text":"Both, then."}]}}
+"#;
+
+fn said(items: &[Item]) -> Vec<&str> {
+    items
+        .iter()
+        .filter_map(|i| match i {
+            Item::Person { text, .. } | Item::Agent { text, .. } => Some(text.as_str()),
+            _ => None,
+        })
+        .collect()
+}
+
+#[test]
+fn claude_shows_what_was_written_while_it_worked() {
+    assert_eq!(
+        said(&claude(QUEUED)),
+        ["Begin", "Also the tests", "Both, then."]
+    );
+}
+
+#[test]
+fn claude_shows_a_message_that_still_waits_at_the_end() {
+    let wait = r#"{"type":"queue-operation","operation":"enqueue","timestamp":"2026-12-24T10:00:05Z","content":"And the docs"}"#;
+    let waiting = format!("{QUEUED}{wait}\n");
+    assert_eq!(
+        said(&claude(&waiting)),
+        ["Begin", "Also the tests", "Both, then.", "And the docs"]
+    );
+    // Taken from the queue as a message of its own: once, not twice.
+    let taken = format!(
+        "{waiting}{}\n{}\n",
+        r#"{"type":"queue-operation","operation":"dequeue","timestamp":"2026-12-24T10:00:06Z"}"#,
+        r#"{"type":"user","timestamp":"2026-12-24T10:00:06Z","origin":{"kind":"human"},"message":{"role":"user","content":"And the docs"}}"#
+    );
+    assert_eq!(said(&claude(&taken)).len(), 4);
+    // The turn is over and nobody took it: left from a run that was closed.
+    let closed = format!(
+        "{waiting}{}\n",
+        r#"{"type":"system","subtype":"turn_duration"}"#
+    );
+    assert_eq!(said(&claude(&closed)).len(), 3);
+}
+
+#[test]
+fn claude_keeps_the_words_after_a_command() {
+    let line = r#"{"type":"user","message":{"role":"user","content":"<command-message>goal</command-message>\n<command-name>/goal</command-name>\n<command-args>ship the release</command-args>"}}"#;
+    assert_eq!(said(&claude(line)), ["/goal ship the release"]);
+}
+
+#[test]
+fn claude_shows_what_it_asked_and_the_options() {
+    let line = r#"{"type":"assistant","message":{"role":"assistant","content":[{"type":"tool_use","id":"q","name":"AskUserQuestion","input":{"questions":[{"question":"Which one?","header":"Way","options":[{"label":"Fast","description":"less checked"},{"label":"Safe"}]}]}}]}}
+{"type":"user","message":{"role":"user","content":[{"type":"tool_result","tool_use_id":"q","content":"Safe"}]}}"#;
+    let items = claude(line);
+    assert_eq!(
+        said(&items),
+        ["**Which one?**\n\n- **Fast**: less checked\n- **Safe**"]
+    );
+    assert!(
+        matches!(&items[1], Item::Action { output: Some(o), detail, .. } if o == "Safe" && detail == "Which one?")
+    );
+}
+
+#[test]
+fn claude_shows_the_answer_of_its_own_command() {
+    let items = claude(
+        r#"{"type":"system","subtype":"local_command","content":"<command-name>/cost</command-name>\n<command-message>cost</command-message>\n<command-args></command-args>"}
+{"type":"system","subtype":"local_command","content":"<local-command-stdout>Total:  5</local-command-stdout>"}
+{"type":"system","subtype":"informational","content":"Update ready"}
+{"type":"system","subtype":"turn_duration","durationMs":5}"#,
+    );
+    let said: Vec<_> = items
+        .iter()
+        .map(|i| match i {
+            Item::Person { text, .. } => format!("person {text}"),
+            Item::Agent { text, .. } => format!("agent {text}"),
+            _ => "other".into(),
+        })
+        .collect();
+    assert_eq!(
+        said,
+        [
+            "person /cost",
+            "agent ~~~~\nTotal:  5\n~~~~",
+            "agent Update ready"
+        ]
+    );
+}

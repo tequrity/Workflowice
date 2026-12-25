@@ -212,6 +212,28 @@ export function isTerminalReply(data: string): boolean {
   );
 }
 
+/** Agents draw their screens badly in fewer columns, so on a narrow phone the letters get smaller, but not too small. */
+const GOOD_COLS = 46;
+const SMALL_FONT = 11;
+/** How wide a letter of the terminal's font is, in font sizes. */
+const LETTER = 0.6;
+
+/** The font size for a terminal this wide (px): the person's own, or as much smaller as it takes. */
+export const phoneFont = (width: number, own: number): number =>
+  width > 0 ? Math.min(own, Math.max(SMALL_FONT, Math.floor((width / GOOD_COLS / LETTER) * 4) / 4)) : own;
+
+/** How many columns and rows fit into `room`, judging by how large the drawn ones are; `null` before anything is. */
+export function cellsIn(
+  room: { width: number; height: number },
+  drawn: { width: number; height: number; cols: number; rows: number },
+): { cols: number; rows: number } | null {
+  const cols = Math.floor((room.width * drawn.cols) / drawn.width);
+  const rows = Math.floor((room.height * drawn.rows) / drawn.height);
+  if (!(cols >= 2 && rows >= 1 && Number.isFinite(cols) && Number.isFinite(rows))) return null;
+  // The computer makes no terminal smaller than this.
+  return { cols: Math.max(20, cols), rows: Math.max(5, rows) };
+}
+
 /** The key as the terminal sends it with Ctrl held: "c" is \x03. Other keys stay as they are. */
 export function withCtrl(data: string): string {
   if (data.length !== 1) return data;

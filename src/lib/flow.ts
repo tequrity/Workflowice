@@ -137,6 +137,9 @@ export function parseAttach(b: Uint8Array): Attach {
   };
 }
 
+/** The first byte of a header that only says which size somebody else gave the terminal. */
+export const SIZED = 2;
+
 /** Which saved terminals to drop: keep only the `keep` most recently shown (`order` — oldest to newest), and only
  * for channels that still exist. The one shown right now is never dropped. */
 export function termsToDrop(order: number[], alive: Set<number>, keep: number, current: number | null): number[] {

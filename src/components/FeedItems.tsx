@@ -40,6 +40,16 @@ function Action({ it }: { it: Extract<FeedItem, { kind: "action" }> }) {
   );
 }
 
+/** What is on the agent's screen and not in the conversation (`liveLines`). */
+export function LiveLines({ lines }: { lines: string[] }) {
+  if (!lines.some((l) => l.trim())) return null;
+  return (
+    <pre className="chat-live small" data-testid="chat-live" dir="auto">
+      {lines.join("\n")}
+    </pre>
+  );
+}
+
 /** How a picture of the conversation is drawn; another computer's pictures are fetched first. */
 export type Picture = (p: { src: string }) => ReactNode;
 const plain: Picture = ({ src }) => <img src={src} alt="" />;
