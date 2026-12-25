@@ -1065,8 +1065,11 @@ mod tests {
         let first = tm.wrap(&sh("echo старт $WF_T; sleep 60", d.path()), name, (80, 24));
         let t = Terminals::default();
         let exited = start(&t, 1, &first);
-        std::thread::sleep(Duration::from_millis(800));
-        assert!(tm.alive(name));
+        let deadline = std::time::Instant::now() + Duration::from_secs(10);
+        while !tm.alive(name) {
+            assert!(std::time::Instant::now() < deadline, "the session starts");
+            std::thread::sleep(Duration::from_millis(50));
+        }
         // The window was closed (client gone): the agent lives on.
         t.close_all();
         exited.recv_timeout(Duration::from_secs(5)).unwrap();

@@ -6,22 +6,12 @@ All notable changes to Workflowice are documented in this file. The format is ba
 
 ## [0.65.2] — 2026-12-25
 
-### Fixed
-
-- **Flow of another computer follows you between networks** — when the phone or laptop changes from home Wi-Fi to a VPN,
-  or back, the connection is restored within a few seconds instead of hanging. A phone asks for the fingerprint or the
-  screen lock again then: a confirmation is good for one connection only.
-- After several changes of network in a row the PC no longer refuses its own device.
-- A VPN turned on at the PC after pairing: devices learn its new address while they are connected.
-
-## [0.65.1] — 2026-12-25
-
 ### Changed
 
 - **The terminal on a phone fits the phone** — lines wrap to its width, as over SSH with `tmux attach`, instead of
   showing the PC's wide window to be dragged left and right. The size belongs to whoever used the terminal last: click
   into it on the PC, and it is wide there again. It also returns when the phone leaves. Both the phone
-  and the PC need 0.65.1.
+  and the PC need 0.65.2.
 
 ### Fixed
 
@@ -32,6 +22,11 @@ All notable changes to Workflowice are documented in this file. The format is ba
 - Questions Claude Code asks are shown in the chat with all their options, and a command keeps the words you wrote after
   it.
 - On the phone, earlier parts of a long conversation load as you scroll up.
+- **Flow of another computer follows you between networks** — when the phone or laptop changes from home Wi-Fi to a VPN,
+  or back, the connection is restored within a few seconds instead of hanging. A phone asks for the fingerprint or the
+  screen lock again then: a confirmation is good for one connection only.
+- After several changes of network in a row the PC no longer refuses its own device.
+- A VPN turned on at the PC after pairing: devices learn its new address while they are connected.
 
 ## [0.65.0] — 2026-12-25
 

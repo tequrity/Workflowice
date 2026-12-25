@@ -26,6 +26,15 @@ fn hub() -> Hub {
     Hub::with_auto(Box::new(|| vec![Ipv4Addr::LOCALHOST]))
 }
 
+/// Nobody listens on the port. Not checked at one instant: on a busy computer something may hold it a moment longer.
+async fn released(port: u16) {
+    let deadline = std::time::Instant::now() + std::time::Duration::from_secs(5);
+    while let Err(e) = std::net::TcpListener::bind(("0.0.0.0", port)) {
+        assert!(std::time::Instant::now() < deadline, "port released: {e}");
+        tokio::time::sleep(std::time::Duration::from_millis(20)).await;
+    }
+}
+
 async fn serving_pc(h: &Hub) -> Dev {
     let pc = Dev::new();
     h.enable(&pc, pc.dir(), None, Some("ПК")).await.unwrap();
@@ -163,7 +172,7 @@ async fn after_a_restart_the_node_keeps_its_port_devices_and_data() {
     // Profile closed — the node is stopped, the port is free.
     assert!(h.tick::<Dev>(None).await);
     assert_eq!(h.port().await, None);
-    drop(std::net::TcpListener::bind(("0.0.0.0", port)).expect("port released"));
+    released(port).await;
 
     // Profile opened again — same port, the phone works without a new QR.
     assert!(h.tick(Some((&pc, pc.dir()))).await);
@@ -710,6 +719,7 @@ async fn the_diagnosis_tells_why_the_pc_is_unreachable() {
 
     // The app is closed or serving disabled: the PC is on the network, but nobody listens on the port.
     h.stop().await;
+    released(port).await;
     assert_eq!(
         one(engine::diagnose(&phone, t).await.unwrap()),
         Probe::Refused
