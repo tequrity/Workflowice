@@ -80,13 +80,18 @@ function problems(phone: boolean): string[] {
   return bad;
 }
 
+const phone = q.get("ua") === "android";
+
+/** Open what `rview` names; also for the pictures of the guides. */
+export async function openRemoteView(): Promise<void> {
+  await find(phone ? ".remote-phone .topbar" : ".flow-channel.rem");
+  await (phone ? PHONE : PC)[q.get("rview") ?? (phone ? "chat" : "here")]();
+}
+
 export async function remoteLayout(): Promise<void> {
-  const phone = q.get("ua") === "android";
   try {
     if (q.get("rfs")) document.documentElement.style.fontSize = q.get("rfs")!;
-    await find(phone ? ".remote-phone .topbar" : ".flow-channel.rem");
-    const view = (phone ? PHONE : PC)[q.get("rview") ?? (phone ? "chat" : "here")];
-    await view();
+    await openRemoteView();
     await document.fonts.ready;
     await pause(900);
     document.getAnimations().forEach((a) => {

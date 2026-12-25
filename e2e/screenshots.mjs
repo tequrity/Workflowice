@@ -28,6 +28,8 @@ const GUIDES = [
   ["flow-search", "page=flow&find=замовлення", 1440, 900],
   ["flow-conversation", "page=flow&theme=dark&conv=1", 1440, 900],
   ["flow-local", "page=flow&local=1&chan=6", 1440, 900],
+  ["flow-remote", "page=flow&remote=1&rview=shop", 1440, 900],
+  ["phone-flow", "page=flow&ua=android&remote=1&rch=shop&rview=chat", 390, 844],
   ["settings-access", "page=settings&tab=7&access=live", 1440, 900],
   ["settings-access-words", "page=settings&tab=7&access=ask&accessStep=words", 1440, 900],
   ["settings-local", "page=settings&tab=9&local=1", 1440, 900],
@@ -80,6 +82,7 @@ const README = [
 ];
 const PHONE = [
   ["phone-chat", "page=chat&side=0", 390, 844],
+  ["phone-flow", "page=flow&remote=1&rch=shop&rview=chat", 390, 844],
   ["phone-report", "page=report&theme=dark", 390, 844],
   ["phone-planner", "page=planner", 390, 844],
   ["phone-notes", "page=notes&theme=dark", 390, 844],

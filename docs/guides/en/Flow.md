@@ -106,6 +106,29 @@ Agents run in tmux (if it is installed): close the window or lock the profile an
 
 After the computer shuts down (or the power goes out), or without tmux after the app closes, channels that were running start again by themselves as soon as you sign in, and continue their conversation. Channels you stopped with <kbd>Stop</kbd>, or whose agent exited on its own (e.g. `/exit`), aren't restored. Turn it off in "Settings → Flow → Restore agents after a restart".
 
+## How to work with the agents of another computer
+
+Flow on a phone or on another PC shows the channels of your computer: the same agents and the same conversations, not a copy. The agents themselves run on that computer.
+
+1. On the PC with the agents: Settings → **Access to Flow** → turn access on → <kbd>Connect a device</kbd>.
+2. On the phone or the other PC: <kbd>Flow</kbd> → <kbd>Add computer</kbd>. On the phone scan the code; on a PC enter the address and the code.
+3. Compare the four words on both screens. If they are the same, choose the access level on the PC and press <kbd>The words match, allow</kbd>. If they differ, cancel.
+4. On the phone confirm that it's you, with a fingerprint or the screen lock. The phone asks again after 15 minutes without activity and at least once every 8 hours.
+5. Pick a channel. On the phone those that wait for you come first; <kbd>Yes</kbd>, <kbd>No</kbd>, <kbd>Esc</kbd> and <kbd>Ctrl+C</kbd> are above the field, the terminal and the files at the top. On a PC the channels of other computers are below your own, and a plum frame reminds you where your words go.
+
+![A channel of another computer on a PC](../../img/flow-remote.png)
+
+![Flow on a phone](../../img/phone-flow.png)
+
+Good to know:
+
+- Both devices must be on the same network or in your VPN. There is no access over the internet without a VPN.
+- After that PC restarts, somebody has to open the profile on it.
+- While the agent asks a question, the message field is locked, so that a message doesn't become an accidental answer.
+- Files you attach are sent to that computer.
+- Notifications that an agent waits come only while the app is open.
+- With the level “View only” you can watch but not write.
+
 ## How to choose whether Claude Code asks for permission
 
 Claude Code normally asks in the terminal before it runs a command or changes a file (its own settings decide exactly when). In a new profile the app leaves this as it is. To let it work without asking:
@@ -282,3 +305,5 @@ Long lines in this text are not broken by screen wrapping, and an agent's tables
 - **"This isn't an export archive…".** Pick the `.zip` the service sent, without unpacking it. For Gemini, the Takeout must include "My Activity".
 - **"The conversations in the archive couldn't be read".** The service changed its export format. Report it in Issues on GitHub; meanwhile you can import the conversation as text: save it as a `.md` file and pick it in <kbd>Import a conversation…</kbd>.
 - **"no price" in costs.** The model is not in the price table — add it in "Settings → Flow → Model prices".
+- **The computer is off or not on the network.** Check that it is on and its profile is open, that both devices are on the same network or VPN, and that its firewall lets through the port (UDP) shown in Settings → Access to Flow.
+- **“Yes” and “No” don't work.** The app didn't recognise the options and doesn't guess. Choose with the keys below the question, or open the terminal.

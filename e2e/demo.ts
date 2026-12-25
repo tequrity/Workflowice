@@ -3,7 +3,7 @@
 // URL parameters: ?page=chat|report|processes|planner|stats|settings &theme=light|dark
 // &lang=uk|en|de|fr|es|pt-BR|id|hi|bn|ar|ja|zh-CN (ar is right-to-left) &locked=1
 import { demoRemote } from "./demo-remote";
-import { remoteLayout } from "./remote-layout";
+import { openRemoteView, remoteLayout } from "./remote-layout";
 import { mockConvertFileSrc, mockIPC } from "@tauri-apps/api/mocks";
 import { DICTS, type Key } from "../src/i18n";
 import { resolveLink } from "../src/lib/notes";
@@ -2648,6 +2648,7 @@ const trackReal =
 
 // The result goes to the data-layout attribute on <body>: "ok" or a list of bubbles that overflowed.
 if (q.get("layout") && REMOTE) void remoteLayout();
+else if (REMOTE && q.get("rview")) void openRemoteView();
 else if (q.get("layout")) {
   // Measure only a stable layout: fonts loaded, animations and transitions stopped in their final state. Otherwise the
   // cyber button shine (::after with translateX up to 330 %) inflates the main button's scrollWidth, even though the

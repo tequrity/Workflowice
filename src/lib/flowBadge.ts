@@ -5,6 +5,7 @@ import { listen } from "@tauri-apps/api/event";
 import { useEffect, useSyncExternalStore } from "react";
 import { api, type FlowChannel, type FlowStatus } from "../api";
 import { navBadge } from "./flow";
+import { isAndroid } from "./platform";
 
 let channels: FlowChannel[] = [];
 const seenFailed = new Set<number>();
@@ -34,7 +35,8 @@ export function markChannelSeen(id: number): void {
 
 export function useFlowBadge(): { waiting: number; failed: boolean } {
   useEffect(() => {
-    if (!isTauri()) return;
+    // A phone has no channels of its own.
+    if (!isTauri() || isAndroid()) return;
     void refreshFlowBadge();
     const off = listen<FlowStatus>("flow-status", (e) => {
       if (e.payload.kind === "start") seenFailed.delete(e.payload.id);

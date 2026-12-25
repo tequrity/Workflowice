@@ -330,6 +330,25 @@ is unlocked, so it helps to keep the app in the tray.
 - **VPN.** Only connections from local networks and VPN ranges are accepted. Enter the PC's VPN address under **Network and certificate**.
 - **One source per profile.** Turn sync off before you switch between a server and sharing from a PC.
 
+## Access to Flow from other devices
+
+**Settings → Access to Flow** lets a phone or another PC work with the agents on this one. The app has to be open and the
+profile unlocked, so there is no access after a restart until somebody signs in at that PC.
+
+- **Port.** UDP. The app picks a free one the first time and keeps it; the section shows it. If another program holds it,
+  another port is used until the next start, and devices may not find the PC.
+- **Firewall.** The app does not change it. To let in devices from your network with `ufw`, use the port shown there:
+
+  ```bash
+  sudo ufw allow from 192.168.0.0/16 to any port <port> proto udp comment 'Workflowice Flow'
+  sudo ufw delete allow from 192.168.0.0/16 to any port <port> proto udp comment 'Workflowice Flow'
+  ```
+
+  While you connect another PC with a code, TCP on the same port is needed too. A phone with the QR code needs only UDP.
+- **VPN.** Only private addresses and VPN ranges are answered. Connect a device while the VPN is on, or type the PC's VPN
+  address, so that it knows it.
+- **A lost or stolen device.** Press <kbd>Revoke</kbd> in this section **and** in **Sync** on any PC.
+
 ## Android builds and signing
 
 ```bash

@@ -47,7 +47,8 @@ stored encrypted on your device and leave it only if you turn on sync. There is 
 | 🤖 **Flow** | Run AI coding agents — Claude Code, Codex, Gemini CLI, OpenCode or your own command — one channel per project, as a chat in the app's style or as the agent's real terminal. Or your own agent on a model you run yourself (any `.gguf` through llama.cpp, or an OpenAI-compatible server), with nothing sent to the cloud. See when an agent is waiting for you, the project's git status and what changed. For Claude Code only: token usage, estimated cost and search in past conversations. |
 | 🔒 **Encryption** | Each profile's records and attachments are encrypted, and the key is protected by the profile's own password. A recovery key helps if you forget it, and all profiles can be backed up to one file. See [what is not encrypted](SECURITY.md#known-limits-by-design). |
 | 🔄 **Sync** | Optional, through your own server or directly from your PC. Records are end-to-end encrypted; a server still sees metadata such as device names, sizes and timing. Start a timer on the PC and stop it on the phone. |
-| 📱 **Android** | Chat, reports, processes, planner, notes and statistics on your phone, with QR pairing and fingerprint unlock. |
+| 📡 **Remote Flow** | Work with the agents of your PC from your phone or another PC: the same channels and conversations, the terminal, changes and files. Directly over your network or VPN, with no server or relay in between. Off until you turn it on. |
+| 📱 **Android** | Chat, reports, processes, planner, notes and statistics on your phone, and the agents of your PC in Flow, with QR pairing and fingerprint unlock. |
 | 🎨 **12 styles** | From soft neumorphism to Cybermorph, Matrix, Frosted Glass, Grimoire and Winter Forest, each in light and dark. Accent, contrast, fonts and effects are adjustable. |
 | 🌐 **12 languages** | English, Українська, Deutsch, Français, Español, Português (Brasil), Bahasa Indonesia, हिन्दी, বাংলা, العربية, 日本語, 简体中文. |
 
@@ -70,6 +71,14 @@ without asking. Commands run with your account's permissions, like any other age
 between your own computers directly, on one network or through your VPN, with no server and no relay in between
 (**Settings → Own agent → Conversation sync**).
 
+### Working from another device
+
+**Settings → Access to Flow** lets a phone or another PC work with the agents on this one. It is off by default, answers
+only on private and VPN addresses, and lets in only devices you have approved after comparing four words on both
+screens. A phone also asks for your fingerprint or screen lock. Choose **View only** or **Control** for each device;
+**Control** is as good as sitting at the keyboard, because anything can be typed into a terminal. You can see who is
+connected on every page, and revoking a device cuts it off at once. See [the limits](SECURITY.md#known-limits-by-design).
+
 ## Screenshots
 
 <table>
@@ -91,6 +100,7 @@ between your own computers directly, on one network or through your VPN, with no
 
 <p align="center">
 <img src="docs/img/readme/phone-chat.png" alt="Chat on a phone" width="200">
+<img src="docs/img/readme/phone-flow.png" alt="An agent of the PC asks a question on the phone" width="200">
 <img src="docs/img/readme/phone-report.png" alt="Report on a phone" width="200">
 <img src="docs/img/readme/phone-planner.png" alt="Planner on a phone" width="200">
 <img src="docs/img/readme/phone-notes.png" alt="Notes on a phone" width="200">
@@ -189,8 +199,8 @@ the profile. There are two ways to use it, and in both the records are end-to-en
   switch on each device.
 
 To add a phone or another PC, press <kbd>Add device</kbd> and scan the QR code or copy the string. Settings, Flow and notes
-in a plain folder are not synced (own-agent conversations have their own direct sync between PCs), and Flow is not
-available on Android. Revoking a device does not change the encryption
+in a plain folder are not synced (own-agent conversations have their own direct sync between PCs), and Flow on
+Android shows the agents of your PCs. Revoking a device does not change the encryption
 key; see [SECURITY.md](SECURITY.md#known-limits-by-design). See [Sync server](docs/operations.md#sync-server) for updates, backups and troubleshooting.
 
 ## Development

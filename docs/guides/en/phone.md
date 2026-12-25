@@ -6,7 +6,8 @@ Workflowice for Android: chat, reports, processes, planner, notes and statistics
 
 What is different from the PC:
 
-- there is no Flow, no agents, no choice of data folder and no autostart;
+- Flow shows the agents of your PC; the agents themselves, their settings, the choice of data folder and autostart are only on the PC;
+- Statistics and Settings are under <kbd>More</kbd> in the bottom bar;
 - when the app is minimized, sync only sends what you typed and then sleeps, which saves battery; news from the PC appears as soon as you open the app;
 - reminders arrive even when the app is closed, but without the event's name — only the time;
 - Back first closes an open window, menu or help, then leaves an open note or settings section, then returns to the previous page; only in the chat, with nothing open, does it minimize the app (it is not closed, so it opens instantly next time);
@@ -20,6 +21,7 @@ You need Android 9 or newer on a 64-bit phone. Root is not needed.
 
 - install the app from an APK file;
 - connect the phone to sync by scanning a QR code from the PC — through a sync server, or directly to a PC that shares sync;
+- write to the agents on the PC, answer their questions, see the terminal, the changes and the files;
 - sign in with a fingerprint instead of the password;
 - update the app from your sync server or from a PC that shares sync, keeping your records;
 - save a report to a file: it goes to Downloads → Workflowice → your login, and <kbd>Share</kbd> saves it anywhere else or sends it;
@@ -71,6 +73,12 @@ Good to know:
 - App updates through <kbd>Download and update</kbd> can come from the PC too: choose the new APK on the PC under **Phone updates** (see [How to update](#how-to-update)).
 
 ![The PC is unreachable](../../img/settings-sync-pc-offline.png)
+
+## How to work with the agents on the PC
+
+Open <kbd>Flow</kbd> → <kbd>Add computer</kbd> and scan the code that the PC shows: Settings → Access to Flow → Connect a device. The phone must have a screen lock. All the steps are in the [Flow](Flow.md) guide.
+
+![Flow on a phone](../../img/phone-flow.png)
 
 ## How to sign in with a fingerprint
 

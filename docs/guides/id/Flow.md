@@ -106,6 +106,29 @@ Agen berjalan di tmux (jika terinstal): tutup jendela atau kunci profil dan agen
 
 Setelah komputer dimatikan (atau listrik padam), atau tanpa tmux setelah aplikasi ditutup, kanal yang sedang berjalan akan dimulai lagi dengan sendirinya begitu Anda masuk, dan melanjutkan percakapannya. Kanal yang Anda hentikan dengan <kbd>Hentikan</kbd>, atau yang agennya keluar sendiri (misalnya `/exit`), tidak dipulihkan. Nonaktifkan di “Pengaturan → Flow → Pulihkan agen setelah dimulai ulang”.
 
+## Cara bekerja dengan agen di komputer lain
+
+Flow di ponsel atau PC lain menampilkan kanal komputer Anda: agen dan percakapan yang sama, bukan salinan. Agennya sendiri berjalan di komputer itu.
+
+1. Di PC tempat agen berada: Pengaturan → **Akses ke Flow** → nyalakan akses → <kbd>Hubungkan perangkat</kbd>.
+2. Di ponsel atau PC lain: <kbd>Flow</kbd> → <kbd>Tambah komputer</kbd>. Dengan ponsel, pindai kodenya; di PC, masukkan alamat dan kode.
+3. Bandingkan empat kata di kedua layar. Jika sama, pilih tingkat akses di PC dan tekan <kbd>Kata-katanya cocok, izinkan</kbd>. Jika berbeda, batalkan.
+4. Di ponsel, konfirmasi bahwa ini Anda dengan sidik jari atau kunci layar. Ponsel bertanya lagi setelah 15 menit tanpa aktivitas dan sedikitnya sekali tiap 8 jam.
+5. Pilih kanal. Di ponsel, yang menunggu Anda berada paling depan; <kbd>Ya</kbd>, <kbd>Tidak</kbd>, <kbd>Esc</kbd>, dan <kbd>Ctrl+C</kbd> ada di atas kolom, terminal dan file di bagian atas. Di PC, kanal komputer lain ada di bawah kanal Anda, dan bingkai warna plum mengingatkan ke mana tulisan Anda pergi.
+
+![Kanal komputer lain di PC](../../img/flow-remote.png)
+
+![Flow di ponsel](../../img/phone-flow.png)
+
+Perlu diketahui:
+
+- Kedua perangkat harus berada di jaringan yang sama atau di VPN Anda. Tidak ada akses lewat internet tanpa VPN.
+- Setelah PC itu dinyalakan ulang, seseorang harus membuka profil di sana.
+- Selama agen bertanya, kolom pesan dikunci agar pesan tidak menjadi jawaban yang tidak disengaja.
+- File yang Anda lampirkan dikirim ke komputer itu.
+- Notifikasi bahwa agen menunggu hanya datang selama aplikasi terbuka.
+- Dengan tingkat “Hanya melihat” Anda bisa melihat, tetapi tidak menulis.
+
 ## Cara memilih apakah Claude Code meminta izin
 
 Biasanya Claude Code bertanya di terminal sebelum menjalankan perintah atau mengubah file (kapan tepatnya ditentukan oleh pengaturannya sendiri). Di profil baru, aplikasi membiarkannya begitu. Agar ia bekerja tanpa bertanya:
@@ -282,3 +305,5 @@ Baris panjang di teks ini tidak terpotong oleh lebar layar, dan tabel dari agen 
 - **“Ini bukan arsip ekspor…”.** Pilih `.zip` yang dikirim layanan, tanpa mengekstraknya. Untuk Gemini, Takeout harus menyertakan “Aktivitas Saya”.
 - **“Percakapan dalam arsip tidak dapat dibaca…”.** Layanan mengubah format ekspornya. Laporkan di Issues di GitHub; sementara itu Anda bisa mengimpor percakapan sebagai teks: simpan sebagai file `.md` dan pilih di <kbd>Impor percakapan…</kbd>.
 - **“tanpa harga” di biaya.** Model tidak ada di tabel harga — tambahkan di “Pengaturan → Flow → Harga model”.
+- **Komputer mati atau tidak ada di jaringan.** Pastikan komputer menyala dan profilnya terbuka, kedua perangkat di jaringan atau VPN yang sama, dan firewall-nya mengizinkan port (UDP) yang tertera di Pengaturan → Akses ke Flow.
+- **“Ya” dan “Tidak” tidak berfungsi.** Aplikasi tidak mengenali pilihannya dan tidak menebak. Pilih dengan tombol di bawah pertanyaan atau buka terminal.

@@ -106,6 +106,29 @@ Les agents tournent dans tmux (s'il est installé) : fermez la fenêtre ou verr
 
 Après l'arrêt de l'ordinateur (ou une coupure de courant), ou sans tmux après la fermeture de l'application, les canaux qui tournaient redémarrent d'eux-mêmes dès que vous vous connectez et reprennent leur conversation. Les canaux que vous avez arrêtés avec <kbd>Arrêter</kbd>, ou dont l'agent s'est terminé de lui-même (par ex. `/exit`), ne sont pas restaurés. Pour désactiver : « Paramètres → Flow → Restaurer les agents après un redémarrage ».
 
+## Travailler avec les agents d'un autre ordinateur
+
+Sur le téléphone ou un autre PC, Flow montre les canaux de votre ordinateur : les mêmes agents et les mêmes conversations, pas une copie. Les agents eux-mêmes tournent sur cet ordinateur.
+
+1. Sur le PC des agents : Paramètres → **Accès à Flow** → activez l'accès → <kbd>Connecter un appareil</kbd>.
+2. Sur le téléphone ou l'autre PC : <kbd>Flow</kbd> → <kbd>Ajouter un ordinateur</kbd>. Avec le téléphone, scannez le code ; sur un PC, saisissez l'adresse et le code.
+3. Comparez les quatre mots sur les deux écrans. S'ils sont identiques, choisissez le niveau d'accès sur le PC et appuyez sur <kbd>Les mots correspondent, autoriser</kbd>. S'ils diffèrent, annulez.
+4. Sur le téléphone, confirmez que c'est vous avec l'empreinte ou le verrouillage de l'écran. Il redemande après 15 minutes sans activité et au moins toutes les 8 heures.
+5. Choisissez un canal. Sur le téléphone, ceux qui vous attendent sont en premier ; <kbd>Oui</kbd>, <kbd>Non</kbd>, <kbd>Esc</kbd> et <kbd>Ctrl+C</kbd> sont au-dessus du champ, le terminal et les fichiers en haut. Sur un PC, les canaux des autres ordinateurs sont sous les vôtres, et un cadre prune rappelle où vont vos mots.
+
+![Un canal d'un autre ordinateur sur un PC](../../img/flow-remote.png)
+
+![Flow sur le téléphone](../../img/phone-flow.png)
+
+Bon à savoir :
+
+- Les deux appareils doivent être sur le même réseau ou dans votre VPN. Il n'y a pas d'accès par internet sans VPN.
+- Après un redémarrage de ce PC, quelqu'un doit y ouvrir le profil.
+- Tant que l'agent pose une question, le champ de message est verrouillé, pour qu'un message ne devienne pas une réponse par accident.
+- Les fichiers joints sont envoyés à cet ordinateur.
+- Les notifications d'un agent qui attend n'arrivent que lorsque l'application est ouverte.
+- Avec le niveau « Lecture seule », vous pouvez regarder mais pas écrire.
+
 ## Comment choisir si Claude Code demande l'autorisation
 
 Normalement, Claude Code demande dans le terminal avant d'exécuter une commande ou de modifier un fichier (ses propres réglages décident quand exactement). Dans un nouveau profil, l'application n'y change rien. Pour qu'il travaille sans demander :
@@ -282,3 +305,5 @@ Les longues lignes de ce texte ne sont pas coupées par la largeur de l'écran, 
 - **« Ce n'est pas une archive d'export… ».** Choisissez le `.zip` envoyé par le service, sans le décompresser. Pour Gemini, le Takeout doit inclure « Mon activité ».
 - **« Impossible de lire les conversations de l'archive… ».** Le service a changé son format d'export. Signalez-le dans les Issues sur GitHub ; en attendant, vous pouvez importer la conversation sous forme de texte : enregistrez-la dans un fichier `.md` et choisissez-le dans <kbd>Importer une conversation…</kbd>.
 - **« sans prix » dans les coûts.** Le modèle n'est pas dans le tableau des prix — ajoutez-le dans « Paramètres → Flow → Prix des modèles ».
+- **L'ordinateur est éteint ou absent du réseau.** Vérifiez qu'il est allumé et que son profil est ouvert, que les deux appareils sont sur le même réseau ou VPN, et que son pare-feu laisse passer le port (UDP) indiqué dans Paramètres → Accès à Flow.
+- **« Oui » et « Non » ne marchent pas.** L'application n'a pas reconnu les options et ne devine pas. Choisissez avec les touches sous la question ou ouvrez le terminal.

@@ -4,6 +4,43 @@ All notable changes to Workflowice are documented in this file. The format is ba
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project follows
 [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Added
+
+- **Flow on your phone and on another PC** — work with the agents that run on your PC from anywhere on your network or
+  VPN: the same channels and the same conversations, not a copy. Write to an agent, answer its question with **Yes** and
+  **No**, stop it, open its terminal, look at the changes, files and git, add files from the phone. On a PC the channels
+  of your other computers stand below its own, and a plum frame shows that your words go to another computer.
+- **Settings → Access to Flow** — decide who may do that. It is off until you turn it on. A phone connects with a QR
+  code, a PC with an address and a code; you compare four words on both screens and choose **View only** or **Control**.
+  The phone asks for your fingerprint or screen lock, again after 15 minutes without activity and at least every 8 hours.
+  Every page shows who is connected, a log shows what happened, and **Revoke** cuts a device off at once.
+  **Control is full access to that PC**: anything can be typed into a terminal. There is no access over the internet
+  without a VPN, and after a restart somebody has to open the profile on that PC first.
+- **The phone installs its own updates again** — **Download and update** used to end in a folder with the file. It asks
+  for the permission once; after the update a notification leads back, and an unfinished chat message is kept. If
+  Android refuses, the file is saved to Downloads as before.
+- **Android 17: access to the local network** — the app asks for it when an address at home or in a VPN is needed.
+  Without it, sync with a PC could not connect. Older versions are asked nothing.
+
+### Changed
+
+- On the phone, Statistics and Settings are under **More** in the bottom bar.
+- A new computer in the conversation sync needs **Allow** on both computers. An unknown one used to be let in if it knew
+  the common key, so a forgotten computer could come back by itself.
+- **Forget** disconnects a computer at once and tells your other computers. PCs on 0.62–0.64 don't understand this:
+  update all of them, and until then press **Forget** on those too.
+- A code for connecting computers closes after 5 wrong attempts, and an address without a port works.
+- After you restore a backup, devices and computers have to be allowed again.
+
+### Fixed
+
+- An agent you stopped could start again by itself in the moment its session was closing.
+- Git status and changes no longer run programs named in a repository's own settings.
+- A copy of a profile on another computer gets its own key for conversation sync.
+- Small coloured text (git marks, changes, selected tabs) is readable in every style, in light and dark.
+
 ## [0.64.0] — 2026-12-24
 
 ### Added

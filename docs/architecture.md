@@ -107,8 +107,7 @@ Flow can serve more than one client: the app's window and, through `remote/`, th
 ### Remote Flow
 
 A phone or another computer works with this computer's channels over a direct, encrypted QUIC connection. The "control"
-level is as good as a shell, so the computer decides everything, in Rust, and refuses by default. There is no user
-interface for it yet.
+level is as good as a shell, so the computer decides everything, in Rust, and refuses by default.
 
 - **Messages.** `wire.rs` is a closed set of operations with one version number; an unknown operation or field is refused.
   `Op::needs` gives the level of each one in a match without a wildcard, so a new operation doesn't compile until it has
@@ -131,6 +130,12 @@ interface for it yet.
   operation by itself: after a break the page hears that the outcome is unknown. A terminal goes on from the last byte it
   has. A copy of the profile gets new keys and loses the grants, and so does one restored from a backup, which may be
   older than a revocation (`sync/install.rs`). Without an installation number neither side runs.
+- **Pages.** `src/lib/remoteStore.ts` holds one state of all computers for the list, the phone, the badge and the
+  notifications; it starts when Flow is first opened and is dropped when the profile is locked. The pages of a channel
+  (`src/components/remote/channel/`) are the same on the phone (`PhoneFlow.tsx`) and on a PC (`RemotePane.tsx`). Panels
+  that local channels have too (changes, costs, search, conversations, files) take a reader function instead of an id. Everything another
+  computer sends is untrusted: pictures only as `data:image/…`, never an address to load; no clipboard access for its
+  terminal; the terminal's own replies are not sent as input. `Yes` and `No` exist only for recognised options.
 - **One profile.** Nothing starts once the profile is being locked, and work that outlasts the lock doesn't see the next
   profile (`AppState::only_for`).
 
@@ -178,7 +183,8 @@ sync and gets a new key for conversation sync, so that two devices never share o
 
 ## Android
 
-The Android app is the same interface and core, without Flow, the tray or autostart; that desktop code is behind
+The Android app is the same interface and core, without local agents, the tray or autostart; its Flow page shows only the
+agents of other computers. That desktop code is behind
 `cfg(desktop)`, and the build refuses an APK whose library contains it (`android_check_library`). Layout depends on the window width. Reminders use system notifications, and attachments from other
 devices are downloaded when opened. The manifest asks for the minimum permissions and disables system backups.
 

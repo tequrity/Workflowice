@@ -106,6 +106,29 @@ Agenten laufen in tmux (falls installiert): Schließen Sie das Fenster oder sper
 
 Nach dem Herunterfahren des Computers (oder einem Stromausfall) oder ohne tmux nach dem Schließen der App starten Kanäle, die liefen, von selbst neu, sobald Sie sich anmelden, und setzen ihre Unterhaltung fort. Kanäle, die Sie mit <kbd>Stoppen</kbd> gestoppt haben oder deren Agent sich selbst beendet hat (z. B. `/exit`), werden nicht wiederhergestellt. Ausschalten unter „Einstellungen → Flow → Agenten nach einem Neustart wiederherstellen“.
 
+## So arbeiten Sie mit den Agenten eines anderen Computers
+
+Flow auf dem Telefon oder einem anderen PC zeigt die Kanäle Ihres Computers: dieselben Agenten und dieselben Unterhaltungen, keine Kopie. Die Agenten selbst laufen auf jenem Computer.
+
+1. Am PC mit den Agenten: Einstellungen → **Zugriff auf Flow** → Zugriff einschalten → <kbd>Gerät verbinden</kbd>.
+2. Am Telefon oder am anderen PC: <kbd>Flow</kbd> → <kbd>Computer hinzufügen</kbd>. Mit dem Telefon scannen Sie den Code, am PC geben Sie Adresse und Code ein.
+3. Vergleichen Sie die vier Wörter auf beiden Bildschirmen. Sind sie gleich, wählen Sie am PC die Zugriffsstufe und drücken <kbd>Wörter stimmen, erlauben</kbd>. Sind sie verschieden, brechen Sie ab.
+4. Bestätigen Sie am Telefon mit Fingerabdruck oder Bildschirmsperre, dass Sie es sind. Das Telefon fragt nach 15 Minuten ohne Aktivität und mindestens alle 8 Stunden erneut.
+5. Wählen Sie einen Kanal. Am Telefon stehen die wartenden zuerst; <kbd>Ja</kbd>, <kbd>Nein</kbd>, <kbd>Esc</kbd> und <kbd>Ctrl+C</kbd> sind über dem Feld, Terminal und Dateien oben. Am PC stehen die Kanäle anderer Computer unter Ihren eigenen, und ein pflaumenfarbener Rahmen erinnert daran, wohin Ihre Worte gehen.
+
+![Ein Kanal eines anderen Computers am PC](../../img/flow-remote.png)
+
+![Flow auf dem Telefon](../../img/phone-flow.png)
+
+Gut zu wissen:
+
+- Beide Geräte müssen im selben Netzwerk oder in Ihrem VPN sein. Über das Internet ohne VPN gibt es keinen Zugriff.
+- Nach einem Neustart jenes PCs muss dort jemand das Profil öffnen.
+- Solange der Agent etwas fragt, ist das Nachrichtenfeld gesperrt, damit eine Nachricht nicht versehentlich zur Antwort wird.
+- Angehängte Dateien werden an jenen Computer gesendet.
+- Meldungen, dass ein Agent wartet, kommen nur, solange die App geöffnet ist.
+- Mit der Stufe „Nur ansehen“ können Sie zusehen, aber nicht schreiben.
+
 ## So legen Sie fest, ob Claude Code um Erlaubnis fragt
 
 Normalerweise fragt Claude Code im Terminal, bevor es einen Befehl ausführt oder eine Datei ändert (wann genau, bestimmen seine eigenen Einstellungen). In einem neuen Profil lässt die App das so. Damit es ohne Rückfragen arbeitet:
@@ -282,3 +305,5 @@ Lange Zeilen sind in diesem Text nicht durch den Bildschirmumbruch zerteilt, und
 - **„Das ist kein Exportarchiv…“.** Wählen Sie die `.zip`, die der Dienst geschickt hat, ohne sie zu entpacken. Für Gemini muss der Takeout „Meine Aktivitäten“ enthalten.
 - **„Die Gespräche im Archiv konnten nicht gelesen werden…“.** Der Dienst hat sein Exportformat geändert. Melden Sie es unter Issues auf GitHub; bis dahin können Sie die Unterhaltung als Text importieren: Speichern Sie sie als `.md`-Datei und wählen Sie sie unter <kbd>Gespräch importieren…</kbd>.
 - **„kein Preis“ bei den Kosten.** Das Modell fehlt in der Preistabelle — fügen Sie es unter „Einstellungen → Flow → Modellpreise“ hinzu.
+- **Der Computer ist aus oder nicht im Netzwerk.** Prüfen Sie, ob er eingeschaltet und sein Profil geöffnet ist, ob beide Geräte im selben Netzwerk oder VPN sind und ob seine Firewall den Port (UDP) durchlässt, der unter Einstellungen → Zugriff auf Flow steht.
+- **„Ja“ und „Nein“ funktionieren nicht.** Die App hat die Optionen nicht erkannt und rät nicht. Wählen Sie mit den Tasten unter der Frage oder öffnen Sie das Terminal.

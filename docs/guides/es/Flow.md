@@ -106,6 +106,29 @@ Los agentes funcionan en tmux (si está instalado): cierra la ventana o bloquea 
 
 Después de apagar el equipo (o de un corte de luz), o sin tmux tras cerrar la app, los canales que estaban en marcha se vuelven a iniciar solos en cuanto entras y continúan su conversación. Los canales que detuviste con <kbd>Detener</kbd>, o cuyo agente terminó solo (p. ej., `/exit`), no se restauran. Desactívalo en «Ajustes → Flow → Restaurar agentes tras reiniciar».
 
+## Cómo trabajar con los agentes de otro ordenador
+
+Flow en el teléfono o en otro PC muestra los canales de tu ordenador: los mismos agentes y las mismas conversaciones, no una copia. Los agentes funcionan en ese ordenador.
+
+1. En el PC con los agentes: Ajustes → **Acceso a Flow** → activa el acceso → <kbd>Conectar un dispositivo</kbd>.
+2. En el teléfono o en el otro PC: <kbd>Flow</kbd> → <kbd>Añadir ordenador</kbd>. Con el teléfono escanea el código; en un PC introduce la dirección y el código.
+3. Compara las cuatro palabras en ambas pantallas. Si son iguales, elige en el PC el nivel de acceso y pulsa <kbd>Las palabras coinciden, permitir</kbd>. Si son distintas, cancela.
+4. En el teléfono confirma que eres tú con la huella o el bloqueo de pantalla. Vuelve a preguntar tras 15 minutos sin actividad y al menos una vez cada 8 horas.
+5. Elige un canal. En el teléfono van primero los que te esperan; <kbd>Sí</kbd>, <kbd>No</kbd>, <kbd>Esc</kbd> y <kbd>Ctrl+C</kbd> están sobre el campo, y el terminal y los archivos, arriba. En un PC los canales de otros ordenadores están debajo de los tuyos, y un marco color ciruela recuerda adónde van tus palabras.
+
+![Un canal de otro ordenador en un PC](../../img/flow-remote.png)
+
+![Flow en el teléfono](../../img/phone-flow.png)
+
+Conviene saber:
+
+- Ambos dispositivos deben estar en la misma red o en tu VPN. No hay acceso por internet sin VPN.
+- Después de reiniciar ese PC, alguien tiene que abrir el perfil en él.
+- Mientras el agente pregunta algo, el campo de mensaje está bloqueado para que un mensaje no se convierta en una respuesta accidental.
+- Los archivos que adjuntas se envían a ese ordenador.
+- Los avisos de que un agente espera llegan solo mientras la aplicación está abierta.
+- Con el nivel «Solo ver» puedes mirar, pero no escribir.
+
 ## Cómo elegir si Claude Code pide permiso
 
 Normalmente Claude Code pregunta en el terminal antes de ejecutar un comando o cambiar un archivo (sus propios ajustes deciden cuándo). En un perfil nuevo la app lo deja así. Para que trabaje sin preguntar:
@@ -282,3 +305,5 @@ Las líneas largas de este texto no están cortadas por el ancho de la pantalla,
 - **«No es un archivo de exportación…».** Elige el `.zip` que envió el servicio, sin descomprimirlo. Para Gemini, el Takeout debe incluir «Mi actividad».
 - **«No se pudieron leer las conversaciones del archivo…».** El servicio cambió su formato de exportación. Avísalo en Issues en GitHub; mientras tanto puedes importar la conversación como texto: guárdala como archivo `.md` y elígela en <kbd>Importar una conversación…</kbd>.
 - **«sin precio» en los gastos.** El modelo no está en la tabla de precios: añádelo en «Ajustes → Flow → Precios de modelos».
+- **El ordenador está apagado o fuera de la red.** Comprueba que esté encendido y con el perfil abierto, que ambos dispositivos estén en la misma red o VPN y que su cortafuegos deje pasar el puerto (UDP) indicado en Ajustes → Acceso a Flow.
+- **«Sí» y «No» no funcionan.** La aplicación no reconoció las opciones y no adivina. Elige con las teclas bajo la pregunta o abre el terminal.
