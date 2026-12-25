@@ -85,6 +85,9 @@ async function section(name) {
   await page.getByRole("dialog").getByRole("button", { name }).click();
 }
 
+/** Whether the spare way has put the update where the user looks for it. */
+const savedUpdate = async () => /Workflowice-update\.apk/.test(await sh("ls /sdcard/Download"));
+
 /** The selfupdate phase; `hub` and `invoke` are from the hub phase. */
 async function selfUpdate(hub, invoke) {
   const DRAFT = "Недописане перед оновленням";
@@ -138,6 +141,19 @@ async function selfUpdate(hub, invoke) {
   await button.waitFor({ timeout: 60_000 });
   const before = await installedAt();
   const pid = await pidOf();
+  // The spare way, without the permission to install: the file goes to Downloads and that folder opens.
+  await button.click();
+  await sh("rm -f /sdcard/Download/Workflowice-update*.apk"); // of an earlier run
+  await page.getByRole("button", { name: "Зберегти файл у «Завантаження»" }).click();
+  const inDownloads = async () => /documentsui|downloads/i.test(await topWindow());
+  check(await until(inDownloads, 90_000), "APK downloaded from the PC and verified — the Downloads folder opened");
+  check(await savedUpdate(), "the update is in Downloads under its usual name");
+  for (let i = 0; i < 3 && (await inDownloads()); i++) {
+    await sh("input keyevent 4");
+    await sleep(1_500);
+  }
+  check(await appears(page.getByText(/Workflowice-update\.apk — у/)), "back in the app: it says where the file is");
+  check((await pidOf()) === pid, "app is alive after the Downloads folder");
   await button.click();
   await page.getByRole("button", { name: "Відкрити налаштування Android" }).click();
   check(
@@ -423,8 +439,8 @@ if (phase === "hub" || phase === "selfupdate") {
   check((await hub(`has ${PH}`, 90_000)).ok, "entry from the phone reached the PC profile");
 
   // Update from the PC: it serves an APK of a newer version, and the phone shows it in "About". Without the permission
-  // to install, the spare way: download, verify the SHA-256, put the file into Downloads and open that folder. The APK is
-  // a fake without a signature, so with the permission the app must refuse it. A real installation: selfupdate.
+  // to install, the app offers to save the file instead. The APK is a fake without a signature, so the app must refuse it
+  // both ways. A real file, saved and installed: selfupdate.
   check((await hub("apk 99.0.0 99000000")).ok, "PC serves APK version 99.0.0");
   await section("Налаштування");
   await page.getByRole("button", { name: "Про програму" }).click();
@@ -443,45 +459,17 @@ if (phase === "hub" || phase === "selfupdate") {
     await appears(page.getByText(/Дозволити з цього джерела/)),
     "without the permission to install, the app explains it first",
   );
+  await sh("rm -f /sdcard/Download/Workflowice-update*.apk"); // of an earlier run
   await page.getByRole("button", { name: "Зберегти файл у «Завантаження»" }).click();
-  const downloads = async (ms) => {
-    for (const end = Date.now() + ms; Date.now() < end;) {
-      const top = String(await device.shell("dumpsys activity activities"))
-        .split("\n")
-        .filter((l) => /ResumedActivity/.test(l))
-        .join(" ");
-      if (/documentsui|downloads/i.test(top)) return true;
-      await new Promise((r) => setTimeout(r, 1_000));
-    }
-    return false;
-  };
-  check(await downloads(90_000), "APK downloaded from the PC and verified — the Downloads folder opened");
-  check(
-    /Workflowice-update\.apk/.test(String(await device.shell("ls /sdcard/Download"))),
-    "the update is in Downloads under its usual name",
-  );
-  await device.shell("input keyevent 4");
-  await new Promise((r) => setTimeout(r, 1_500));
-  if (await downloads(1_000)) {
-    await device.shell("input keyevent 4");
-    await new Promise((r) => setTimeout(r, 1_500));
-  }
-  check(
-    await page.getByText(/Workflowice-update\.apk — у/).isVisible(),
-    "back in the app: it says where the update file is",
-  );
-  check(
-    String(await device.shell("pidof org.workflowice.Workflowice")).trim() !== "",
-    "app is alive after the Downloads folder",
-  );
+  const foreign = page.getByText(/файл не від цієї програми/);
+  check(await appears(foreign, 90_000), "an APK with a foreign signature is not even saved for the user");
+  check(!(await savedUpdate()), "nothing in Downloads");
   await device.shell("appops set org.workflowice.Workflowice REQUEST_INSTALL_PACKAGES allow");
   if (!(await pidOf())) throw new Error("the app was closed by appops");
   await page.getByRole("button", { name: "Завантажити й оновити" }).click();
+  check(await until(async () => !(await foreign.isVisible()), 10_000), "a new attempt begins");
   await tapNative(/permission_allow_button/, 8_000); // notifications, Android 13+
-  check(
-    await appears(page.getByText(/файл не від цієї програми/), 90_000),
-    "an APK with a foreign signature is refused, not installed",
-  );
+  check(await appears(foreign, 90_000), "an APK with a foreign signature is refused, not installed");
   // On a phone an open settings section replaces the list: go back to the list.
   await page.getByRole("button", { name: "Назад" }).first().click();
 
