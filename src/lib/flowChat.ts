@@ -117,12 +117,15 @@ function words(it: FeedItem): string {
   }
 }
 
+/** What a line says, also without the number of a diff's line and without a tool's name on the screen ("Update(a.ts)"). */
+const readings = (l: string): string[] =>
+  [l, l.replace(/^[^\p{L}\p{N}]*\d+\s+/u, ""), l.replace(/^[^\p{L}\p{N}]*\p{L}[\p{L} ]*\(/u, "")].map(bare);
+
 /** The first line below the last one the conversation already has; 0 if it has none of them. */
 function unknownFrom(screen: string[], items: FeedItem[], end: number): number {
   const known = bare(items.slice(-40).map(words).join(" "));
   for (let i = end - 1; i >= 0; i--) {
-    const l = bare(screen[i]);
-    if (l.length >= SURE && known.includes(l)) return i + 1;
+    if (readings(screen[i]).some((l) => l.length >= SURE && known.includes(l))) return i + 1;
   }
   return 0;
 }

@@ -86,6 +86,23 @@ describe("what only the agent's screen has", () => {
     ];
     expect(liveLines(screen, items)).toEqual(["● Of 12 tests, 11 pass so far", "  ☐ Fix the last one"]);
   });
+  it("doesn't repeat an edit whose diff the conversation has, though the screen numbers its lines", () => {
+    const edit: FeedItem = {
+      kind: "action",
+      id: "t",
+      tool: "edit",
+      name: "Edit",
+      detail: "/p/src/discount.ts",
+      output: "ok",
+      diff: "-return total;\n+return total * factor;",
+      failed: false,
+      at: null,
+    };
+    const head = ["● Update(src/discount.ts)", "  ⎿  Added 1 line, removed 1 line"];
+    const diff = ["     4 - return total;", "     4 + return total * factor;"];
+    expect(liveLines([...head, ...diff, "", ...field], [...items, edit])).toEqual([]);
+    expect(liveLines([head[0], "  ⎿  Waiting…", ...field], [...items, edit])).toEqual(["  ⎿  Waiting…"]);
+  });
   it("is nothing once the conversation has it all", () => {
     expect(liveLines(["● I will run the tests", "  now and tell you.", "", ...field], items)).toEqual([]);
   });
