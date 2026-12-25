@@ -46,6 +46,7 @@ class MainActivity : TauriActivity() {
     webView.addJavascriptInterface(QrScan(this, webView), "WfScan")
     webView.addJavascriptInterface(SelfUpdate(this, webView), "WfUpdate")
     webView.addJavascriptInterface(LocalNetwork(this, webView), "WfLocalNetwork")
+    webView.addJavascriptInterface(SecureScreen(this), "WfSecure")
     // The release build check on the emulator (android test) drives the page via DevTools. The published app isn't
     // debuggable (the build checks this), so nothing can attach to it.
     if (applicationInfo.flags and ApplicationInfo.FLAG_DEBUGGABLE != 0) WebView.setWebContentsDebuggingEnabled(true)
@@ -91,6 +92,7 @@ class MainActivity : TauriActivity() {
   override fun onCreate(savedInstanceState: Bundle?) {
     enableEdgeToEdge()
     super.onCreate(savedInstanceState)
+    SecureScreen.apply(this)
     SelfUpdate.hideUpdated(this)
     // Android 15+ draws the app under the status bar and navigation buttons (edge-to-edge). The page must not go under
     // them, and the keyboard must not cover the chat input. System bar and keyboard insets are handled here, natively,

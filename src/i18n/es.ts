@@ -763,6 +763,62 @@ export const es: Record<Key, string> = {
   "upd.install": "Descargar y actualizar",
   "upd.downloading": "Descargando…",
   "upd.toast": "Workflowice {v} está disponible — Ajustes → Acerca de",
+  "pair.add": "Añadir ordenador",
+  "pair.aim": "Apunta la cámara al código del PC:",
+  "pair.where": "Ajustes → Acceso a Flow → Conectar un dispositivo",
+  "pair.scan": "Escanear el código",
+  "pair.scanOnly": "La cámara es solo para este código: las imágenes no se guardan ni se envían.",
+  "pair.camDenied":
+    "No hay acceso a la cámara. Permítelo para Workflowice en los ajustes de Android o introduce la dirección y el código a mano.",
+  "pair.noCamera": "La cámara no está disponible: no hay o está en uso. Introduce la dirección y el código a mano.",
+  "pair.byHand": "Introducir la dirección y el código",
+  "pair.handHint": "Ese ordenador muestra la dirección y el código:",
+  "pair.address": "Dirección",
+  "pair.code": "Código",
+  "pair.connect": "Conectar",
+  "pair.connecting": "Conectando con el ordenador…",
+  "pair.to": "Conexión con «{name}»",
+  "pair.same": "¿Aparecen las mismas palabras en la pantalla del PC?",
+  "pair.ifSame": "Si es así, elige en el PC el nivel de acceso y pulsa «Las palabras coinciden, permitir».",
+  "pair.notSecret": "Las palabras solo hacen falta ahora y no son un secreto.",
+  "pair.yes": "Sí, las palabras son las mismas",
+  "pair.waiting": "Esperando el permiso del PC",
+  "pair.allowed": "Permitido en el PC",
+  "pair.open": "Abrir",
+  "pair.differ": "Las palabras son distintas: cancelar",
+  "pair.cancelled": "Conexión cancelada",
+  "pair.cancelledWhy":
+    "El código del PC también se ha cerrado. Que las palabras sean distintas significa que alguien pudo interferir en la conexión. Inténtalo de nuevo en una red de confianza.",
+  "pair.failed": "No se ha podido conectar",
+  "pair.helpOffline":
+    "Comprueba que el PC está encendido y su perfil abierto, que ambos dispositivos están en la misma red o VPN y que el cortafuegos del PC permite Workflowice.",
+  "pair.helpNew": "Abre una conexión nueva en el PC: cada código sirve una sola vez.",
+  "pair.retry": "Intentar de nuevo",
+  "pair.lockTitle": "Abrir «{name}»",
+  "pair.lockText": "Confirma que eres tú: con la huella o el bloqueo de pantalla del teléfono.",
+  "pair.lockFinger": "Confirma con la huella que eres tú.",
+  "pair.confirm": "Confirmar",
+  "pair.asks":
+    "Preguntamos tras 15 minutos sin actividad y al menos una vez cada 8 horas. Hasta entonces, las conversaciones están ocultas.",
+  "pair.noLock":
+    "El teléfono no tiene bloqueo de pantalla. Activa un PIN, patrón o contraseña en los ajustes de Android e inténtalo de nuevo.",
+  "pair.noFinger":
+    "Esta versión de Android necesita una huella. Añádela en los ajustes de Android e inténtalo de nuevo.",
+  "pair.unsupported":
+    "Este teléfono no puede confirmar de forma fiable que eres tú, así que no puede abrir Flow en un PC.",
+  "pair.keyLost":
+    "La clave protegida del teléfono ya no es válida: han cambiado las huellas o el bloqueo de pantalla. Añade este ordenador de nuevo.",
+  "pair.lockout": "Demasiados intentos. Espera medio minuto e inténtalo de nuevo.",
+  "pair.lockoutLong": "La huella está bloqueada. Bloquea la pantalla, desbloquéala con tu código e inténtalo de nuevo.",
+  "pair.interrupted": "Android ha cerrado la ventana de confirmación. Inténtalo de nuevo.",
+  "pair.busy": "La ventana de confirmación ya está abierta. Responda primero en ella.",
+  "pair.rejected":
+    "El ordenador no ha aceptado la confirmación. Inténtalo de nuevo; si no funciona, añade este ordenador otra vez.",
+  "pair.notConfirmed": "No se ha podido confirmar. Inténtalo de nuevo.",
+  "pair.netWhy":
+    "El ordenador está en una dirección de tu red local o VPN. Android 17 y posteriores solo dejan entrar ahí a una aplicación con tu permiso. Ahora Android preguntará por el acceso a dispositivos cercanos: pulsa «Permitir».",
+  "pair.netDenied":
+    "Android no deja entrar a la aplicación en la red local, así que no puede conectarse a un ordenador de esa red.",
   "sync.link": "Cadena de conexión",
   "sync.scan": "Escanear QR del PC",
   "sync.scanHint":

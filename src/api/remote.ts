@@ -102,6 +102,27 @@ export const remoteHost = {
 export type RemoteComputer = { id: string; name: string; level: RemoteLevel; added: number; lastSeen: number | null };
 /** `confirm`: the person must confirm their presence before anything else. */
 export type RemoteProbe = { ms: number; level: RemoteLevel; confirm: boolean };
+/** How confirming the person's presence ended; the same names as in src-tauri/src/remote/presence.rs. */
+export type PresenceEnd =
+  | "confirmed"
+  | "cancelled"
+  /** Too many wrong fingers: for half a minute, and until the phone is unlocked with its code. */
+  | "lockout"
+  | "lockoutLong"
+  /** No screen lock; no fingerprint on Android 9 and 10, where only that will do; the phone can't at all. */
+  | "noLock"
+  | "noFingerprint"
+  | "unsupported"
+  /** The key is no longer valid: add the computer again. */
+  | "keyLost"
+  /** Android closed the question; another question is open. */
+  | "interrupted"
+  | "busy"
+  /** The computer didn't accept it: too late, or it knows another key of this phone. */
+  | "rejected"
+  | "failed";
+/** `problem`: what has to be put right first. `code`: the screen lock will do, too, not only a fingerprint. */
+export type PresenceState = { problem: PresenceEnd | null; code: boolean };
 export type RemoteOffer = { name: string; words: [string, string, string, string] };
 
 export type RemoteChannel = {
@@ -313,14 +334,13 @@ export const remote = {
   computers: () => invoke<RemoteComputer[]>("remote_computers"),
   /** One computer; ask about several at once and show whoever answers first. */
   probe: (computer: string) => invoke<RemoteProbe>("remote_probe", { computer }),
-  /** `confirmKey`: the phone's public key for confirming presence, Base64. */
-  pairQr: (text: string, name: string, confirmKey: string) =>
-    invoke<RemoteOffer>("remote_pair_start", { text, name, confirmKey }),
-  pairCode: (address: string, code: string, name: string, confirmKey: string | null) =>
-    invoke<RemoteOffer>("remote_pair_start", { address, code, name, confirmKey }),
+  /** `name`: what this device calls itself, "" for its usual name. A phone's key for confirming comes from the core. */
+  pairQr: (text: string, name: string) => invoke<RemoteOffer>("remote_pair_start", { text, name }),
+  pairCode: (address: string, code: string, name: string) =>
+    invoke<RemoteOffer>("remote_pair_start", { address, code, name }),
   /**
    * The words are the same. Waits for the person at the computer. Error `remote_pair_again`: this device was revoked
-   * and has a new key now; make a new key for confirming too (`confirmKey`), and pair from the beginning.
+   * and has new keys now: pair from the beginning.
    */
   pairConfirm: () => invoke<RemoteComputer>("remote_pair_confirm"),
   pairCancel: () => invoke<void>("remote_pair_cancel"),
@@ -329,9 +349,10 @@ export const remote = {
     const answer = await invoke<RemoteOps[K][1]>("remote_call", { computer, op: { [op]: args } });
     return Object.values(answer)[0] as Inside<RemoteOps[K][1]>;
   },
-  /** What the phone's key must sign, Base64. */
-  challenge: (computer: string) => invoke<string>("remote_challenge", { computer }),
-  confirm: (computer: string, signature: string) => invoke<void>("remote_confirm", { computer, signature }),
+  /** Phone: whether it can confirm that the person is there. Use lib/presence.ts. */
+  presenceState: () => invoke<PresenceState>("remote_presence_state"),
+  /** Phone: Android asks the person and the core tells the computer. Use lib/presence.ts. */
+  presence: (computer: string) => invoke<PresenceEnd>("remote_presence", { computer }),
   attach: (
     computer: string,
     channel: string,

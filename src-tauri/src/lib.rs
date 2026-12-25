@@ -375,6 +375,9 @@ pub fn run() {
     // Phone only: fingerprint unlock.
     #[cfg(mobile)]
     let builder = builder.plugin(tauri_plugin_biometric::init());
+    // Phone only: the hardware key that confirms the person's presence to a computer.
+    #[cfg(target_os = "android")]
+    let builder = builder.plugin(remote::presence::plugin());
     builder
         .plugin(log_plugin())
         .plugin(tauri_plugin_dialog::init())
@@ -781,8 +784,8 @@ pub fn run() {
             remote::client_commands::remote_pair_confirm,
             remote::client_commands::remote_pair_cancel,
             remote::client_commands::remote_call,
-            remote::client_commands::remote_challenge,
-            remote::client_commands::remote_confirm,
+            remote::client_commands::remote_presence_state,
+            remote::client_commands::remote_presence,
             remote::client_commands::remote_attach,
             remote::client_commands::remote_input,
             remote::client_commands::remote_resize,

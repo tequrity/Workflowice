@@ -152,8 +152,23 @@ pub async fn profile_rename(state: S<'_>, id: String, name: String) -> AppResult
 }
 
 #[tauri::command]
-pub async fn profile_delete(state: S<'_>, id: String, password: String) -> AppResult<()> {
-    state.delete_profile(&id, &password)
+pub async fn profile_delete(
+    app: AppHandle,
+    state: S<'_>,
+    id: String,
+    password: String,
+) -> AppResult<()> {
+    state.delete_profile(&id, &password)?;
+    // The phone's hardware key goes with its profile.
+    #[cfg(target_os = "android")]
+    {
+        use crate::remote::presence::{Keys, Phone};
+        use tauri::Manager;
+        app.state::<Phone>().forget(&id).await;
+    }
+    #[cfg(not(target_os = "android"))]
+    let _ = app;
+    Ok(())
 }
 
 #[tauri::command]

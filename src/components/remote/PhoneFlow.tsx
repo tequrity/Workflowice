@@ -7,13 +7,14 @@ import { useT, type Key } from "../../i18n";
 import { hasChat, pickChannel, remoteState, waitingFirst, type RemoteViewKind } from "../../lib/remoteFlow";
 import { setWatched } from "../../lib/remotePick";
 import { confirmed, refreshComputers, useStations, type Station } from "../../lib/remoteStore";
+import { useSecureScreen } from "../../lib/secureScreen";
 import { useSaved } from "../../lib/useSaved";
 import { useApp } from "../../state/app";
 import type { MenuItem } from "../ActionMenu";
 import { Icon, type IconName } from "../Icon";
 import { Modal } from "../ui";
-import { AddComputer } from "./AddComputer";
-import { ConfirmPresence } from "./ConfirmPresence";
+import { AddComputer } from "./pair/AddComputer";
+import { ConfirmPresence } from "./pair/ConfirmPresence";
 import { NewRemoteChannel } from "./NewRemoteChannel";
 import { RemoteFiles } from "./channel/RemoteFiles";
 import { agentWord } from "./RemoteGroups";
@@ -33,9 +34,14 @@ export const pickStation = (list: Station[], id: string | undefined): Station | 
   list[0] ??
   null;
 
+/** Nothing is drawn until Android has closed the window to screenshots and the list of recent apps. */
 export function PhoneFlow() {
+  return useSecureScreen() ? <Unlocked /> : <div className="remote-phone" />;
+}
+
+function Unlocked() {
   const t = useT();
-  const { settings, setSetting, setHelpOpen } = useApp();
+  const { settings, setSetting, setHelpOpen, dark } = useApp();
   const stations = useStations(true);
   const [saved, setSaved, picked] = useSaved<Saved>(savedOf(settings.remoteOpen));
   const [view, setView] = useState<RemoteViewKind>("chat");
@@ -69,6 +75,7 @@ export function PhoneFlow() {
     return (
       <div className="remote-phone">
         <AddComputer
+          dark={dark}
           onCancel={() => setAdding(false)}
           onDone={(c) => {
             setAdding(false);
@@ -175,7 +182,12 @@ export function PhoneFlow() {
         </button>
       </header>
       {station.contact === "confirm" ? (
-        <ConfirmPresence key={computer} computer={station.computer} onDone={() => confirmed(computer)} />
+        <ConfirmPresence
+          key={computer}
+          computer={station.computer}
+          onConfirmed={() => confirmed(computer)}
+          onAddAgain={() => setAdding(true)}
+        />
       ) : !shown ? (
         <div className="remote-stage pad">
           <Unreachable station={station} />

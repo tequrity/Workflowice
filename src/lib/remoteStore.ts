@@ -14,6 +14,7 @@ import {
   type RemoteLevel,
   type RemoteNews,
 } from "../api/remote";
+import { isAndroid } from "./platform";
 import { codeOf } from "./remoteFlow";
 
 export type Contact =
@@ -181,8 +182,14 @@ export function startRemote(): void {
     if (mine === life) onNews(e.payload);
   });
   const timer = setInterval(ageContacts, 2000);
+  // Android freezes an app in the background and its connections die unnoticed; back on the screen, ask again at once.
+  const back = () => {
+    if (document.visibilityState === "visible") void remote.wake().catch(() => {});
+  };
+  if (isAndroid()) document.addEventListener("visibilitychange", back);
   stop = () => {
     clearInterval(timer);
+    document.removeEventListener("visibilitychange", back);
     void off.then((f) => f());
   };
   // Listening first: the first news come right after `watch`.

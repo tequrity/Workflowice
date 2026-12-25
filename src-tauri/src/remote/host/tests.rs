@@ -90,6 +90,15 @@ struct Pc {
 
 impl Pc {
     fn new(times: Times) -> Self {
+        Self::with(Config {
+            ips: || vec![Ipv4Addr::LOCALHOST],
+            bind: Ipv4Addr::LOCALHOST,
+            times,
+            ..Config::default()
+        })
+    }
+
+    fn with(config: Config) -> Self {
         // With tmux where this computer has it.
         let tmux = crate::flow::tmux::find(&crate::flow::agents::shell_env()).is_some();
         let b = bench(tmux);
@@ -108,12 +117,7 @@ impl Pc {
         let host = RemoteHost::new(
             b.flow.clone(),
             own.clone(),
-            Config {
-                ips: || vec![Ipv4Addr::LOCALHOST],
-                bind: Ipv4Addr::LOCALHOST,
-                times,
-                ..Config::default()
-            },
+            config,
             Handle::current(),
             Arc::new(move || {
                 n.fetch_add(1, Ordering::SeqCst);
@@ -302,6 +306,9 @@ macro_rules! test {
         async fn $name() $body
     };
 }
+
+mod live;
+mod presence;
 
 test!(a_view_device_gets_only_the_looking_operations, {
     let pc = Pc::on().await;

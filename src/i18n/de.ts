@@ -769,6 +769,63 @@ export const de: Record<Key, string> = {
   "upd.install": "Herunterladen und aktualisieren",
   "upd.downloading": "Wird heruntergeladen…",
   "upd.toast": "Workflowice {v} ist verfügbar — Einstellungen → Info",
+  "pair.add": "Computer hinzufügen",
+  "pair.aim": "Richten Sie die Kamera auf den Code am PC:",
+  "pair.where": "Einstellungen → Zugriff auf Flow → Gerät verbinden",
+  "pair.scan": "Code scannen",
+  "pair.scanOnly": "Die Kamera dient nur diesem Code: Bilder werden weder gespeichert noch gesendet.",
+  "pair.camDenied":
+    "Kein Zugriff auf die Kamera. Erlauben Sie ihn für Workflowice in den Android-Einstellungen oder geben Sie Adresse und Code von Hand ein.",
+  "pair.noCamera":
+    "Die Kamera ist nicht verfügbar: Es gibt keine oder sie wird verwendet. Geben Sie Adresse und Code von Hand ein.",
+  "pair.byHand": "Adresse und Code eingeben",
+  "pair.handHint": "Adresse und Code zeigt der andere Computer:",
+  "pair.address": "Adresse",
+  "pair.code": "Code",
+  "pair.connect": "Verbinden",
+  "pair.connecting": "Verbindung zum Computer wird hergestellt…",
+  "pair.to": "Verbindung mit „{name}“",
+  "pair.same": "Stehen dieselben Wörter auf dem PC-Bildschirm?",
+  "pair.ifSame": "Wenn ja, wählen Sie am PC die Zugriffsstufe und drücken Sie „Wörter stimmen, erlauben“.",
+  "pair.notSecret": "Die Wörter werden nur jetzt gebraucht und sind kein Geheimnis.",
+  "pair.yes": "Ja, die Wörter sind gleich",
+  "pair.waiting": "Warten auf die Erlaubnis am PC",
+  "pair.allowed": "Am PC erlaubt",
+  "pair.open": "Öffnen",
+  "pair.differ": "Die Wörter sind verschieden: abbrechen",
+  "pair.cancelled": "Verbindung abgebrochen",
+  "pair.cancelledWhy":
+    "Der Code am PC ist ebenfalls geschlossen. Verschiedene Wörter bedeuten, dass sich jemand in die Verbindung eingeschaltet haben könnte. Versuchen Sie es in einem Netzwerk erneut, dem Sie vertrauen.",
+  "pair.failed": "Verbindung nicht möglich",
+  "pair.helpOffline":
+    "Prüfen Sie, ob der PC eingeschaltet und das Profil geöffnet ist, ob beide Geräte im selben Netzwerk oder VPN sind und ob die Firewall des PCs Workflowice durchlässt.",
+  "pair.helpNew": "Öffnen Sie am PC eine neue Verbindung: Jeder Code gilt nur einmal.",
+  "pair.retry": "Erneut versuchen",
+  "pair.lockTitle": "„{name}“ öffnen",
+  "pair.lockText": "Bestätigen Sie, dass Sie es sind: mit Fingerabdruck oder Bildschirmsperre des Telefons.",
+  "pair.lockFinger": "Bestätigen Sie mit dem Fingerabdruck, dass Sie es sind.",
+  "pair.confirm": "Bestätigen",
+  "pair.asks":
+    "Wir fragen nach 15 Minuten ohne Aktivität und mindestens alle 8 Stunden. Bis dahin sind die Unterhaltungen hier verborgen.",
+  "pair.noLock":
+    "Das Telefon hat keine Bildschirmsperre. Richten Sie in den Android-Einstellungen PIN, Muster oder Passwort ein und versuchen Sie es erneut.",
+  "pair.noFinger":
+    "Diese Android-Version braucht einen Fingerabdruck. Fügen Sie ihn in den Android-Einstellungen hinzu und versuchen Sie es erneut.",
+  "pair.unsupported":
+    "Dieses Telefon kann nicht zuverlässig bestätigen, dass Sie es sind, und kann Flow auf einem PC daher nicht öffnen.",
+  "pair.keyLost":
+    "Der geschützte Schlüssel des Telefons ist nicht mehr gültig: Fingerabdrücke oder Bildschirmsperre wurden geändert. Fügen Sie diesen Computer erneut hinzu.",
+  "pair.lockout": "Zu viele Versuche. Warten Sie eine halbe Minute und versuchen Sie es erneut.",
+  "pair.lockoutLong":
+    "Der Fingerabdruck ist gesperrt. Sperren Sie den Bildschirm, entsperren Sie ihn mit Ihrem Code und versuchen Sie es erneut.",
+  "pair.interrupted": "Android hat das Bestätigungsfenster geschlossen. Versuchen Sie es erneut.",
+  "pair.busy": "Das Bestätigungsfenster ist bereits geöffnet. Antworten Sie zuerst dort.",
+  "pair.rejected":
+    "Der Computer hat die Bestätigung nicht angenommen. Versuchen Sie es erneut; hilft das nicht, fügen Sie diesen Computer neu hinzu.",
+  "pair.notConfirmed": "Bestätigung nicht möglich. Versuchen Sie es erneut.",
+  "pair.netWhy":
+    "Der Computer hat eine Adresse in Ihrem lokalen Netzwerk oder VPN. Ab Android 17 darf eine App nur mit Ihrer Erlaubnis dorthin. Android fragt jetzt nach dem Zugriff auf Geräte in der Nähe: Drücken Sie „Zulassen“.",
+  "pair.netDenied": "Android lässt die App nicht ins lokale Netzwerk, daher ist ein Computer dort nicht erreichbar.",
   "sync.link": "Verbindungszeichenfolge",
   "sync.scan": "QR vom PC scannen",
   "sync.scanHint":

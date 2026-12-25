@@ -18,10 +18,17 @@ vi.mock("./channel/RemoteStage", () => ({
   ),
 }));
 vi.mock("./channel/RemoteFiles", () => ({ RemoteFiles: () => <p>files</p> }));
-vi.mock("./ConfirmPresence", () => ({
-  ConfirmPresence: ({ onDone }: { onDone: () => void }) => <button onClick={onDone}>confirm me</button>,
+vi.mock("./pair/ConfirmPresence", () => ({
+  ConfirmPresence: (p: { onConfirmed: () => void; onAddAgain: () => void }) => (
+    <>
+      <button onClick={p.onConfirmed}>confirm me</button>
+      <button onClick={p.onAddAgain}>add again</button>
+    </>
+  ),
 }));
-vi.mock("./AddComputer", () => ({ AddComputer: () => <p>adding</p> }));
+vi.mock("./pair/AddComputer", () => ({ AddComputer: () => <p>adding</p> }));
+let secure = true;
+vi.mock("../../lib/secureScreen", () => ({ useSecureScreen: () => secure }));
 const setSetting = vi.fn<(...a: unknown[]) => Promise<unknown>>(async () => {});
 const app = {
   settings: {} as Record<string, unknown>,
@@ -41,6 +48,7 @@ const show = async () => {
 beforeEach(() => {
   vi.clearAllMocks();
   app.settings = {};
+  secure = true;
   stations = [
     station("a", { channels: [channel("api"), channel("shop", { waiting: true }), channel("sh", { agent: null })] }),
     station("b", { channels: [channel("video")] }),
@@ -63,6 +71,19 @@ describe("Flow on a phone", () => {
     expect(container.textContent).not.toContain("stage");
     fireEvent.click(screen.getByText("confirm me"));
     expect(confirmed).toHaveBeenCalledWith("a");
+  });
+
+  it("draws nothing while the window is not protected from screenshots", async () => {
+    secure = false;
+    const { container } = await show();
+    expect(container.textContent).toBe("");
+  });
+
+  it("leads to adding the computer again when the phone's key is no longer good", async () => {
+    stations = [station("a", { contact: "confirm" })];
+    await show();
+    fireEvent.click(screen.getByText("add again"));
+    expect(screen.getByText("adding")).toBeTruthy();
   });
 
   it("puts the channels that wait first", async () => {

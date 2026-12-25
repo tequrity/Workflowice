@@ -189,6 +189,21 @@ impl RemoteClient {
         Ok(net)
     }
 
+    /// The open profile.
+    pub(super) fn profile(&self) -> AppResult<String> {
+        self.0.owner.state().with(|s| Ok(s.meta.id.clone()))
+    }
+
+    pub(super) fn known(&self, computer: &str) -> AppResult<KnownHost> {
+        self.with(|c| trust::host_by_key(c, computer))
+    }
+
+    /// A new connection in place of this one; what goes over it is restored.
+    pub(super) async fn reconnect(&self, computer: &str) -> AppResult<()> {
+        self.net().await?.link(computer)?.disconnect();
+        Ok(())
+    }
+
     pub fn computers(&self) -> AppResult<Vec<Computer>> {
         Ok(self
             .with(trust::hosts)?

@@ -1,0 +1,246 @@
+/* Adding another computer and the locked screen of one (components/remote/pair/). The same on a phone and on a computer;
+   touch targets are at least 48 px everywhere. Small text is never in a bare accent, warning or danger colour: mixed with
+   the text colour it stays readable in every style. */
+
+/* The app is in the background while something private is open (lib/secureScreen.ts). */
+.wf-away body {
+  opacity: 0;
+}
+
+.pair {
+  flex: 1;
+  min-height: 0;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--gap);
+}
+/* Doubled names: stronger than the heights the themed styles give their buttons and fields. */
+.pair .btn.btn,
+.pair-stage .btn.btn {
+  min-height: 48px;
+  padding-block: 8px;
+  white-space: normal;
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+}
+/* No stronger than the base rule, so a themed style's own colour for its button wins. */
+:where(.pair) .btn.danger {
+  color: color-mix(in srgb, var(--danger) 60%, var(--ink));
+}
+.pair .topbar.pair-top {
+  flex-wrap: nowrap;
+  gap: 4px;
+  padding-inline: 4px 14px;
+}
+.pair .topbar.pair-top .icon-btn.icon-btn {
+  width: 48px;
+  height: 48px;
+  min-height: 48px;
+  box-shadow: none;
+  background: none;
+  border-color: transparent;
+  color: var(--ink);
+}
+/* A long name takes as many lines as it needs: the person has to see all of it. */
+.pair .topbar.pair-top h1 {
+  flex: 1;
+  min-width: 0;
+  white-space: normal;
+  overflow: visible;
+  overflow-wrap: anywhere;
+  font-size: min(1.18em, 5vw);
+}
+
+.pair-stage {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  overflow: auto;
+  background: var(--card);
+  color: var(--ink);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+}
+.pair-center {
+  flex: 1 0 auto;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  padding: 16px 18px;
+  text-align: center;
+}
+.pair-center p {
+  margin: 0;
+  max-width: 32ch;
+}
+.pair-center h2 {
+  font-size: 1.35em;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+.pair .pair-wide,
+.pair-stage .pair-wide {
+  width: 100%;
+  max-width: 420px;
+  align-self: center;
+  flex: none;
+}
+.pair-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 600;
+}
+.pair-status.waiting {
+  color: color-mix(in srgb, var(--warn) 50%, var(--ink));
+}
+.pair-status.ok {
+  color: color-mix(in srgb, var(--ok) 50%, var(--ink));
+}
+.pair-center .pair-note {
+  font-size: 0.86em;
+  color: color-mix(in srgb, var(--muted) 60%, var(--ink));
+}
+.pair-trouble {
+  margin: 0;
+  padding: 10px 14px;
+  border-radius: 10px;
+  border: 1px solid color-mix(in srgb, var(--danger) 60%, transparent);
+  background: color-mix(in srgb, var(--danger) 8%, var(--card));
+  color: var(--ink);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  max-width: 420px;
+  align-self: center;
+}
+
+.pair-camera {
+  flex: 1;
+  min-height: 260px;
+  border-radius: 16px;
+  background: #15181d;
+  color: #fff;
+  display: grid;
+  place-items: center;
+  align-content: center;
+  gap: 18px;
+  padding: 20px;
+  text-align: center;
+}
+.pair-camera i {
+  width: 190px;
+  height: 190px;
+  border-radius: 18px;
+  border: 4px solid #fff;
+  display: grid;
+  place-items: center;
+}
+.pair-camera .icon {
+  width: 90px;
+  height: 90px;
+}
+
+.pair-form {
+  flex: 0 1 auto;
+  gap: 14px;
+  padding: 18px;
+}
+.pair-form p {
+  margin: 0;
+}
+.pair-form .input.input.input {
+  min-height: 48px;
+}
+.pair-form .field {
+  max-width: 420px;
+  width: 100%;
+  align-self: center;
+}
+
+.pair-compare {
+  justify-content: flex-start;
+  padding-top: 22px;
+}
+.pair-words {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  width: 100%;
+  max-width: 420px;
+}
+.pair-words li {
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: var(--accent-soft);
+  color: var(--ink);
+  /* The longest word fits in half of a narrow screen, however large the text is. */
+  font-size: min(1.3em, 5.4vw, 1.6rem);
+  font-weight: 700;
+  display: flex;
+  gap: 10px;
+  align-items: baseline;
+  overflow-wrap: anywhere;
+}
+.pair-words small {
+  font-size: 0.6em;
+  font-weight: 600;
+}
+
+.pair-skeleton {
+  flex: 1 0 auto;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 16px;
+}
+.pair-skeleton i {
+  height: 14px;
+  border-radius: 7px;
+  background: var(--line);
+  opacity: 0.55;
+}
+.pair-lock {
+  flex: 4 0 auto;
+  border-top: 1px solid var(--line);
+}
+.pair-lock .pair-wide {
+  max-width: 300px;
+}
+.pair-emblem {
+  width: 92px;
+  height: 92px;
+  flex: none;
+  border-radius: 50%;
+  border: 1px solid var(--line);
+  background: var(--card);
+  color: var(--accent);
+  display: grid;
+  place-items: center;
+}
+.pair-emblem .icon {
+  width: 46px;
+  height: 46px;
+}
+
+[data-style="cyber"] .pair-stage {
+  border-radius: 3px;
+}
+
+/* The main button of these styles is a little too light for its own small text. */
+[data-style="glass"][data-mode="dark"] :is(.pair, .pair-stage) .btn.primary {
+  background: linear-gradient(160deg, color-mix(in srgb, var(--neon) 38%, transparent), color-mix(in srgb, var(--neon) 18%, transparent));
+}
+[data-style="cathedral"] :is(.pair, .pair-stage) .btn.btn.primary {
+  --fill: linear-gradient(rgba(0, 0, 0, 0.22), rgba(0, 0, 0, 0.22)), var(--velvet);
+}
+[data-style="citadel"][data-mode="light"] :is(.pair, .pair-stage) .btn.btn.primary {
+  box-shadow: inset 0 0 0 100px rgba(0, 20, 30, 0.12);
+}

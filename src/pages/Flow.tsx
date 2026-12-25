@@ -69,7 +69,7 @@ import { foldedOf, setWatched, toggleFold, type RemotePick } from "../lib/remote
 import { refreshComputers, useStations, type Station } from "../lib/remoteStore";
 import { recall, remember } from "../lib/snapshot";
 import type { RemoteChannel } from "../api/remote";
-import { AddComputer } from "../components/remote/AddComputer";
+import { AddComputer } from "../components/remote/pair/AddComputer";
 import { NewRemoteChannel } from "../components/remote/NewRemoteChannel";
 import { PhoneFlow } from "../components/remote/PhoneFlow";
 import { GroupHead, RemoteGroups } from "../components/remote/RemoteGroups";
@@ -1423,6 +1423,7 @@ function DesktopFlow() {
       {adding && (
         <Modal title={t("remote.add")} onClose={() => setAdding(false)}>
           <AddComputer
+            dark={dark}
             onCancel={() => setAdding(false)}
             onDone={(c) => {
               setAdding(false);

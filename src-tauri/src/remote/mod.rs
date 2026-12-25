@@ -14,6 +14,7 @@ pub mod host;
 #[cfg(desktop)]
 pub mod host_commands;
 pub mod pair;
+pub mod presence;
 pub mod wire;
 
 use std::net::IpAddr;
