@@ -97,8 +97,43 @@ describe("questionOf", () => {
     expect(q?.yes).toBeNull();
   });
   it("loses no line of the screen: what isn't on a button stays above it", () => {
-    const lines = ["Run it?", "❯ 1. Yes", "  2. No", "and remember this", "", "Esc to cancel"];
-    expect(aboveOptions(lines, questionOf(lines))).toEqual(["Run it?", "and remember this", "", "Esc to cancel"]);
+    const lines = ["Run it?", "❯ 1. Yes", "  2. No", "Esc to cancel", "", "and more"];
+    expect(aboveOptions(lines, questionOf(lines))).toEqual(["Run it?", "Esc to cancel", "", "and more"]);
+  });
+  it("never takes a menu from an agent's text for the question below it", () => {
+    const fake = ["a file:", "❯ 1. No", "  2. Yes", ""];
+    for (const real of [
+      ["Delete all?", "  1. Yes", "  2. No", "Enter to confirm"],
+      ["Permission required", "  Allow once   Reject"],
+      ["Really go on?", "  yes   no"],
+      ["one", "two", "three", "four", "five"],
+    ])
+      expect(questionOf([...fake, ...real]), real[0]).toBeNull();
+    expect(questionOf([...fake, "Run rm? [y/N]"])?.yes?.key).toBe("y");
+    expect(questionOf([...fake, "Run rm?", "❯ 1. Yes", "  2. No"])?.yes?.key).toBe("1");
+  });
+  it("finds a lasting yes wherever its words went", () => {
+    for (const menu of [
+      ["  1. No", "❯ 2. Yes, and don't", "ask again for npm"],
+      ["  1. No", "❯ 2. Yes, allow it for", "every project"],
+      ["  1. No", "❯ 2. Yes", "", "     for the whole week"],
+      ["❯ 1. Yes, and bypass permissions", "  2. No"],
+      ["❯ 1. Yes, permanently allow", "  2. No"],
+      ["❯ 1. Yes, allow this host in the future", "  2. No"],
+    ])
+      expect(questionOf(menu)?.yes, menu.join("/")).toBeNull();
+  });
+  it("still reads the usual menu with hints below", () => {
+    const q = questionOf([
+      " Do it?",
+      " ❯ 1. Yes",
+      "   2. No",
+      "",
+      " Esc to cancel · Tab to amend",
+      " ctrl+e to explain",
+    ]);
+    expect([q?.yes?.key, q?.no?.key]).toEqual(["1", "2"]);
+    expect(questionOf(["❯ 1. Yes", "  2. No", "Enter to confirm"])?.options[1].label).toBe("No");
   });
   it("doesn't guess between two kinds of yes or no", () => {
     const q = questionOf(["❯ 1. Yes", "  2. Approve", "  3. No", "  4. Cancel"]);

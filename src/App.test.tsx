@@ -39,6 +39,9 @@ describe("linkAction: where a click leads", () => {
   it("relative URLs do not navigate the window, while # links are kept", () => {
     expect(linkAction("notes/a.md").kind).toBe("block");
     expect(linkAction("/x").kind).toBe("block");
+    // It would load the app anew and lose what is typed.
+    expect(linkAction("").kind).toBe("block");
+    expect(linkAction(" ").kind).toBe("block");
     expect(linkAction("#розділ").kind).toBe("keep");
   });
 });

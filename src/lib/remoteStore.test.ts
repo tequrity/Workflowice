@@ -19,6 +19,7 @@ vi.mock("../api/remote", async (orig) => ({
   ...(await orig<object>()),
   remote: { computers, call, probe, watch, wake: async () => {} },
 }));
+vi.mock("./platform", async (orig) => ({ ...(await orig<object>()), isAndroid: () => true }));
 const store = await import("./remoteStore");
 
 const ch = (uid: string, o: Partial<RemoteChannel> = {}) => ({ uid, name: uid, waiting: false, unread: false, ...o });
@@ -70,6 +71,29 @@ it("forgets what was shown when the presence has to be confirmed or the access i
   expect(store.stationOf("a")?.channels).toHaveLength(1);
   store.noteFault("a", { code: "remote_no_access", message: "no" });
   expect(store.stationOf("a")).toMatchObject({ contact: "closed", channels: null });
+});
+
+it("on a phone shows nothing after a long absence until the computer has answered", async () => {
+  const look = vi.spyOn(document, "visibilityState", "get");
+  const go = (s: DocumentVisibilityState) => {
+    look.mockReturnValue(s);
+    document.dispatchEvent(new Event("visibilitychange"));
+  };
+  online();
+  await settle();
+  go("hidden");
+  await vi.advanceTimersByTimeAsync(60_000);
+  go("visible");
+  expect(store.stationOf("a")).toMatchObject({ contact: "online", channels: [{ uid: "x" }] });
+  probe.mockResolvedValue({ level: "control", confirm: true });
+  go("hidden");
+  await vi.advanceTimersByTimeAsync(15 * 60_000);
+  go("visible");
+  expect(store.isOpen(store.stationOf("a"))).toBe(false);
+  expect(store.stationOf("a")?.channels).toBeNull();
+  await settle();
+  expect(store.stationOf("a")?.contact).toBe("confirm");
+  look.mockRestore();
 });
 
 it("reads the list once more, not once per event, when many come together", async () => {

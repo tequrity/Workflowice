@@ -634,10 +634,15 @@ if (phase !== "fresh") {
   await section("Flow");
   await page.getByRole("button", { name: "Додати комп'ютер" }).waitFor();
   // Whatever a text of another computer managed to do, the window never leaves the app (src-tauri/src/stay.rs).
-  await page.evaluate(() => location.assign("https://example.invalid/"));
-  await page.waitForTimeout(1500);
-  await page.getByRole("button", { name: "Додати комп'ютер" }).waitFor();
-  check(/^https?:\/\/tauri\.localhost\//.test(page.url()), "the window does not go to another site");
+  await page.evaluate(() => {
+    window.wfSamePage = true;
+    location.assign("https://example.invalid/");
+  });
+  await new Promise((r) => setTimeout(r, 1500));
+  const stayed = await page.evaluate(() => window.wfSamePage === true && location.hostname === "tauri.localhost");
+  check(stayed, "the window does not go to another site");
+  // Playwright waits for the refused navigation for ever: take a new connection to the same page.
+  await relink();
   check(true, "Flow offers to add a computer");
   await section("Чат");
 }

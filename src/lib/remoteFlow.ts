@@ -59,7 +59,14 @@ const EDGE = /^[╰└┗╚─━═╯┘┛╝\s]+$/;
 const YES = /^(yes|allow|approve|accept|proceed|continue)\b/i;
 const NO = /^(no|deny|reject|decline|cancel)\b/i;
 /** An answer to more than this one question. */
-const FOREVER = /always|all\b|don['’]t ask|session|every|auto|remember|trust/i;
+const FOREVER =
+  /always|all\b|don['’]t|session|every|auto|remember|trust|bypass|permanent|forever|never|future|conversation|project/i;
+/** What a program writes under a menu about its keys. */
+const HINT = /^(?:enter|return|esc|tab|shift|ctrl|space|press|use|[↑↓←→])/i;
+/** Another question below a menu: the menu is only a text then. */
+const ASKS = /\?$|permission|allow once|[[(]y(?:es)?\/n/i;
+/** More lines than this below a menu aren't hints about it. */
+const MOST_BELOW = 4;
 const YES_NO = /[[(](?:y\/n|yes\/no)(?:\/a)?[\])]\s*[:?]?\s*$/i;
 
 /** How far a line is from the left edge or the frame. */
@@ -71,9 +78,21 @@ type Row = { n: number; label: string; marked: boolean; from: number; to: number
  * The question on the agent's screen. Options are recognised only as a numbered menu from 1 with one of them marked, or
  * `[y/N]` on the last line; anything else is `null`, and the page offers plain keys instead of guessing. An option that
  * goes on in the next lines is read whole: "for all future sessions" may be there.
+ *
+ * An agent also shows texts of others, and such a text can draw a menu. So only the lowest question counts, and a menu
+ * with anything but hints below it isn't taken for one.
  */
 export function questionOf(lines: string[]): Question | null {
   const rows = lines.map((l) => l.replace(FRAME, ""));
+  let end = rows.length - 1;
+  while (end >= 0 && !rows[end]) end--;
+  if (end >= 0 && YES_NO.test(rows[end])) {
+    const [yes, no] = [
+      { key: "y", label: "y" },
+      { key: "n", label: "n" },
+    ];
+    return { options: [yes, no], yes, no, from: lines.length, to: lines.length };
+  }
   let run: Row[] = [];
   let menu: Row[] = [];
   rows.forEach((row, i) => {
@@ -82,7 +101,7 @@ export function questionOf(lines: string[]): Question | null {
     if (!m) {
       // Something else is chosen further down: the menu above is an old one.
       if (CHOSEN.test(row) && row.length > 1) run = menu = [];
-      else if (row && last && last.to === i && !EDGE.test(row) && indentOf(lines[i]) >= last.indent) {
+      else if (row && last && last.to === i && !EDGE.test(row) && !HINT.test(row)) {
         last.label += ` ${row}`;
         last.to = i + 1;
       }
@@ -91,18 +110,25 @@ export function questionOf(lines: string[]): Question | null {
     const marked = CHOSEN.test(row);
     const indent = indentOf(lines[i]) + row.search(/\d/);
     const o = { n: Number(m[1]), label: m[2].trim(), marked, from: i, to: i + 1, indent };
-    if (o.n === 1) run = [o];
-    else if (last && o.n === run.length + 1) {
+    if (o.n === 1) {
+      run = [o];
+      menu = [];
+    } else if (last && o.n === run.length + 1) {
       // Whatever stands between two options says something about the first of them.
       last.label = [last.label, ...rows.slice(last.to, i).filter(Boolean)].join(" ");
       run.push(o);
-    } else run = [];
+    } else run = menu = [];
     // The last menu on the screen is the open one; numbered lists of an answer have no marked line.
     if (run.length > 1 && run.some((x) => x.marked)) menu = run;
   });
   if (menu.length) {
+    const bottom = menu.at(-1)!;
+    const below = rows.map((row, i) => ({ row, i })).filter(({ row, i }) => i >= bottom.to && row && !EDGE.test(row));
+    if (below.length > MOST_BELOW || below.some(({ row }) => !HINT.test(row) && ASKS.test(row))) return null;
+    // It may go on after an empty line; then nobody knows what the options mean for sure.
+    const goesOn = below.length > 0 && !HINT.test(below[0].row) && indentOf(lines[below[0].i]) >= bottom.indent;
     const options = menu.map((o) => ({ key: String(o.n), label: o.label }));
-    const once = options.filter((o) => !FOREVER.test(o.label));
+    const once = goesOn ? [] : options.filter((o) => !FOREVER.test(o.label));
     const yes = once.filter((o) => YES.test(o.label));
     const no = once.filter((o) => NO.test(o.label));
     return {
@@ -112,15 +138,6 @@ export function questionOf(lines: string[]): Question | null {
       from: menu[0].from,
       to: menu.at(-1)!.to,
     };
-  }
-  let end = rows.length - 1;
-  while (end >= 0 && !rows[end]) end--;
-  if (end >= 0 && YES_NO.test(rows[end])) {
-    const [yes, no] = [
-      { key: "y", label: "y" },
-      { key: "n", label: "n" },
-    ];
-    return { options: [yes, no], yes, no, from: lines.length, to: lines.length };
   }
   return null;
 }

@@ -156,6 +156,18 @@ function onNews(n: RemoteNews) {
   happened.forEach((f) => f(n.computer, e));
 }
 
+/** After this long without the person the computers want the presence confirmed anew (`IDLE` in `remote/host`). */
+const AWAY_LONG = 15 * 60_000;
+
+/** The person is back after a long time: only the computer knows whether the confirmation still holds, so ask it first. */
+function askAnew() {
+  for (const s of state.stations ?? []) {
+    if (!isOpen(s)) continue;
+    patch(s.computer.id, { channels: null });
+    void retryComputer(s.computer.id);
+  }
+}
+
 /** A connection that stays broken for this long is shown as "not on the network". */
 const GIVE_UP = 20_000;
 const broken = new Map<string, number>();
@@ -186,8 +198,11 @@ export function startRemote(): void {
   });
   const timer = setInterval(ageContacts, 2000);
   // Android freezes an app in the background and its connections die unnoticed; back on the screen, ask again at once.
+  let left = Date.now();
   const back = () => {
-    if (document.visibilityState === "visible") void remote.wake().catch(() => {});
+    if (document.visibilityState === "hidden") left = Date.now();
+    else if (Date.now() - left >= AWAY_LONG) askAnew();
+    else void remote.wake().catch(() => {});
   };
   if (isAndroid()) document.addEventListener("visibilitychange", back);
   stop = () => {

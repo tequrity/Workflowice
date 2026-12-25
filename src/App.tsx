@@ -186,7 +186,9 @@ export type LinkAction =
   { kind: "external"; href: string } | { kind: "file"; id: string } | { kind: "keep" } | { kind: "block" };
 
 export function linkAction(href: string): LinkAction {
-  if (!href || href.startsWith("#")) return { kind: "keep" };
+  // An empty address is the app itself: following it would load the app anew.
+  if (!href.trim()) return { kind: "block" };
+  if (href.startsWith("#")) return { kind: "keep" };
   let url: URL;
   try {
     url = new URL(href, window.location.href);

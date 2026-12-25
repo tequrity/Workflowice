@@ -43,6 +43,7 @@ All notable changes to Workflowice are documented in this file. The format is ba
 - A copy of a profile on another computer gets its own key for conversation sync.
 - Your own agent's **Allow** no longer takes the keyboard while you are typing: the next Space or Enter could approve a
   command you hadn't read.
+- A link without an address in a chat no longer reloads the app and loses what you were typing.
 - HTML in an agent's answer is shown as text. It could cover the app's buttons or lead the window to a site.
 - Small coloured text (git marks, changes, selected tabs) is readable in every style, in light and dark.
 
