@@ -763,6 +763,62 @@ export const ptBR: Record<Key, string> = {
   "upd.install": "Baixar e atualizar",
   "upd.downloading": "Baixando…",
   "upd.toast": "O Workflowice {v} está disponível — Configurações → Sobre",
+  "pair.add": "Adicionar computador",
+  "pair.aim": "Aponte a câmera para o código no PC:",
+  "pair.where": "Configurações → Acesso ao Flow → Conectar dispositivo",
+  "pair.scan": "Escanear o código",
+  "pair.scanOnly": "A câmera serve só para este código: as imagens não são salvas nem enviadas.",
+  "pair.camDenied":
+    "Sem acesso à câmera. Permita para o Workflowice nas configurações do Android ou digite o endereço e o código.",
+  "pair.noCamera": "A câmera não está disponível: não existe ou está em uso. Digite o endereço e o código.",
+  "pair.byHand": "Digitar o endereço e o código",
+  "pair.handHint": "O outro computador mostra o endereço e o código:",
+  "pair.address": "Endereço",
+  "pair.code": "Código",
+  "pair.connect": "Conectar",
+  "pair.connecting": "Conectando ao computador…",
+  "pair.to": "Conexão com “{name}”",
+  "pair.same": "As mesmas palavras estão na tela do PC?",
+  "pair.ifSame": "Se sim, escolha no PC o nível de acesso e pressione “As palavras coincidem, permitir”.",
+  "pair.notSecret": "As palavras só são necessárias agora e não são segredo.",
+  "pair.yes": "Sim, as palavras são as mesmas",
+  "pair.waiting": "Aguardando a permissão do PC",
+  "pair.allowed": "Permitido no PC",
+  "pair.open": "Abrir",
+  "pair.differ": "As palavras são diferentes: cancelar",
+  "pair.cancelled": "Conexão cancelada",
+  "pair.cancelledWhy":
+    "O código no PC também foi fechado. Palavras diferentes significam que alguém pode ter interferido na conexão. Tente de novo em uma rede confiável.",
+  "pair.failed": "Não foi possível conectar",
+  "pair.helpOffline":
+    "Verifique se o PC está ligado e com o perfil aberto, se os dois dispositivos estão na mesma rede ou VPN e se o firewall do PC permite o Workflowice.",
+  "pair.helpNew": "Abra uma nova conexão no PC: cada código funciona uma única vez.",
+  "pair.retry": "Tentar de novo",
+  "pair.lockTitle": "Abrir “{name}”",
+  "pair.lockText": "Confirme que é você: com a digital ou o bloqueio de tela do telefone.",
+  "pair.lockFinger": "Confirme com a digital que é você.",
+  "pair.confirm": "Confirmar",
+  "pair.asks":
+    "Perguntamos após 15 minutos sem atividade e pelo menos uma vez a cada 8 horas. Até lá, as conversas ficam ocultas.",
+  "pair.noLock":
+    "O telefone não tem bloqueio de tela. Ative um PIN, padrão ou senha nas configurações do Android e tente de novo.",
+  "pair.noFinger":
+    "Esta versão do Android precisa de uma digital. Adicione-a nas configurações do Android e tente de novo.",
+  "pair.unsupported":
+    "Este telefone não consegue confirmar com segurança que é você, por isso não pode abrir o Flow em um PC.",
+  "pair.keyLost":
+    "A chave protegida do telefone não é mais válida: as digitais ou o bloqueio de tela mudaram. Adicione este computador de novo.",
+  "pair.lockout": "Tentativas demais. Espere meio minuto e tente de novo.",
+  "pair.lockoutLong": "A digital está bloqueada. Bloqueie a tela, desbloqueie com seu código e tente de novo.",
+  "pair.interrupted": "O Android fechou a janela de confirmação. Tente de novo.",
+  "pair.busy": "A janela de confirmação já está aberta. Responda nela primeiro.",
+  "pair.rejected":
+    "O computador não aceitou a confirmação. Tente de novo; se não ajudar, adicione este computador outra vez.",
+  "pair.notConfirmed": "Não foi possível confirmar. Tente de novo.",
+  "pair.netWhy":
+    "O computador está em um endereço da sua rede local ou VPN. O Android 17 e versões mais novas só deixam um aplicativo entrar nela com a sua permissão. O Android vai perguntar sobre o acesso a dispositivos por perto: pressione “Permitir”.",
+  "pair.netDenied":
+    "O Android não deixa o aplicativo entrar na rede local, então não é possível se conectar a um computador dela.",
   "sync.link": "String de conexão",
   "sync.scan": "Ler QR do PC",
   "sync.scanHint":

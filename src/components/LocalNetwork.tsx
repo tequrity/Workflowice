@@ -2,7 +2,7 @@
 // Elsewhere access is always granted and none of this shows up.
 import { useCallback, useEffect, useRef, useState } from "react";
 import { api, type SyncView } from "../api";
-import { useT } from "../i18n";
+import { useT, type Key } from "../i18n";
 import { askLocalNetwork, localNetworkGranted, needsLocalNetwork, openLocalNetworkSettings } from "../lib/localNetwork";
 import { Modal } from "./ui";
 
@@ -11,9 +11,9 @@ export const LOCAL_NETWORK_ASKED = "wf.localNetworkAsked";
 
 /**
  * `ensure(addresses)` before contacting them: `true` right away if no permission is needed, otherwise explains, asks
- * Android and tells whether it was granted. Render `dialog` somewhere on the page.
+ * Android and tells whether it was granted. Render `dialog` somewhere on the page. `why`: what the network is needed for.
  */
-export function useLocalNetwork() {
+export function useLocalNetwork(why: Key = "net.why") {
   const t = useT();
   const [answer, setAnswer] = useState<((go: boolean) => void) | null>(null);
   const ensure = useCallback(async (addresses: readonly string[]): Promise<boolean> => {
@@ -38,14 +38,14 @@ export function useLocalNetwork() {
         </>
       }
     >
-      <p style={{ margin: 0 }}>{t("net.why")}</p>
+      <p style={{ margin: 0 }}>{t(why)}</p>
     </Modal>
   );
   return { ensure, dialog };
 }
 
 /** After a refusal: what doesn't work and how to allow it. */
-export function LocalNetworkNotice({ onGranted }: { onGranted: () => void }) {
+export function LocalNetworkNotice({ onGranted, text = "net.denied" }: { onGranted: () => void; text?: Key }) {
   const t = useT();
   const [blocked, setBlocked] = useState(false);
   const [gone, setGone] = useState(false);
@@ -72,7 +72,7 @@ export function LocalNetworkNotice({ onGranted }: { onGranted: () => void }) {
   if (gone) return null;
   return (
     <div className="stack" style={{ gap: 8 }} role="status" data-testid="local-network-off">
-      <span className="small error-text">{t("net.denied")}</span>
+      <span className="small error-text">{t(text)}</span>
       {blocked && <span className="small">{t("net.path")}</span>}
       <div>
         <button className="btn sm" onClick={() => (blocked ? openLocalNetworkSettings() : void allow())}>

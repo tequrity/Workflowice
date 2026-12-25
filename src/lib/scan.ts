@@ -15,16 +15,27 @@ declare global {
   }
 }
 
+/** What the camera screen says, and why there is no camera. */
+export type ScanTexts = { hint: string; denied: string; unavailable: string };
+
 /**
  * Scans a QR code; `null` means the user closed the camera without scanning. Throws a translated error if there is no
  * camera access.
  */
-export async function scanQr(t: ReturnType<typeof useT>, dark: boolean): Promise<string | null> {
+export async function scanQr(
+  t: ReturnType<typeof useT>,
+  dark: boolean,
+  texts: ScanTexts = {
+    hint: t("sync.scanHint"),
+    denied: t("sync.scanDenied"),
+    unavailable: t("sync.scanNoCamera"),
+  },
+): Promise<string | null> {
   // A second tap before the camera screen covers the button must not open a second one.
   if (window.__wfScan) return null;
   const result = await new Promise<ScanResult>((resolve) => {
     window.__wfScan = resolve;
-    window.WfScan.start(t("sync.scanHint"), t("common.cancel"), dark);
+    window.WfScan.start(texts.hint, t("common.cancel"), dark);
   }).finally(() => {
     delete window.__wfScan;
   });
@@ -34,8 +45,8 @@ export async function scanQr(t: ReturnType<typeof useT>, dark: boolean): Promise
     case "cancelled":
       return null;
     case "denied":
-      throw new Error(t("sync.scanDenied"));
+      throw new Error(texts.denied);
     case "unavailable":
-      throw new Error(t("sync.scanNoCamera"));
+      throw new Error(texts.unavailable);
   }
 }

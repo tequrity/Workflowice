@@ -1,14 +1,16 @@
 //! Commands of the device that works with other computers. `computer` is the computer's id from [`remote_computers`].
 
 use tauri::ipc::{Channel as IpcChannel, InvokeResponseBody};
-use tauri::{AppHandle, Emitter, Manager, State};
+use tauri::{AppHandle, Emitter, Manager};
 
 use super::client::{Computer, News, Offer, Owner, Probe, RemoteClient};
+#[cfg(target_os = "android")]
+use super::presence::{self, Keys};
+use super::presence::{End, State};
 use super::wire::{Answer, Op, Seen};
-use crate::error::{AppError, AppResult};
+use crate::error::AppResult;
 use crate::percent;
 use crate::state::AppState;
-use crate::tr;
 
 /// UI event with a [`News`].
 pub const EVENT: &str = "remote-event";
@@ -25,13 +27,7 @@ impl Owner for App {
     }
 }
 
-type C<'a> = State<'a, RemoteClient>;
-
-fn b64(s: &str) -> AppResult<Vec<u8>> {
-    data_encoding::BASE64
-        .decode(s.as_bytes())
-        .map_err(|_| AppError::Invalid(tr!(ErrFileBytesExpected)))
-}
+type C<'a> = tauri::State<'a, RemoteClient>;
 
 #[tauri::command]
 pub async fn remote_computers(client: C<'_>) -> AppResult<Vec<Computer>> {
@@ -43,18 +39,33 @@ pub async fn remote_probe(client: C<'_>, computer: String) -> AppResult<Probe> {
     client.probe(&computer).await
 }
 
-/// By the text of a QR code (`text`), or by `address` and `code`. `confirm_key`: a phone's public key for confirming
-/// presence, Base64 (X.509 or the bare point).
+/// The key this phone introduces itself with; it comes from the hardware, never from the page. A computer has none.
+#[cfg(target_os = "android")]
+async fn own_key(app: &AppHandle, client: &RemoteClient) -> AppResult<Option<Vec<u8>>> {
+    let keys = app.state::<presence::Phone>();
+    presence::pairing_key(client, &*keys).await.map(Some)
+}
+#[cfg(not(target_os = "android"))]
+async fn own_key(_: &AppHandle, _: &RemoteClient) -> AppResult<Option<Vec<u8>>> {
+    Ok(None)
+}
+
+/// By the text of a QR code (`text`), or by `address` and `code`. `name`: what this device calls itself; empty for the
+/// usual one.
 #[tauri::command]
 pub async fn remote_pair_start(
+    app: AppHandle,
     client: C<'_>,
     text: Option<String>,
     address: Option<String>,
     code: Option<String>,
     name: String,
-    confirm_key: Option<String>,
 ) -> AppResult<Offer> {
-    let key = confirm_key.as_deref().map(b64).transpose()?;
+    let name = match name.trim() {
+        "" => crate::sync_commands::sync_default_name().await,
+        n => n.to_string(),
+    };
+    let key = own_key(&app, &client).await?;
     match (text, address, code) {
         (Some(t), ..) => client.pair_qr(&t, &name, key.as_deref()).await,
         (None, a, c) => {
@@ -64,9 +75,18 @@ pub async fn remote_pair_start(
     }
 }
 
+#[cfg_attr(not(target_os = "android"), allow(unused_variables))]
 #[tauri::command]
-pub async fn remote_pair_confirm(client: C<'_>) -> AppResult<Computer> {
-    client.pair_confirm().await
+pub async fn remote_pair_confirm(app: AppHandle, client: C<'_>) -> AppResult<Computer> {
+    let paired = client.pair_confirm().await;
+    #[cfg(target_os = "android")]
+    if paired
+        .as_ref()
+        .is_err_and(|e| e.code() == "remote_pair_again")
+    {
+        presence::renew(&client, &*app.state::<presence::Phone>()).await?;
+    }
+    paired
 }
 
 #[tauri::command]
@@ -80,17 +100,31 @@ pub async fn remote_call(client: C<'_>, computer: String, op: Op) -> AppResult<A
     client.call(&computer, op).await
 }
 
-/// What the phone's key has to sign, Base64.
+/// Whether this phone can confirm the person's presence.
 #[tauri::command]
-pub async fn remote_challenge(client: C<'_>, computer: String) -> AppResult<String> {
-    let m = client.challenge(&computer).await?;
-    Ok(data_encoding::BASE64.encode(&m))
+pub async fn remote_presence_state(app: AppHandle) -> AppResult<State> {
+    #[cfg(target_os = "android")]
+    return Ok(app.state::<presence::Phone>().state().await);
+    #[cfg(not(target_os = "android"))]
+    {
+        let _ = app;
+        Ok(State {
+            problem: Some(End::Unsupported),
+            code: false,
+        })
+    }
 }
 
-/// The signature (ECDSA P-256 with SHA-256, DER), Base64.
+/// Ask the person to confirm their presence and tell the computer.
 #[tauri::command]
-pub async fn remote_confirm(client: C<'_>, computer: String, signature: String) -> AppResult<()> {
-    client.confirm(&computer, &b64(&signature)?).await
+pub async fn remote_presence(app: AppHandle, client: C<'_>, computer: String) -> AppResult<End> {
+    #[cfg(target_os = "android")]
+    return presence::confirm(&client, &*app.state::<presence::Phone>(), &computer).await;
+    #[cfg(not(target_os = "android"))]
+    {
+        let _ = (app, client, computer);
+        Ok(End::Unsupported)
+    }
 }
 
 /// Terminal bytes go to `sink` raw; see `wire::term` for the first byte.

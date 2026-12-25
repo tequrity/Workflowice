@@ -772,6 +772,63 @@ export const fr: Record<Key, string> = {
   "upd.install": "Télécharger et mettre à jour",
   "upd.downloading": "Téléchargement…",
   "upd.toast": "Workflowice {v} est disponible — Paramètres → À propos",
+  "pair.add": "Ajouter un ordinateur",
+  "pair.aim": "Visez avec l’appareil photo le code affiché sur le PC :",
+  "pair.where": "Paramètres → Accès à Flow → Connecter un appareil",
+  "pair.scan": "Scanner le code",
+  "pair.scanOnly": "L’appareil photo ne sert qu’à ce code : les images ne sont ni enregistrées ni envoyées.",
+  "pair.camDenied":
+    "Pas d’accès à l’appareil photo. Autorisez-le pour Workflowice dans les paramètres Android ou saisissez l’adresse et le code à la main.",
+  "pair.noCamera":
+    "L’appareil photo n’est pas disponible : absent ou déjà utilisé. Saisissez l’adresse et le code à la main.",
+  "pair.byHand": "Saisir l’adresse et le code",
+  "pair.handHint": "Cet ordinateur affiche l’adresse et le code :",
+  "pair.address": "Adresse",
+  "pair.code": "Code",
+  "pair.connect": "Connecter",
+  "pair.connecting": "Connexion à l’ordinateur…",
+  "pair.to": "Connexion à « {name} »",
+  "pair.same": "Les mêmes mots sont-ils affichés sur le PC ?",
+  "pair.ifSame": "Si oui, choisissez le niveau d’accès sur le PC et appuyez sur « Les mots correspondent, autoriser ».",
+  "pair.notSecret": "Ces mots ne servent que maintenant et ne sont pas secrets.",
+  "pair.yes": "Oui, les mots sont les mêmes",
+  "pair.waiting": "En attente de l’autorisation du PC",
+  "pair.allowed": "Autorisé sur le PC",
+  "pair.open": "Ouvrir",
+  "pair.differ": "Les mots diffèrent : annuler",
+  "pair.cancelled": "Connexion annulée",
+  "pair.cancelledWhy":
+    "Le code du PC est fermé lui aussi. Des mots différents signifient que quelqu’un a pu s’immiscer dans la connexion. Réessayez sur un réseau de confiance.",
+  "pair.failed": "Connexion impossible",
+  "pair.helpOffline":
+    "Vérifiez que le PC est allumé et son profil ouvert, que les deux appareils sont sur le même réseau ou VPN et que le pare-feu du PC laisse passer Workflowice.",
+  "pair.helpNew": "Ouvrez une nouvelle connexion sur le PC : chaque code ne sert qu’une fois.",
+  "pair.retry": "Réessayer",
+  "pair.lockTitle": "Ouvrir « {name} »",
+  "pair.lockText": "Confirmez que c’est bien vous : par empreinte ou avec le code de l’écran du téléphone.",
+  "pair.lockFinger": "Confirmez par empreinte que c’est bien vous.",
+  "pair.confirm": "Confirmer",
+  "pair.asks":
+    "Nous le demandons après 15 minutes d’inactivité et au moins toutes les 8 heures. D’ici là, les conversations sont masquées.",
+  "pair.noLock":
+    "Le téléphone n’a pas de verrouillage d’écran. Activez un code, un schéma ou un mot de passe dans les paramètres Android et réessayez.",
+  "pair.noFinger":
+    "Cette version d’Android exige une empreinte. Ajoutez-en une dans les paramètres Android et réessayez.",
+  "pair.unsupported":
+    "Ce téléphone ne peut pas confirmer de façon fiable que c’est vous : il ne peut donc pas ouvrir Flow sur un PC.",
+  "pair.keyLost":
+    "La clé protégée du téléphone n’est plus valable : les empreintes ou le verrouillage ont changé. Ajoutez de nouveau cet ordinateur.",
+  "pair.lockout": "Trop de tentatives. Attendez une demi-minute et réessayez.",
+  "pair.lockoutLong": "L’empreinte est bloquée. Verrouillez l’écran, déverrouillez-le avec votre code et réessayez.",
+  "pair.interrupted": "Android a fermé la fenêtre de confirmation. Réessayez.",
+  "pair.busy": "La fenêtre de confirmation est déjà ouverte. Répondez-y d’abord.",
+  "pair.rejected":
+    "L’ordinateur n’a pas accepté la confirmation. Réessayez ; si cela ne suffit pas, ajoutez de nouveau cet ordinateur.",
+  "pair.notConfirmed": "Confirmation impossible. Réessayez.",
+  "pair.netWhy":
+    "L’ordinateur se trouve à une adresse de votre réseau local ou VPN. À partir d’Android 17, une application n’y accède qu’avec votre autorisation. Android va demander l’accès aux appareils à proximité : appuyez sur « Autoriser ».",
+  "pair.netDenied":
+    "Android ne laisse pas l’application accéder au réseau local, un ordinateur de ce réseau est donc injoignable.",
   "sync.link": "Chaîne de connexion",
   "sync.scan": "Scanner le QR du PC",
   "sync.scanHint":

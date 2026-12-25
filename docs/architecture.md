@@ -107,8 +107,8 @@ Flow can serve more than one client: the app's window and, through `remote/`, th
 ### Remote Flow
 
 A phone or another computer works with this computer's channels over a direct, encrypted QUIC connection. The "control"
-level is as good as a shell, so the computer decides everything, in Rust, and refuses by default. There is no user
-interface for it yet.
+level is as good as a shell, so the computer decides everything, in Rust, and refuses by default. Of the interface
+there are only the screens for adding a computer and for confirming presence (`components/remote/pair/`); no page shows them yet.
 
 - **Messages.** `wire.rs` is a closed set of operations with one version number; an unknown operation or field is refused.
   `Op::needs` gives the level of each one in a match without a wildcard, so a new operation doesn't compile until it has
@@ -186,6 +186,27 @@ Pairing codes are scanned on a separate native screen (`ScanActivity.kt`): Camer
 them, with no proprietary code or Google Play Services. The screen asks for the camera itself; without the permission or
 a camera, the connection string is pasted by hand. The decoded text is untrusted and goes through the same validation as
 a pasted string.
+
+**The key that confirms the person** (`PresencePlugin.kt`, `PresenceKey.kt`; rules without Android in
+`PresenceRules.kt`; the core's side in `remote/presence.rs`). One P-256 key per profile, made and kept by the Android
+Keystore, in a separate security chip if the phone has one. It can't be exported, and every signature needs a new
+confirmation:
+
+- Android 11 and newer: a fingerprint (class 3) or the screen lock. Android 9 and 10 can't tie a single signature to the
+  screen lock, so only a fingerprint works there, and a new fingerprint makes the key unusable. Where the screen lock opens
+  the key as well, Android doesn't do that: whoever knows the code could add a fingerprint anyway. Removing the screen
+  lock destroys the key everywhere.
+- The page only says which computer to open. The core takes the number from the computer, has it signed and sends it back;
+  the public key goes from Kotlin to the core. The plugin is in no capability, so Tauri refuses its commands to the page,
+  and it signs nothing but a message with the label of this protocol. The name in Android's question comes from the core.
+- Pairing again after a revocation makes a new key; deleting the profile deletes it. All computers of one profile know the
+  same key, so after a new one the others answer "rejected" until this phone is added to them again.
+- Every end is named (`presence::End`): cancelled, lockout, no screen lock, lost key, window gone and so on. The page has
+  a text for each (`lib/presence.ts`).
+
+**Private screens** (`SecureScreen.kt`, `lib/secureScreen.ts`). `useSecureScreen()` forbids screenshots and the picture in
+the list of recent apps (`FLAG_SECURE`) and says when the content may be drawn, so no frame is ever shown unprotected. In
+the background the page is hidden as well.
 
 **Former product name.** Before version 0.13.0 the app was called TimeTracker. The old name stays in the encryption labels
 of vaults and attachments, in the code that takes over old data (`legacy.rs`) and its test data, and as `time-tracker` in
