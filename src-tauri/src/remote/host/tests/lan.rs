@@ -32,7 +32,7 @@ async fn a_computer_works_with_another_one_over_two_networks() {
 
 async fn controlled() {
     let pc = Pc::with(Config::default());
-    let folder = pc.b.projects().join("від-друга.txt");
+    let folder = pc.b.projects().join("from-b.txt");
     pc.host.switch(true).await.unwrap();
     pc.host.pair(false).await.unwrap();
     let p = pairing(&pc);
@@ -71,7 +71,7 @@ async fn controls() {
         );
     }
     let create = Op::CreateChannel {
-        name: "Від друга".into(),
+        name: "From b".into(),
         agent: None,
         folder: String::new(),
     };
@@ -94,7 +94,7 @@ async fn controls() {
     });
     let t = c.attach(&id, &channel.uid, None, sink).await.unwrap();
     eventually("a screen", || !got.lock().unwrap().is_empty()).await;
-    let line = "printf hello > від-друга.txt; echo a$((40+2))b\r";
+    let line = "printf hello > from-b.txt; echo a$((40+2))b\r";
     c.input(t, line.as_bytes(), true).await.unwrap();
     eventually("the answer", || has(&got.lock().unwrap(), "a42b")).await;
     put("worked", "");
