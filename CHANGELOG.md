@@ -15,6 +15,7 @@ All notable changes to Workflowice are documented in this file. The format is ba
   that it has ended.
 - On Ubuntu 24.04 a channel could go on looking as if it were running after its agent had ended: the tmux there sometimes
   misses the end of a program. Workflowice now notices it itself, within a second or two.
+- In a narrow window with a wide system font the "Add computer" button in Flow was cut off.
 
 ## [0.65.2] — 2026-12-25
 
