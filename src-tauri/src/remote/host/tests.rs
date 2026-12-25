@@ -1575,6 +1575,42 @@ test!(a_phone_cannot_turn_itself_into_a_computer, {
     assert_eq!((d.kind, d.level), (Kind::Phone, Level::View));
 });
 
+test!(a_vpn_turned_on_later_is_learned_while_connected, {
+    static VPN: AtomicBool = AtomicBool::new(false);
+    let vpn = Ipv4Addr::new(127, 0, 0, 2);
+    let pc = Pc::with(Config {
+        ips: || {
+            let on = VPN.load(Ordering::SeqCst);
+            let vpn = on.then_some(Ipv4Addr::new(127, 0, 0, 2));
+            [Ipv4Addr::LOCALHOST].into_iter().chain(vpn).collect()
+        },
+        bind: Ipv4Addr::LOCALHOST,
+        ..Config::default()
+    });
+    pc.host.switch(true).await.unwrap();
+    let c = caller(Kind::Computer);
+    let me = c.client.db_key();
+    let d = pc.db(|db| trust::admit(db, &me, "Laptop", Kind::Computer, Level::View, None, 1));
+    pc.host.apply(&d);
+    let run = pc.host.running().unwrap();
+    let id = run.host.id().to_string();
+    c.client.save(&trust::KnownHost {
+        key: id.clone(),
+        name: "PC".into(),
+        addrs: (run.core.addrs)(),
+        level: Level::View,
+        added: 1,
+        last_seen: None,
+    });
+    c.client.watch(&id).await.unwrap();
+    VPN.store(true, Ordering::SeqCst);
+    eventually("the new address", || {
+        let known = c.client.known(&id).unwrap().addrs;
+        known.iter().any(|a| a.ip() == vpn) && known.len() == 2
+    })
+    .await;
+});
+
 test!(a_computer_that_is_off_does_not_delay_another, {
     let pc = Pc::on().await;
     let c = caller(Kind::Computer);

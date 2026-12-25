@@ -119,6 +119,18 @@ impl Client {
         }
     }
 
+    /// For every address of every host: which address of this device packets to it would leave from now, `None` if there
+    /// is no way there. Sends nothing. When an answer changes, the device has moved to another network, or a VPN was
+    /// turned on or off; Android tells an app's sockets nothing about that.
+    pub fn ways(&self) -> HashMap<SocketAddr, Option<IpAddr>> {
+        let links: Vec<Link> = lock(&self.links).values().cloned().collect();
+        links
+            .iter()
+            .flat_map(|l| lock(&l.slot.addrs).clone())
+            .map(|a| (a, way_to(a)))
+            .collect()
+    }
+
     /// The device moved to another network: look at the interfaces again instead of waiting for a timeout.
     pub async fn network_changed(&self) {
         self.ep.network_change().await;
@@ -142,6 +154,26 @@ impl Client {
         self.disconnect_all();
         self.ep.close().await;
     }
+}
+
+fn way_to(to: SocketAddr) -> Option<IpAddr> {
+    let any: IpAddr = match to {
+        SocketAddr::V4(_) => Ipv4Addr::UNSPECIFIED.into(),
+        SocketAddr::V6(_) => std::net::Ipv6Addr::UNSPECIFIED.into(),
+    };
+    let s = std::net::UdpSocket::bind((any, 0)).ok()?;
+    // For UDP this only chooses the way.
+    s.connect(to).ok()?;
+    s.local_addr().ok().map(|a| a.ip())
+}
+
+/// Whether the way to an address both know has changed.
+pub fn moved(
+    before: &HashMap<SocketAddr, Option<IpAddr>>,
+    now: &HashMap<SocketAddr, Option<IpAddr>>,
+) -> bool {
+    now.iter()
+        .any(|(a, way)| before.get(a).is_some_and(|b| b != way))
 }
 
 impl Drop for Client {

@@ -647,7 +647,7 @@ main() {
     android) cmd_android "$@";;
     desktop) cmd_desktop "$@";;
     server-test) bash "$ROOT/tests/sync-server-deploy.sh";;
-    peers-test) use_tools; bash "$ROOT/tests/peers/lan.sh";;
+    peers-test) use_tools; bash "$ROOT/tests/peers/roam.sh"; bash "$ROOT/tests/peers/lan.sh";;
     release) cmd_release "$@";;
     sync-version) cmd_sync_version;;
     screenshots) use_tools; bash e2e/screenshots.sh;;

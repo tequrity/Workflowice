@@ -4,6 +4,16 @@ All notable changes to Workflowice are documented in this file. The format is ba
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project follows
 [Semantic Versioning](https://semver.org/).
 
+## [0.65.2] — 2026-12-25
+
+### Fixed
+
+- **Flow of another computer follows you between networks** — when the phone or laptop changes from home Wi-Fi to a VPN,
+  or back, the connection is restored within a few seconds instead of hanging. A phone asks for the fingerprint or the
+  screen lock again then: a confirmation is good for one connection only.
+- After several changes of network in a row the PC no longer refuses its own device.
+- A VPN turned on at the PC after pairing: devices learn its new address while they are connected.
+
 ## [0.65.1] — 2026-12-25
 
 ### Changed

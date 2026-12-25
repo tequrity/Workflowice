@@ -48,7 +48,7 @@ for a menu, or with `help` for the full list; `server help`, `android help` and 
 |---|---|
 | `server <command>` | Deploys and manages the [sync server](#sync-server). |
 | `server-test` | Deploys the server from scratch in a disposable Docker-in-Docker container and checks it. |
-| `peers-test` | Runs two app instances in two containers on isolated Docker networks. Conversations: they must find each other by their broadcast beacons alone, exchange nothing until each has allowed the other, then exchange own-agent conversations; a forgotten one must get nothing more. Flow of another computer: they must pair with a code, connect at once every time over two networks, work in a terminal, and a revoked one must be cut off. |
+| `peers-test` | Runs two app instances in two containers on isolated Docker networks. Conversations: they must find each other by their broadcast beacons alone, exchange nothing until each has allowed the other, then exchange own-agent conversations; a forgotten one must get nothing more. Flow of another computer: they must pair with a code, connect at once every time over two networks, work in a terminal, and a revoked one must be cut off. First, without Docker: a device moves between two networks eight times, and every time the connection must be back within 3 s. |
 | `android <command>` | [Builds, signs and publishes](#android-builds-and-signing) the Android app. |
 | `desktop <command>` | [Signs and publishes](#app-updates-through-the-sync-server) desktop updates. |
 

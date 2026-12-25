@@ -43,6 +43,9 @@ const EVENTS: usize = 300;
 const EVENT_BYTES: usize = 2 << 20;
 const PACE: Duration = Duration::from_secs(1);
 
+/// How often to ask a computer for its addresses while connected.
+const ADDRESSES: Duration = Duration::from_millis(if cfg!(test) { 400 } else { 60_000 });
+
 struct Pace {
     since: Instant,
     events: usize,
@@ -150,18 +153,35 @@ async fn events(
             event,
         });
     };
-    let mut pace = Pace::new(Instant::now());
-    while let Ok(Some(b)) = rx.next().await {
-        let wait = pace.after(b.len(), Instant::now());
-        match wire::parse_event(&b) {
-            Ok(e) => emit(e),
-            Err(_) => return Ended::Closed,
+    let read = async {
+        let mut pace = Pace::new(Instant::now());
+        while let Ok(Some(b)) = rx.next().await {
+            let wait = pace.after(b.len(), Instant::now());
+            match wire::parse_event(&b) {
+                Ok(e) => emit(e),
+                Err(_) => return Some(Ended::Closed),
+            }
+            if let Some(d) = wait {
+                tokio::time::sleep(d).await;
+            }
         }
-        if let Some(d) = wait {
-            tokio::time::sleep(d).await;
+        None
+    };
+    // The computer may get a new address meanwhile, a VPN's for one. This device has to know it before it needs it.
+    let learn = async {
+        loop {
+            tokio::time::sleep(ADDRESSES).await;
+            let _ = net.status(computer, &session).await;
         }
+    };
+    let end: Option<Ended> = tokio::select! {
+        r = read => r,
+        () = learn => None,
+    };
+    match end {
+        Some(e) => e,
+        None => net.why_ended(computer, &session).await,
     }
-    net.why_ended(computer, &session).await
 }
 
 #[cfg(test)]

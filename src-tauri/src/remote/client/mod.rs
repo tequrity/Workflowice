@@ -10,13 +10,13 @@ mod stream;
 mod terminal;
 
 use std::net::Ipv4Addr;
-use std::sync::{Arc, Mutex, MutexGuard};
+use std::sync::{Arc, Mutex, MutexGuard, Weak};
 use std::time::Duration;
 
 use serde::Serialize;
 use tokio::runtime::Handle;
 use tokio::sync::Notify;
-use workflowice_direct::remote::client::{Client, Session};
+use workflowice_direct::remote::client::{Client, Session, moved};
 use workflowice_direct::remote::{AddrPolicy, key};
 
 #[cfg(test)]
@@ -125,6 +125,26 @@ struct Inner {
 #[derive(Clone)]
 pub struct RemoteClient(Arc<Inner>);
 
+/// How often to look whether the device has moved to another network. Costs a few local calls and sends nothing; a hidden
+/// app on a phone is frozen and doesn't even do that.
+const LOOK: Duration = Duration::from_secs(2);
+
+/// Another network, a VPN turned on or off: connect anew at once instead of waiting until the old connection times out.
+async fn roam(client: Weak<Inner>, net: Weak<Net>) {
+    let mut before = Default::default();
+    loop {
+        tokio::time::sleep(LOOK).await;
+        let (Some(inner), Some(n)) = (client.upgrade(), net.upgrade()) else {
+            return;
+        };
+        let now = n.client.ways();
+        if moved(&before, &now) {
+            RemoteClient(inner).wake().await;
+        }
+        before = now;
+    }
+}
+
 const UPLOAD_ANSWER: Duration = Duration::from_secs(45);
 
 impl RemoteClient {
@@ -186,6 +206,9 @@ impl RemoteClient {
             return Err(AppError::Locked);
         }
         *slot = Some(net.clone());
+        self.0
+            .rt
+            .spawn(roam(Arc::downgrade(&self.0), Arc::downgrade(&net)));
         Ok(net)
     }
 
@@ -329,7 +352,7 @@ impl RemoteClient {
         }
     }
 
-    /// The app is back on screen: connections may be dead without either side knowing. Every computer in use is tried
+    /// The app is back on screen or the device has changed its network: connections may be dead without either side knowing. Every computer in use is tried
     /// at once, each on its own.
     pub async fn wake(&self) {
         let Some(net) = lock(&self.0.net).clone() else {

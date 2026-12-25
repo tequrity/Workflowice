@@ -21,7 +21,8 @@ use tokio::{
 /// Limits of the host. The defaults suit one person with a few devices.
 #[derive(Debug, Clone)]
 pub struct Limits {
-    /// Connections of one device at once.
+    /// Connections of one device at once. One more takes the place of the oldest: a device that has changed its network
+    /// leaves connections behind that look alive here until [`Self::idle`] has passed.
     pub per_device: usize,
     /// Streams of one connection at once.
     pub streams: u32,
@@ -192,9 +193,23 @@ impl Shared {
         let key = conn.remote_id();
         let binding = binding(conn, SESSION_LABEL, &self.id, &key).ok()?;
         let mut r = lock(&self.registry);
-        let mine = r.live.values().filter(|l| l.peer.key == key).count();
-        if !r.open || !r.pins.contains(&key) || mine >= self.limits.per_device {
+        if !r.open || !r.pins.contains(&key) {
             return None;
+        }
+        let mut mine: Vec<u64> = r
+            .live
+            .iter()
+            .filter(|(_, l)| l.peer.key == key)
+            .map(|(n, _)| *n)
+            .collect();
+        mine.sort_unstable();
+        let spare = (mine.len() + 1).saturating_sub(self.limits.per_device);
+        for n in mine.into_iter().take(spare) {
+            if let Some(l) = r.live.remove(&n) {
+                l.cut.store(true, Ordering::Release);
+                // Not a refusal: the device may come back.
+                l.conn.close(close::BYE.into(), b"");
+            }
         }
         r.next += 1;
         let peer = Peer {

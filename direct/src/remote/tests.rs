@@ -1,4 +1,5 @@
 use super::{
+    client::moved,
     pairing::{ATTEMPTS, Hello, Reply, Role, Secret, Transcript, commitment},
     *,
 };
@@ -428,7 +429,7 @@ async fn dropping_the_host_disconnects_and_frees_the_port() {
 }
 
 #[tokio::test(flavor = "multi_thread")]
-async fn a_device_has_a_limited_number_of_connections() {
+async fn one_connection_too_many_takes_the_place_of_the_oldest() {
     let secret = new_secret();
     let (host, _seen) = host_with(&[id_of(&secret)], anyone(), |l| l.per_device = 2).await;
     let mut clients = Vec::new();
@@ -436,13 +437,13 @@ async fn a_device_has_a_limited_number_of_connections() {
     for _ in 0..3 {
         let c = Client::bind(&secret, anyone()).await.unwrap();
         let l = c.link(host.id(), &[at(host.port())]);
-        open.push(l.session().await.map(|_| ()));
+        open.push(l.session().await.unwrap());
         clients.push((c, l));
     }
-    assert_eq!(open, [Ok(()), Ok(()), Err(Error::Refused)]);
-    clients[0].1.disconnect();
-    until("the seat is free", || host.connected().len() == 1).await;
-    assert!(clients[2].1.session().await.is_ok());
+    let end = timeout(SOON, open[0].closed()).await.expect("told at once");
+    assert_eq!(end, Error::Closed, "not a refusal: it may try again");
+    assert!(open[1].ping(SOON).await.is_ok() && open[2].ping(SOON).await.is_ok());
+    assert_eq!(host.connected().len(), 2);
 }
 
 #[tokio::test(flavor = "multi_thread")]
@@ -1220,4 +1221,20 @@ fn parse_everything(b: &[u8]) {
             assert_eq!(Code::parse(&c.to_string()).unwrap(), c);
         }
     }
+}
+
+#[tokio::test]
+async fn a_change_of_the_way_to_a_host_is_noticed() {
+    let client = Client::bind(&new_secret(), anyone()).await.unwrap();
+    client.link(id_of(&new_secret()), &[at(40000)]);
+    let ways = client.ways();
+    assert_eq!(ways[&at(40000)], Some([127, 0, 0, 1].into()));
+    assert!(!moved(&ways, &client.ways()));
+    let other = |ip| HashMap::from([(at(40000), ip)]);
+    assert!(moved(&ways, &other(Some([10, 0, 0, 2].into()))));
+    assert!(moved(&ways, &other(None)), "the way is gone");
+    assert!(moved(&other(None), &ways), "and is back");
+    // A computer that has just been added isn't a move.
+    client.link(id_of(&new_secret()), &[at(40001)]);
+    assert!(!moved(&ways, &client.ways()));
 }
