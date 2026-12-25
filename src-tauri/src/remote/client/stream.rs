@@ -1,7 +1,7 @@
 //! Long-lived streams from a computer: how they are kept through a break, and the stream of events.
 
 use std::sync::{Arc, Weak};
-use std::time::Duration;
+use std::time::{Duration, Instant};
 
 use super::super::wire;
 use super::net::{Ended, Net, ended};
@@ -35,6 +35,38 @@ impl Patience {
             () = tokio::time::sleep(Duration::from_millis(ms)) => {}
         }
         true
+    }
+}
+
+/// The page gets events at this pace at most: a computer that floods it must not fill this device's memory.
+const EVENTS: usize = 300;
+const EVENT_BYTES: usize = 2 << 20;
+const PACE: Duration = Duration::from_secs(1);
+
+struct Pace {
+    since: Instant,
+    events: usize,
+    bytes: usize,
+}
+
+impl Pace {
+    fn new(now: Instant) -> Self {
+        Self {
+            since: now,
+            events: 0,
+            bytes: 0,
+        }
+    }
+
+    /// How long to wait before the next event is read.
+    fn after(&mut self, bytes: usize, now: Instant) -> Option<Duration> {
+        if now.saturating_duration_since(self.since) >= PACE {
+            *self = Self::new(now);
+        }
+        self.events += 1;
+        self.bytes += bytes;
+        (self.events >= EVENTS || self.bytes >= EVENT_BYTES)
+            .then(|| PACE.saturating_sub(now.saturating_duration_since(self.since)))
     }
 }
 
@@ -118,11 +150,33 @@ async fn events(
             event,
         });
     };
+    let mut pace = Pace::new(Instant::now());
     while let Ok(Some(b)) = rx.next().await {
+        let wait = pace.after(b.len(), Instant::now());
         match wire::parse_event(&b) {
             Ok(e) => emit(e),
             Err(_) => return Ended::Closed,
         }
+        if let Some(d) = wait {
+            tokio::time::sleep(d).await;
+        }
     }
     net.why_ended(computer, &session).await
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_flood_of_events_is_slowed_down_and_usual_news_is_not() {
+        let t0 = Instant::now();
+        let mut p = Pace::new(t0);
+        for _ in 1..EVENTS {
+            assert_eq!(p.after(100, t0), None);
+        }
+        assert_eq!(p.after(100, t0), Some(PACE));
+        assert_eq!(p.after(100, t0 + PACE), None, "a new second");
+        assert!(p.after(EVENT_BYTES, t0 + PACE).is_some(), "large ones");
+    }
 }

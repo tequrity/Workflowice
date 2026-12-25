@@ -38,7 +38,8 @@ const comeBackHere = () => ({ ...snapshot(), [OPEN_SECTION]: true });
 type Phase =
   | { at: "idle" | "ask" | "stillDenied" | "downloading" | "preparing" | "installing" | "confirm" }
   | { at: "cancelled"; file: PhoneOpen }
-  | { at: "saved" | "shared" | "error" | "refused"; why?: string };
+  | { at: "saved"; name: string; why?: string }
+  | { at: "shared" | "error" | "refused"; why?: string };
 
 export function PhoneUpdate({ version }: { version: string }) {
   const t = useT();
@@ -74,7 +75,7 @@ export function PhoneUpdate({ version }: { version: string }) {
   /** `why`: Android's own words if it refused to install. */
   const save = useCallback((file: PhoneOpen, why?: string) => {
     waiting = null;
-    setPhase({ at: saveUpdateOnPhone(file) ? "saved" : "shared", why });
+    setPhase({ ...saveUpdateOnPhone(file), why });
   }, []);
 
   /** Whether the user is still on this page; if not, tells them where the update waits. */
@@ -227,7 +228,7 @@ export function PhoneUpdate({ version }: { version: string }) {
               {t("upd.notInstalled")} {phase.why}
             </span>
           )}
-          <span role="status">{t(phase.at === "saved" ? "upd.saved" : "upd.shared")}</span>
+          <span role="status">{phase.at === "saved" ? t("upd.saved", { file: phase.name }) : t("upd.shared")}</span>
         </>
       )}
       {(phase.at === "refused" || phase.at === "error") && (

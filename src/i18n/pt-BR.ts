@@ -723,7 +723,7 @@ export const ptBR: Record<Key, string> = {
   "upd.available": "A versão {v} está disponível ({mb} MB).",
   "upd.hint":
     "O aplicativo baixa a atualização e a instala sozinho; o Android pode pedir que você confirme. No final o aplicativo se fecha: abra-o de novo e entre. Em aparelhos Samsung, primeiro desative o Bloqueador automático (Configurações → Segurança e privacidade) e ative-o de novo depois da atualização. Seus registros continuam.",
-  "upd.saved": "Workflowice-update.apk está em Downloads. Toque nele para instalar a atualização.",
+  "upd.saved": "{file} está em Downloads. Toque nele para instalar a atualização.",
   "upd.shared": "Salve o arquivo pela janela do Android, abra-o e confirme a atualização.",
   "upd.allowText":
     "Para o aplicativo instalar as próprias atualizações, o Android pede que você permita isso uma vez. A tela dele vai se abrir: ative “Permitir desta fonte” e volte. Se o Android fechar o aplicativo nesse momento, abra-o e entre: a atualização continua.",

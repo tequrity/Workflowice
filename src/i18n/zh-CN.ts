@@ -692,7 +692,7 @@ export const zhCN: Record<Key, string> = {
   "upd.available": "有新版本 {v}（{mb} MB）。",
   "upd.hint":
     "应用会下载更新并自行安装；Android 可能会请你确认。最后应用会关闭：请重新打开并登录。三星手机请先关闭“自动拦截器”（“设置”→“安全和隐私”），更新后再重新开启。你的记录会保留。",
-  "upd.saved": "Workflowice-update.apk 已在“下载”中。点按它即可安装更新。",
+  "upd.saved": "{file} 已在“下载”中。点按它即可安装更新。",
   "upd.shared": "请在 Android 窗口中保存文件，打开它并确认更新。",
   "upd.allowText":
     "要让应用自行安装更新，Android 需要你允许一次。系统界面会打开：请开启“允许来自此来源的应用”，然后返回。如果 Android 此时关闭了应用，请重新打开并登录，更新会继续。",

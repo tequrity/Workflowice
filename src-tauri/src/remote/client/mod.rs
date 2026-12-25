@@ -19,6 +19,8 @@ use tokio::sync::Notify;
 use workflowice_direct::remote::client::{Client, Session};
 use workflowice_direct::remote::{AddrPolicy, key};
 
+#[cfg(test)]
+pub use self::net::PAGE_BEHIND;
 use self::net::{Net, ask};
 pub use self::pairing::Offer;
 use super::confirm;

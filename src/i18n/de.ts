@@ -728,7 +728,7 @@ export const de: Record<Key, string> = {
   "upd.available": "Version {v} ist verfügbar ({mb} MB).",
   "upd.hint":
     "Die App lädt das Update herunter und installiert es selbst; eventuell bittet Android um eine Bestätigung. Am Ende schließt sich die App: Öffnen Sie sie wieder und melden Sie sich an. Auf Samsung schalten Sie zuerst die Automatische Sperre aus (Einstellungen → Sicherheit und Datenschutz) und nach dem Update wieder ein. Ihre Einträge bleiben erhalten.",
-  "upd.saved": "Workflowice-update.apk liegt unter „Downloads“. Tippen Sie darauf, um das Update zu installieren.",
+  "upd.saved": "{file} liegt unter „Downloads“. Tippen Sie darauf, um das Update zu installieren.",
   "upd.shared": "Speichern Sie die Datei über das Android-Fenster, öffnen Sie sie und bestätigen Sie das Update.",
   "upd.allowText":
     "Damit die App ihre Updates selbst installieren kann, müssen Sie das in Android einmal erlauben. Es öffnet sich der passende Bildschirm: Schalten Sie „Dieser Quelle vertrauen“ ein und gehen Sie zurück. Falls Android die App dabei schließt, öffnen Sie sie und melden Sie sich an – das Update geht weiter.",

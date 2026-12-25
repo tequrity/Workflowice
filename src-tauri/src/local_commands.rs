@@ -105,7 +105,6 @@ pub struct LocalState {
     /// Per channel: the stop signal and the conversation of the turn running there.
     turns: Mutex<HashMap<i64, (tokio::sync::watch::Sender<bool>, String)>>,
     asks: Mutex<HashMap<u64, Pending>>,
-    next_ask: AtomicU64,
 }
 
 struct Pending {
@@ -762,7 +761,8 @@ impl Host for TauriHost {
 
     async fn ask(&self, ask: Ask) -> Option<Decision> {
         let local = self.app.state::<LocalState>();
-        let id = local.next_ask.fetch_add(1, Ordering::SeqCst) + 1;
+        // Another device may still show a question from before a restart: its number must not come up again.
+        let id = crate::flow::pty::next_epoch();
         let (tx, rx) = tokio::sync::oneshot::channel();
         if let Ok(mut a) = local.asks.lock() {
             a.insert(

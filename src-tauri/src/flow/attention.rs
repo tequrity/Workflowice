@@ -78,7 +78,8 @@ impl Attention {
     }
 
     /// A chunk of agent output. Returns a signal if the agent explicitly called the user.
-    pub fn output(&mut self, data: &[u8], now: Instant) -> Option<Signal> {
+    /// `redraw`: the app has just asked for the whole screen again, so only an explicit call counts, not the output.
+    pub fn output(&mut self, data: &[u8], now: Instant, redraw: bool) -> Option<Signal> {
         let mut bell = false;
         for &b in data {
             match (self.esc, b) {
@@ -107,6 +108,13 @@ impl Attention {
                 }
                 (Parse::OscEscape, _) => self.esc = Parse::Osc,
             }
+        }
+        if redraw {
+            if bell && !self.waiting {
+                self.waiting = true;
+                return Some(Signal::Waiting(self.message.take()));
+            }
+            return None;
         }
         // Work is a continuous stream: output after a long silence (a redraw after viewing, a status line) restarts the
         // count.
@@ -184,7 +192,7 @@ mod tests {
     fn work(a: &mut Attention, t0: Instant, from: u64, secs: u64) -> u64 {
         let mut t = from;
         while t < from + secs * 1000 {
-            assert_eq!(a.output(&[b'x'; 1024], at(t0, t)), None);
+            assert_eq!(a.output(&[b'x'; 1024], at(t0, t), false), None);
             t += 500;
         }
         t
@@ -216,7 +224,7 @@ mod tests {
         // The user types for 10 s: every letter is input plus echo.
         for i in 0..50 {
             a.input(at(t0, i * 200));
-            a.output(&[b'x'; 300], at(t0, i * 200 + 5));
+            a.output(&[b'x'; 300], at(t0, i * 200 + 5), false);
         }
         assert_eq!(a.tick(at(t0, 30_000)), None);
         assert!(!a.waiting());
@@ -227,7 +235,7 @@ mod tests {
         let t0 = Instant::now();
         let mut a = Attention::new(t0);
         for i in 0..20 {
-            a.output(b"\x1b[s12:01\x1b[u", at(t0, i * 1000));
+            a.output(b"\x1b[s12:01\x1b[u", at(t0, i * 1000), false);
         }
         assert_eq!(a.tick(at(t0, 40_000)), None);
     }
@@ -237,15 +245,15 @@ mod tests {
         let t0 = Instant::now();
         let mut a = Attention::new(t0);
         assert_eq!(
-            a.output(b"\x1b]0;title\x07", t0),
+            a.output(b"\x1b]0;title\x07", t0, false),
             None,
             "BEL ending a window title is not a bell"
         );
         assert_eq!(
-            a.output(b"Allow this command?\x07", t0),
+            a.output(b"Allow this command?\x07", t0, false),
             Some(Signal::Waiting(None))
         );
-        assert_eq!(a.output(b"\x07", t0), None, "already waiting");
+        assert_eq!(a.output(b"\x07", t0, false), None, "already waiting");
         a.input(t0);
         assert!(!a.waiting());
     }
@@ -255,19 +263,19 @@ mod tests {
         let t0 = Instant::now();
         let mut a = Attention::new(t0);
         assert_eq!(
-            a.output(b"\x1b]9;Claude needs your permission\x1b\\", t0),
+            a.output(b"\x1b]9;Claude needs your permission\x1b\\", t0, false),
             Some(Signal::Waiting(Some("Claude needs your permission".into())))
         );
         a.input(t0);
         // The sequence is split across output chunks.
-        assert_eq!(a.output(b"\x1b]777;notify;Codex;Done", t0), None);
+        assert_eq!(a.output(b"\x1b]777;notify;Codex;Done", t0, false), None);
         assert_eq!(
-            a.output(b"\x07", t0),
+            a.output(b"\x07", t0, false),
             Some(Signal::Waiting(Some("Done".into())))
         );
         a.input(t0);
         assert_eq!(
-            a.output(b"\x1b]9;4;1;50\x07", t0),
+            a.output(b"\x1b]9;4;1;50\x07", t0, false),
             None,
             "progress is not a notification"
         );
@@ -278,9 +286,9 @@ mod tests {
         let t0 = Instant::now();
         let mut a = Attention::new(t0);
         // A screen redraw after viewing, then another one 15 s later.
-        a.output(&[b'x'; 8000], at(t0, 0));
+        a.output(&[b'x'; 8000], at(t0, 0), false);
         assert_eq!(a.tick(at(t0, 12_000)), None);
-        a.output(&[b'x'; 8000], at(t0, 15_000));
+        a.output(&[b'x'; 8000], at(t0, 15_000), false);
         assert_eq!(a.tick(at(t0, 30_000)), None);
     }
 
@@ -288,9 +296,30 @@ mod tests {
     fn new_output_after_waiting_clears_it() {
         let t0 = Instant::now();
         let mut a = Attention::new(t0);
-        a.output(b"\x07", t0);
+        a.output(b"\x07", t0, false);
         assert!(a.waiting());
-        a.output(&[b'x'; 4096], at(t0, 1000));
+        a.output(&[b'x'; 4096], at(t0, 1000), false);
         assert!(!a.waiting());
+    }
+
+    /// Somebody who keeps opening the terminal must neither end the waiting nor hide that the agent has finished.
+    #[test]
+    fn redraws_asked_for_by_the_app_are_neither_work_nor_an_answer() {
+        let t0 = Instant::now();
+        let mut a = Attention::new(t0);
+        let end = work(&mut a, t0, 100, 6);
+        let screen = [b'x'; 4000];
+        for i in 1..=5 {
+            assert_eq!(a.output(&screen, at(t0, end + i * 2000), true), None);
+        }
+        assert_eq!(a.tick(at(t0, end + 10_500)), Some(Signal::Waiting(None)));
+        a.output(&screen, at(t0, end + 12_000), true);
+        assert!(a.waiting());
+        a.seen();
+        assert_eq!(
+            a.output(b"\x07", at(t0, end + 13_000), true),
+            Some(Signal::Waiting(None)),
+            "a call of the agent itself"
+        );
     }
 }

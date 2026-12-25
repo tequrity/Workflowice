@@ -56,6 +56,8 @@ const CHUNK_BYTES: usize = 64 * 1024;
 /// redraw the whole screen. Only once: a window that doesn't answer isn't waited for again until it has caught up.
 const LOCAL_GRACE: Duration = Duration::from_millis(100);
 /// How long the emulator behind [`Terminals::snapshot`] is kept up to date after it was last asked.
+/// How long a redraw we asked for may take. While it lasts, real output isn't noticed either, so it is short.
+const REDRAW: Duration = Duration::from_millis(1000);
 const EMULATOR_IDLE: Duration = Duration::from_secs(300);
 /// The pause between a pasted message and Enter: agents take an Enter that comes with the paste for a line break.
 const PASTE_PAUSE: Duration = Duration::from_millis(80);
@@ -66,7 +68,7 @@ type LastPart = fn(&mut Shared) -> AppResult<Vec<u8>>;
 /// Number of a process run: a `Mark` from a previous run of the same channel doesn't match, not even one that a remote
 /// viewer kept from before this app was restarted. So counting begins with the time of the start; the page can still
 /// hold it exactly (below 2^53).
-fn next_epoch() -> u64 {
+pub(crate) fn next_epoch() -> u64 {
     static EPOCH: std::sync::LazyLock<AtomicU64> = std::sync::LazyLock::new(|| {
         AtomicU64::new(
             u64::try_from(crate::store::now_ms())
@@ -130,6 +132,8 @@ struct Shared {
     stopped: bool,
     /// For agent time tracking.
     act: Activity,
+    /// Until then output is the screen drawn again at the app's request (see [`Terminals::quiet`]).
+    redraw_until: Option<Instant>,
 }
 
 struct Viewer {
@@ -503,6 +507,7 @@ impl Terminals {
                 watch,
                 stopped: false,
                 act: Activity::default(),
+                redraw_until: None,
             }),
             changed: Condvar::new(),
         });
@@ -555,15 +560,17 @@ impl Terminals {
                 {
                     let Ok(mut s) = sh.lock() else { break };
                     let before = s.marks();
+                    let now = Instant::now();
+                    let redraw = s.redraw_until.is_some_and(|t| now < t);
                     let signal = if s.watch {
-                        s.att.output(&chunk, Instant::now())
+                        s.att.output(&chunk, now, redraw)
                     } else {
                         None
                     };
                     s.act.output(crate::store::now_ms());
                     s.push(&chunk);
                     events.extend(s.cleared(before));
-                    if !s.unread && !s.watched() {
+                    if !redraw && !s.unread && !s.watched() {
                         s.unread = true;
                         events.push(Event::Unread);
                     }
@@ -874,13 +881,15 @@ impl Terminals {
         })
     }
 
-    /// The program is about to redraw its screen at our request: that isn't work.
+    /// The program is about to redraw its screen at our request: that isn't work, nothing new, and no answer to what
+    /// the agent waits for.
     pub fn quiet(&self, id: i64) {
         if let Ok(map) = self.map.lock()
             && let Some(t) = map.get(&id)
             && let Ok(mut s) = t.shared.lock()
         {
             s.act.quiet(crate::store::now_ms());
+            s.redraw_until = Some(Instant::now() + REDRAW);
         }
     }
 

@@ -718,7 +718,7 @@ export const id: Record<Key, string> = {
   "upd.available": "Versi {v} tersedia ({mb} MB).",
   "upd.hint":
     "Aplikasi mengunduh pembaruan dan menginstalnya sendiri; Android mungkin meminta konfirmasi Anda. Di akhir, aplikasi tertutup: buka lagi dan masuk. Di Samsung, nonaktifkan dulu Auto Blocker (Pengaturan → Keamanan dan privasi), lalu aktifkan lagi setelah pembaruan. Entri Anda tetap aman.",
-  "upd.saved": "Workflowice-update.apk ada di Download. Ketuk untuk menginstal pembaruan.",
+  "upd.saved": "{file} ada di Download. Ketuk untuk menginstal pembaruan.",
   "upd.shared": "Simpan file lewat jendela Android, buka, lalu konfirmasi pembaruan.",
   "upd.allowText":
     "Agar aplikasi dapat menginstal pembaruannya sendiri, Android meminta Anda mengizinkannya satu kali. Layarnya akan terbuka: aktifkan “Izinkan dari sumber ini”, lalu kembali. Jika Android menutup aplikasi saat itu, buka lagi dan masuk; pembaruan akan berlanjut.",

@@ -339,9 +339,13 @@ export const remote = {
     sink: Channel<ArrayBuffer | number[]>,
   ) => invoke<number>("remote_attach", { computer, channel, seen, sink }),
   /** `typed`: by the person. `false` for what xterm answers to a program by itself: it must not count as presence. */
-  input: (terminal: number, data: string, typed: boolean) =>
-    invoke<void>("remote_input", { terminal, data, typed }),
+  input: (terminal: number, data: string, typed: boolean) => invoke<void>("remote_input", { terminal, data, typed }),
   resize: (terminal: number, cols: number, rows: number) => invoke<void>("remote_resize", { terminal, cols, rows }),
+  /**
+   * The page has drawn this many bytes of `attach`'s messages, whole with their first byte. Call it from the callback of
+   * xterm's `write`: a computer stops sending when the page is 1 MiB behind.
+   */
+  drawn: (terminal: number, bytes: number) => invoke<void>("remote_drawn", { terminal, bytes }),
   detach: (terminal: number) => invoke<void>("remote_detach", { terminal }),
   watch: (computer: string) => invoke<void>("remote_watch", { computer }),
   unwatch: (computer: string) => invoke<void>("remote_unwatch", { computer }),

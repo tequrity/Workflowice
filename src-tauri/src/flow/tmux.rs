@@ -173,7 +173,14 @@ impl Tmux {
     }
 
     fn run(&self, args: &[&str]) -> Option<String> {
+        self.run_in(None, args)
+    }
+
+    fn run_in(&self, dir: Option<&Path>, args: &[&str]) -> Option<String> {
         let mut c = self.cmd();
+        if let Some(d) = dir {
+            c.current_dir(d);
+        }
         c.args(args).stdout(Stdio::piped()).stderr(Stdio::null());
         let child = c.spawn().ok()?;
         let out = super::run::finish(child, TIMEOUT)?;
@@ -226,11 +233,12 @@ impl Tmux {
                 &cols.to_string(),
                 "-y",
                 &rows.to_string(),
-                "-c",
             ]
             .map(String::from),
         );
-        args.push(spec.cwd.to_string_lossy().into_owned());
+        if let Some(dir) = start_dir(&spec.cwd) {
+            args.extend(["-c".into(), dir]);
+        }
         args.push("--".into());
         args.push(spec.program.clone());
         args.extend(spec.args.iter().cloned());
@@ -240,6 +248,32 @@ impl Tmux {
             cwd: spec.cwd.clone(),
             env: spec.env.clone(),
         }
+    }
+
+    /// A client that attaches to the channel's session and, unlike [`Self::wrap`], never creates it.
+    pub fn join(&self, spec: &Spec, name: &str) -> Spec {
+        let mut args: Vec<String> = self.sock.to_vec();
+        args.push("-f".into());
+        args.push(self.conf.to_string_lossy().into_owned());
+        args.extend(["attach-session".into(), "-t".into(), format!("={name}")]);
+        Spec {
+            program: self.bin.to_string_lossy().into_owned(),
+            args,
+            cwd: spec.cwd.clone(),
+            env: spec.env.clone(),
+        }
+    }
+
+    /// Whether the session is still there but its agent has ended.
+    pub fn dead(&self, name: &str) -> bool {
+        self.run(&[
+            "display-message",
+            "-p",
+            "-t",
+            &agent_pane(name),
+            "#{pane_dead}",
+        ])
+        .is_some_and(|s| s.trim() == "1")
     }
 
     /// The pane's screen with history (up to 2000 lines), with colors, to show it after the client exits.
@@ -345,21 +379,22 @@ impl Tmux {
         vertical: bool,
         shell: &[String],
     ) -> Option<String> {
-        let d = dir.to_string_lossy();
+        let start = start_dir(dir);
         let target = agent_pane(name);
         let mut args = vec![
             "split-window",
             if vertical { "-v" } else { "-h" },
             "-t",
             &target,
-            "-c",
-            &d,
             "-P",
             "-F",
             "#{pane_id}",
         ];
+        if let Some(d) = &start {
+            args.extend(["-c", d]);
+        }
         args.extend(shell.iter().map(String::as_str));
-        let pane = self.run(&args)?;
+        let pane = self.run_in(start.is_none().then_some(dir), &args)?;
         let pane = pane.trim().to_string();
         self.run(&["set-option", "-p", "-t", &pane, "remain-on-exit", "off"])?;
         Some(pane)
@@ -425,6 +460,13 @@ impl Tmux {
     pub fn kill(&self, name: &str) {
         let _ = self.run(&["kill-session", "-t", &format!("={name}")]);
     }
+}
+
+/// The folder for `-c`. tmux expands formats there, and `#(…)` is a command, so a folder with `#` in its name is not
+/// passed: without `-c` tmux takes the folder its client was started in.
+fn start_dir(dir: &Path) -> Option<String> {
+    let d = dir.to_string_lossy();
+    (!d.contains('#')).then(|| d.into_owned())
 }
 
 /// The agent pane is the first pane of the session's first window (a split adds panes after it).

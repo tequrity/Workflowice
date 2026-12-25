@@ -124,6 +124,11 @@ pub async fn remote_resize(client: C<'_>, terminal: u64, cols: u16, rows: u16) -
 }
 
 #[tauri::command]
+pub async fn remote_drawn(client: C<'_>, terminal: u64, bytes: usize) -> AppResult<()> {
+    client.drawn(terminal, bytes)
+}
+
+#[tauri::command]
 pub async fn remote_detach(client: C<'_>, terminal: u64) -> AppResult<()> {
     client.detach(terminal);
     Ok(())

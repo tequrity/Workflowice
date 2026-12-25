@@ -2,7 +2,7 @@
 //! of it ends with the profile.
 
 use std::collections::HashMap;
-use std::sync::atomic::AtomicBool;
+use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
@@ -48,8 +48,58 @@ pub struct Terminal {
 #[derive(Default)]
 pub struct Shared {
     /// The stream is open: input has somewhere to go.
-    pub live: AtomicBool,
-    pub size: Mutex<Option<(u16, u16)>>,
+    live: AtomicBool,
+    size: Mutex<Option<(u16, u16)>>,
+    /// Bytes given to the page that it hasn't drawn yet.
+    behind: AtomicUsize,
+    drawn: Notify,
+}
+
+/// How far the page may fall behind. More waits on the other computer, not in this device's memory.
+pub const PAGE_BEHIND: usize = 1 << 20;
+
+impl Shared {
+    pub fn is_live(&self) -> bool {
+        self.live.load(Ordering::Acquire)
+    }
+
+    /// The stream is open for as long as `stream` runs.
+    pub async fn while_live<T>(&self, stream: impl Future<Output = T>) -> T {
+        self.live.store(true, Ordering::Release);
+        let r = stream.await;
+        self.live.store(false, Ordering::Release);
+        r
+    }
+
+    /// The size the page asked for last.
+    pub fn size(&self) -> Option<(u16, u16)> {
+        *lock(&self.size)
+    }
+
+    pub fn set_size(&self, size: (u16, u16)) {
+        *lock(&self.size) = Some(size);
+    }
+
+    pub fn given(&self, bytes: usize) {
+        self.behind.fetch_add(bytes, Ordering::AcqRel);
+    }
+
+    /// The page has drawn this much. What it says about itself can't bring the count below zero.
+    pub fn drawn(&self, bytes: usize) {
+        let _ = self
+            .behind
+            .try_update(Ordering::AcqRel, Ordering::Acquire, |b| {
+                Some(b.saturating_sub(bytes))
+            });
+        self.drawn.notify_one();
+    }
+
+    /// Returns when the page has caught up enough for more.
+    pub async fn room(&self) {
+        while self.behind.load(Ordering::Acquire) > PAGE_BEHIND {
+            self.drawn.notified().await;
+        }
+    }
 }
 
 impl Terminal {

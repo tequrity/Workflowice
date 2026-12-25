@@ -186,7 +186,7 @@ impl Store for OpenCode {
 
     fn chat(
         &self,
-        _cwd: &Path,
+        cwd: &Path,
         env: &HashMap<String, String>,
         id: &str,
         known: Option<&str>,
@@ -196,14 +196,18 @@ impl Store for OpenCode {
         }
         let conn = open(env)?;
         // The session's last change and how many parts it has: what the chat last saw, without reading the parts.
-        let stamp: String = conn
+        let (stamp, dir): (String, String) = conn
             .query_row(
-                "SELECT s.time_updated || ':' || (SELECT count(*) FROM part WHERE session_id = s.id) \
+                "SELECT s.time_updated || ':' || (SELECT count(*) FROM part WHERE session_id = s.id), s.directory \
                  FROM session s WHERE s.id = ?1",
                 [id],
-                |r| r.get(0),
+                |r| Ok((r.get(0)?, r.get(1)?)),
             )
             .ok()?;
+        // The other agents keep sessions by folder; here one database has them all.
+        if !same_dir(&dir, cwd) {
+            return None;
+        }
         if known == Some(stamp.as_str()) {
             return Some(super::Chat { stamp, items: None });
         }
@@ -304,6 +308,11 @@ mod tests {
             Some(1000)
         );
         assert!(OpenCode.export(cwd.path(), &env, "ses_other").is_none());
+        assert!(OpenCode.chat(cwd.path(), &env, "ses_a", None).is_some());
+        assert!(
+            OpenCode.chat(cwd.path(), &env, "ses_other", None).is_none(),
+            "a conversation of another folder"
+        );
         assert!(OpenCode.import(cwd.path(), &env, Path::new("x")).is_err());
     }
 }

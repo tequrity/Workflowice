@@ -13,6 +13,7 @@ import android.os.Environment
 import android.provider.MediaStore
 import android.webkit.JavascriptInterface
 import android.webkit.MimeTypeMap
+import androidx.annotation.RequiresApi
 import androidx.core.content.FileProvider
 import java.io.File
 import java.io.IOException
@@ -30,6 +31,10 @@ class OpenFile(private val activity: Activity) {
     return if (file.path.startsWith(root.path + File.separator) && file.isFile) file else null
   }
 
+  /** A file another app may get: an update only if it is one ([isOurUpdate]). */
+  private fun toHandOver(path: String): File? =
+    inside(path, "open")?.takeIf { inside(path, UPDATES) == null || isOurUpdate(activity, it) }
+
   private fun uriOf(file: File): Uri =
     FileProvider.getUriForFile(activity, activity.packageName + ".fileprovider", file)
 
@@ -42,7 +47,7 @@ class OpenFile(private val activity: Activity) {
 
   @JavascriptInterface
   fun open(path: String, mime: String): Boolean {
-    val file = inside(path, "open") ?: return false
+    val file = toHandOver(path) ?: return false
     val view = Intent(Intent.ACTION_VIEW).apply {
       setDataAndType(uriOf(file), mime.ifBlank { "application/octet-stream" })
       addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
@@ -53,7 +58,7 @@ class OpenFile(private val activity: Activity) {
   /** "Share" a file: mail, messenger, "Save to Files" or Drive; the user picks where. */
   @JavascriptInterface
   fun share(path: String, mime: String): Boolean {
-    val file = inside(path, "open") ?: return false
+    val file = toHandOver(path) ?: return false
     val uri = uriOf(file)
     val send = Intent(Intent.ACTION_SEND).apply {
       type = mime.ifBlank { "application/octet-stream" }
@@ -67,21 +72,23 @@ class OpenFile(private val activity: Activity) {
   /**
    * The spare way to update, for when the app may not install it itself ([SelfUpdate]): puts the downloaded APK into
    * "Downloads" and opens that folder, where the user taps the file. The name is always the same, so old updates don't
-   * pile up. Returns false if the file couldn't be saved, also on Android 9, which has no MediaStore.Downloads (the page
-   * then offers "Share").
+   * pile up; Android changes it if another app's file has it, so the page shows the name returned here. Returns
+   * [REFUSED] for a file that is not an update of this app, and "" if it couldn't be saved, also on Android 9, which has
+   * no MediaStore.Downloads (the page then offers "Share").
    */
   @JavascriptInterface
-  fun saveUpdate(path: String): Boolean {
-    if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) return false
-    val file = inside(path, "open/update") ?: return false
-    try {
-      put(file, Environment.DIRECTORY_DOWNLOADS, UPDATE_NAME)
+  fun saveUpdate(path: String): String {
+    val file = inside(path, UPDATES) ?: return ""
+    if (!isOurUpdate(activity, file)) return REFUSED
+    if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) return ""
+    val name = try {
+      nameOf(put(file, Environment.DIRECTORY_DOWNLOADS, UPDATE_NAME))
     } catch (_: Exception) {
-      return false
+      return ""
     }
     // The file is saved even if the phone has no screen for this; the page says where it is.
     start(Intent(DownloadManager.ACTION_VIEW_DOWNLOADS))
-    return true
+    return name
   }
 
   /**
@@ -109,8 +116,12 @@ class OpenFile(private val activity: Activity) {
     }
   }
 
-  private fun put(f: File, folder: String, name: String = f.name) {
-    if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) return
+  private fun nameOf(saved: Uri): String =
+    activity.contentResolver.query(saved, arrayOf(MediaStore.MediaColumns.DISPLAY_NAME), null, null, null)
+      ?.use { c -> if (c.moveToFirst()) c.getString(0) else null } ?: UPDATE_NAME
+
+  @RequiresApi(Build.VERSION_CODES.Q)
+  private fun put(f: File, folder: String, name: String = f.name): Uri {
     val resolver = activity.contentResolver
     val collection = MediaStore.Downloads.EXTERNAL_CONTENT_URI
     val rel = "$folder/"
@@ -132,9 +143,13 @@ class OpenFile(private val activity: Activity) {
     (resolver.openOutputStream(uri, "wt") ?: throw IOException("MediaStore: ${f.name}")).use { out ->
       f.inputStream().use { it.copyTo(out) }
     }
+    return uri
   }
 
   private companion object {
+    /** Where the core puts an update it has downloaded. */
+    const val UPDATES = "open/update"
+    const val REFUSED = "refused"
     const val UPDATE_NAME = "Workflowice-update.apk"
   }
 }

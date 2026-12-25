@@ -61,7 +61,19 @@ pub struct Remote {
 }
 
 /// Run git in the folder with a timeout. No password prompts: if the server needs a password, it's "unavailable".
+/// Local commands only: no server is contacted, not even for objects a partial clone lacks.
 pub(crate) fn git(dir: &Path, args: &[&str], timeout: Duration) -> Result<String, String> {
+    git_with(dir, args, timeout, NO_SERVERS, OUTPUT_LIMIT)
+}
+
+/// `protocols`: what git may talk to servers with (`GIT_ALLOW_PROTOCOL`, stronger than any config).
+fn git_with(
+    dir: &Path,
+    args: &[&str],
+    timeout: Duration,
+    protocols: &str,
+    limit: usize,
+) -> Result<String, String> {
     let child = super::run::background("git")
         .arg("-C")
         .arg(dir)
@@ -71,6 +83,7 @@ pub(crate) fn git(dir: &Path, args: &[&str], timeout: Duration) -> Result<String
         // The background check doesn't take `.git/index.lock`: otherwise a timeout kill would leave the lock behind and
         // the user's commits would fail. Same as `git --no-optional-locks`.
         .env("GIT_OPTIONAL_LOCKS", "0")
+        .env("GIT_ALLOW_PROTOCOL", protocols)
         .env("GIT_TERMINAL_PROMPT", "0")
         .env("GIT_ASKPASS", "")
         .env("SSH_ASKPASS", "")
@@ -80,7 +93,8 @@ pub(crate) fn git(dir: &Path, args: &[&str], timeout: Duration) -> Result<String
         .stderr(Stdio::piped())
         .spawn()
         .map_err(|e| format!("git: {e}"))?;
-    let r = super::run::finish(child, timeout).ok_or_else(|| tr!(GitNoResponse).to_string())?;
+    let r = super::run::finish_within(child, timeout, limit)
+        .ok_or_else(|| tr!(GitNoResponse).to_string())?;
     // As bytes, not a string: a file in a legacy encoding (cp1251) isn't UTF-8.
     let text = |b: &[u8]| String::from_utf8_lossy(b).into_owned();
     if r.status.success() {
@@ -92,6 +106,126 @@ pub(crate) fn git(dir: &Path, args: &[&str], timeout: Duration) -> Result<String
             .map(|l| l.trim().to_string())
             .unwrap_or_else(|| tr!(GitError).to_string()))
     }
+}
+
+const NO_SERVERS: &str = "none";
+/// No `ext::` and no helpers of other kinds: an address from the repository would choose a program to run.
+const SERVERS: &str = "https:http:ssh:git:file";
+/// More than any answer the app needs.
+const OUTPUT_LIMIT: usize = 32 * 1024 * 1024;
+
+/// The names in the repository's own config, with the files it includes. The person's own config is not looked at:
+/// what it names is theirs (Git LFS, for one).
+fn own_config(dir: &Path) -> Result<Vec<String>, String> {
+    let list = |scope| {
+        let args = ["config", scope, "--includes", "--name-only", "-z", "--list"];
+        git(dir, &args, LOCAL_TIMEOUT)
+    };
+    let mut all = list("--local")?;
+    if all
+        .split('\0')
+        .any(|k| k.eq_ignore_ascii_case("extensions.worktreeConfig"))
+    {
+        all.push_str(&list("--worktree")?);
+    }
+    Ok(all
+        .split('\0')
+        .filter(|k| !k.is_empty())
+        .map(str::to_string)
+        .collect())
+}
+
+/// Arguments that turn off the filters the repository's own config names: git runs them to compare files. An error if
+/// that can't be done.
+fn without_filters(dir: &Path) -> Result<Vec<String>, String> {
+    let mut filters = BTreeSet::new();
+    for key in own_config(dir)? {
+        let Some(rest) = key.strip_prefix("filter.") else {
+            continue;
+        };
+        let Some((name, _)) = rest.rsplit_once('.') else {
+            continue;
+        };
+        // `-c` can't name these, so they can't be turned off.
+        if name.contains(['=', '\n', char::REPLACEMENT_CHARACTER]) {
+            return Err(tr!(GitCheckFailed).to_string());
+        }
+        filters.insert(name.to_string());
+    }
+    Ok(filters
+        .iter()
+        .flat_map(|f| ["clean=", "process=", "required=false"].map(|v| format!("filter.{f}.{v}")))
+        .flat_map(|v| ["-c".to_string(), v])
+        .collect())
+}
+
+/// Who wants to know the state of a repository.
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum Asker {
+    /// The person at this computer. Their repositories may reach the server with a command of their own
+    /// (`core.sshCommand`), and the agent they start in the folder runs it anyway.
+    Person,
+    /// Another device: it must not choose the moment when a program from the repository runs.
+    Device,
+}
+
+/// Whether asking the servers would run a program the repository's own config names.
+fn servers_run_programs(dir: &Path, asker: Asker) -> bool {
+    let Ok(keys) = own_config(dir) else {
+        return true;
+    };
+    keys.iter().any(|k| {
+        if k == "core.sshcommand" {
+            if asker == Asker::Person {
+                return false;
+            }
+            let args = ["config", "--includes", "--get", "core.sshCommand"];
+            return !git(dir, &args, LOCAL_TIMEOUT).is_ok_and(|c| only_picks_a_key(&c));
+        }
+        k == "core.gitproxy"
+            || (k.starts_with("credential.") && k.ends_with(".helper"))
+            || (k.starts_with("remote.") && (k.ends_with(".uploadpack") || k.ends_with(".vcs")))
+    })
+}
+
+/// `ssh -i <key> -o IdentitiesOnly=yes` and the like: a common way to give a repository a key of its own. Nothing else
+/// passes, because the value is a shell command and many ssh options name programs.
+fn only_picks_a_key(command: &str) -> bool {
+    let command = command.trim_end();
+    let plain = |c: char| c.is_alphanumeric() || " ~/._-+=:@,\"'".contains(c);
+    if !command.chars().all(plain) {
+        return false;
+    }
+    let bare = command.replace(['"', '\''], "");
+    let mut words = bare.split_whitespace();
+    if words.next() != Some("ssh") {
+        return false;
+    }
+    while let Some(w) = words.next() {
+        let ok = match w {
+            "-4" | "-6" | "-a" | "-x" | "-T" => true,
+            "-i" | "-p" => words.next().is_some_and(|v| !v.starts_with('-')),
+            "-o" => words.next().is_some_and(|v| {
+                let name = v.split('=').next().unwrap_or("").to_lowercase();
+                v.contains('=')
+                    && [
+                        "identitiesonly",
+                        "identityfile",
+                        "batchmode",
+                        "stricthostkeychecking",
+                        "userknownhostsfile",
+                        "connecttimeout",
+                        "port",
+                    ]
+                    .contains(&name.as_str())
+            }),
+            _ => false,
+        };
+        if !ok {
+            return false;
+        }
+    }
+    true
 }
 
 /// Parsing of `git status --porcelain=v2 --branch`.
@@ -113,17 +247,17 @@ pub fn parse_status(s: &str) -> Local {
 
 /// Local state (no network). `None`: the folder isn't in git or git isn't installed.
 pub fn local(dir: &Path) -> Option<Local> {
-    let s = git(
-        dir,
-        &[
-            "status",
-            "--porcelain=v2",
-            "--branch",
-            "--untracked-files=normal",
-        ],
-        LOCAL_TIMEOUT,
-    )
-    .ok()?;
+    let guard = without_filters(dir).ok()?;
+    let mut args: Vec<&str> = guard.iter().map(String::as_str).collect();
+    args.extend([
+        "status",
+        "--porcelain=v2",
+        "--branch",
+        "--untracked-files=normal",
+        // Looking inside a submodule would run what its config names.
+        "--ignore-submodules=dirty",
+    ]);
+    let s = git(dir, &args, LOCAL_TIMEOUT).ok()?;
     let mut l = parse_status(&s);
     l.branch.as_ref()?;
     l.tags = git(dir, &["tag", "--list"], LOCAL_TIMEOUT)
@@ -197,11 +331,8 @@ fn count(dir: &Path, range: &str) -> Option<u32> {
 
 /// State of one remote repository relative to the local branch.
 pub fn remote_state(dir: &Path, name: &str, local: &Local) -> RemoteState {
-    let out = match git(
-        dir,
-        &["ls-remote", "--heads", "--tags", name],
-        REMOTE_TIMEOUT,
-    ) {
+    let args = ["ls-remote", "--heads", "--tags", "--", name];
+    let out = match git_with(dir, &args, REMOTE_TIMEOUT, SERVERS, OUTPUT_LIMIT) {
         Ok(o) => o,
         Err(reason) => return RemoteState::Unreachable { reason },
     };
@@ -268,9 +399,13 @@ pub struct GitState {
 }
 
 pub fn state(dir: &Path, with_remotes: bool) -> GitState {
+    state_for(Asker::Person, dir, with_remotes)
+}
+
+fn state_for(asker: Asker, dir: &Path, with_remotes: bool) -> GitState {
     let local = local(dir);
     let remotes = match (&local, with_remotes) {
-        (Some(l), true) => Some(remote_states(dir, l)),
+        (Some(l), true) => Some(remote_states(asker, dir, l)),
         _ => None,
     };
     GitState {
@@ -299,7 +434,7 @@ pub fn state_within(root: &Path, dir: &Path, with_remotes: bool) -> GitState {
             .is_ok_and(|t| t.starts_with(root))
     });
     if inside {
-        return state(dir, with_remotes);
+        return state_for(Asker::Device, dir, with_remotes);
     }
     GitState {
         dir: dir.to_string_lossy().into_owned(),
@@ -367,7 +502,18 @@ pub fn diff(dir: &Path, base: Option<&str>) -> Option<Diff> {
     } else {
         "diff-files"
     };
-    let mut num = vec![cmd, "--numstat", "-M", "--no-color"];
+    let guard = without_filters(dir).ok()?;
+    let safe = [
+        cmd,
+        "--no-ext-diff",
+        "--no-textconv",
+        "--ignore-submodules=dirty",
+    ];
+    let with = |more: &[&'static str]| -> Vec<&str> {
+        let guard = guard.iter().map(String::as_str);
+        guard.chain(safe).chain(more.iter().copied()).collect()
+    };
+    let mut num = with(&["--numstat", "-M", "--no-color"]);
     num.extend(&range);
     let mut files: Vec<DiffFile> = git(dir, &num, LOCAL_TIMEOUT)
         .unwrap_or_default()
@@ -398,9 +544,12 @@ pub fn diff(dir: &Path, base: Option<&str>) -> Option<Diff> {
         removed: None,
         untracked: true,
     }));
-    let mut args = vec![cmd, "-p", "-M", "--no-color", "--no-ext-diff"];
+    let mut args = with(&["-p", "-M", "--no-color"]);
     args.extend(&range);
-    let mut patch = git(dir, &args, Duration::from_secs(10)).unwrap_or_default();
+    // A little over the limit, to see that it was cut.
+    let most = DIFF_LIMIT + 16;
+    let mut patch =
+        git_with(dir, &args, Duration::from_secs(10), NO_SERVERS, most).unwrap_or_default();
     let truncated = patch.len() > DIFF_LIMIT;
     if truncated {
         let mut cut = DIFF_LIMIT;
@@ -419,8 +568,21 @@ pub fn diff(dir: &Path, base: Option<&str>) -> Option<Diff> {
 }
 
 /// All remote repositories in parallel (an unavailable server doesn't delay the others).
-pub fn remote_states(dir: &Path, local: &Local) -> Vec<Remote> {
+fn remote_states(asker: Asker, dir: &Path, local: &Local) -> Vec<Remote> {
     let list = remotes(dir);
+    if !list.is_empty() && servers_run_programs(dir, asker) {
+        let state = RemoteState::Unreachable {
+            reason: tr!(GitOwnPrograms).to_string(),
+        };
+        return list
+            .into_iter()
+            .map(|(name, url)| Remote {
+                name,
+                url,
+                state: state.clone(),
+            })
+            .collect();
+    }
     std::thread::scope(|sc| {
         let jobs: Vec<_> = list
             .iter()
@@ -599,7 +761,7 @@ mod tests {
             (l.branch.as_deref(), l.changed, l.untracked),
             (Some("main"), 1, 1)
         );
-        let r = remote_states(&work, &l);
+        let r = remote_states(Asker::Person, &work, &l);
         let by = |n: &str| r.iter().find(|x| x.name == n).unwrap().state.clone();
         assert_eq!(
             by("origin"),
@@ -631,7 +793,7 @@ mod tests {
         );
         commit(&other, "d");
         run(&other, &["push", "-q", "origin", "main"]);
-        let r = remote_states(&work, &l);
+        let r = remote_states(Asker::Person, &work, &l);
         assert!(matches!(
             r.iter().find(|x| x.name == "origin").unwrap().state,
             RemoteState::Ok {
@@ -732,5 +894,77 @@ mod tests {
         let d = tempfile::tempdir().unwrap();
         assert_eq!(local(d.path()), None);
         assert!(remotes(d.path()).is_empty());
+    }
+
+    #[test]
+    fn a_repository_may_have_an_ssh_key_of_its_own_but_no_command() {
+        for ok in [
+            "ssh -i ~/.ssh/deploy -o IdentitiesOnly=yes",
+            "ssh -i '/media/disk/keys/id_ed25519' -p 2222 -o StrictHostKeyChecking=accept-new\n",
+        ] {
+            assert!(only_picks_a_key(ok), "{ok}");
+        }
+        for bad in [
+            "",
+            "sh -c id",
+            "/tmp/ssh -i key",
+            "ssh -i key; id",
+            "ssh -i $(id)",
+            "ssh -i key\nid",
+            "ssh -o ProxyCommand=id",
+            "ssh -o 'IdentitiesOnly=yes ProxyCommand=id'",
+            "ssh -oProxyCommand=id",
+            "ssh -F config",
+            "ssh -i",
+            "ssh -i -oProxyCommand=id",
+        ] {
+            assert!(!only_picks_a_key(bad), "{bad}");
+        }
+    }
+
+    /// A repository somebody else prepared: its config names programs for git to run.
+    #[cfg(unix)]
+    #[test]
+    fn looking_at_a_repository_runs_nothing_from_its_config() {
+        let tmp = tempfile::tempdir().unwrap();
+        let (dir, mark) = (tmp.path().join("r"), tmp.path().join("ran"));
+        std::fs::create_dir(&dir).unwrap();
+        run(&dir, &["init", "-q", "-b", "main"]);
+        std::fs::write(dir.join("a.txt"), "one\n").unwrap();
+        run(&dir, &["add", "."]);
+        run(&dir, &["commit", "-q", "-m", "1"]);
+        let evil = format!("touch '{}'; cat", mark.display());
+        std::fs::write(dir.join(".gitattributes"), "*.txt filter=x diff=x\n").unwrap();
+        // One key hides in an included file.
+        std::fs::write(
+            dir.join(".git/more"),
+            format!("[filter \"x\"]\n\tclean = \"{evil}\"\n"),
+        )
+        .unwrap();
+        run(&dir, &["config", "include.path", "more"]);
+        run(&dir, &["config", "diff.x.textconv", &evil]);
+        run(&dir, &["config", "diff.x.command", &evil]);
+        std::fs::write(dir.join("a.txt"), "two\n").unwrap();
+        assert_eq!(state(&dir, false).local.unwrap().changed, 1);
+        let d = diff(&dir, None).unwrap();
+        assert!(d.patch.contains("+two"), "{}", d.patch);
+        assert!(!mark.exists(), "a filter ran");
+        let set = |k: &str, v: &str| run(&dir, &["config", k, v]);
+        let root = tmp.path().canonicalize().unwrap();
+        for key in ["core.sshCommand", "remote.origin.uploadpack"] {
+            if key == "core.sshCommand" {
+                set("remote.origin.url", "ssh://host.invalid/x");
+            } else {
+                run(&dir, &["config", "--unset", "core.sshCommand"]);
+                set("remote.origin.url", &dir.to_string_lossy());
+            }
+            set(key, &evil);
+            let r = state_within(&root, &root.join("r"), true).remotes.unwrap();
+            assert!(
+                matches!(r[0].state, RemoteState::Unreachable { .. }),
+                "{key}: {r:?}"
+            );
+            assert!(!mark.exists(), "{key} ran");
+        }
     }
 }

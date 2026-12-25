@@ -1,7 +1,7 @@
 //! A channel's terminal: who watches it, what is typed into it, and what its screen shows.
 
 use std::path::Path;
-use std::time::Duration;
+use std::time::{Duration, Instant};
 
 use super::launch::chosen_shell;
 use super::service::{Flow, lock};
@@ -13,6 +13,9 @@ use crate::flow::{agents, message, shells};
 use crate::store::channels;
 use crate::tr;
 
+/// Output during a redraw isn't noticed as the agent's work, so another device can't ask for one after another.
+const REDRAW_AGAIN: Duration = Duration::from_secs(5);
+
 impl Flow {
     /// Show the channel in the app's window: first the saved screen, then live (see `Terminals::attach`).
     pub fn attach(
@@ -22,7 +25,7 @@ impl Flow {
         sink: impl Fn(&[u8]) + Send + 'static,
     ) -> AppResult<u64> {
         let n = self.state().terminals.attach(id, seen, sink)?;
-        self.redraw(id);
+        self.redraw(id, Duration::ZERO);
         Ok(n)
     }
 
@@ -38,12 +41,19 @@ impl Flow {
             .state()
             .terminals
             .attach_as(id, Caller::Remote, seen, sink)?;
-        self.redraw(id);
+        self.redraw(id, REDRAW_AGAIN);
         Ok(n)
     }
 
-    /// After the saved screen, the real one.
-    fn redraw(&self, id: i64) {
+    /// After the saved screen, the real one; not if that was done less than `again` ago: it is in the saved one then.
+    fn redraw(&self, id: i64, again: Duration) {
+        {
+            let mut redrawn = lock(&self.inner().redrawn);
+            if redrawn.get(&id).is_some_and(|t| t.elapsed() < again) {
+                return;
+            }
+            redrawn.insert(id, Instant::now());
+        }
         if let Some((t, name)) = self.tmux_for(id) {
             self.state().terminals.quiet(id);
             std::thread::spawn(move || t.redraw(&name));

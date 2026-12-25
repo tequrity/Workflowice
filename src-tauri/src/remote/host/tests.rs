@@ -16,7 +16,7 @@ use super::*;
 use crate::flow_service::tests::{Bench, bench, wait_until};
 use crate::local::agent::Decision;
 use crate::local_commands::{Busy, Conversations};
-use crate::remote::client::{Contact, News, Owner, RemoteClient};
+use crate::remote::client::{Contact, News, Owner, PAGE_BEHIND, RemoteClient};
 use crate::remote::confirm;
 use crate::remote::wire::tests::{every_op, name};
 use crate::remote::wire::{self, Answer, Attach, Code, Event, Need, Op, Reply, Upload, term};
@@ -1336,6 +1336,27 @@ test!(the_whole_way_from_the_qr_to_the_agent, {
     eventually("the screen", || seen(term::SCREEN, "")).await;
     c.input(t, b"echo a$((40+2))b\r", true).await.unwrap();
     eventually("the output", || shown("a42b")).await;
+
+    // A page that draws nothing gets a limited amount, and the rest once it has caught up.
+    let given = || got.lock().unwrap().iter().map(Vec::len).sum::<usize>();
+    let flood = b"for i in $(seq 60); do head -c 50000 /dev/zero | tr '\\0' x; sleep 0.03; done; echo; echo e$((60+6))f\r";
+    c.input(t, flood, true).await.unwrap();
+    eventually("a full page", || given() > PAGE_BEHIND).await;
+    tokio::time::sleep(Duration::from_millis(500)).await;
+    let full = given();
+    assert!(full < PAGE_BEHIND + (128 << 10), "{full}");
+    assert!(!shown("e66f"));
+    let mut told = 0;
+    for _ in 0..200 {
+        let now = given();
+        c.drawn(t, now - told).unwrap();
+        told = now;
+        if shown("e66f") {
+            break;
+        }
+        tokio::time::sleep(Duration::from_millis(50)).await;
+    }
+    assert!(shown("e66f"), "the end of the output");
 
     // The connection is cut; the terminal goes on by itself, without the whole screen again. A phone confirms anew.
     let whole_screens = || {

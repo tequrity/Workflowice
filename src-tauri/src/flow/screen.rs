@@ -31,31 +31,51 @@ impl Emulator {
         let s = self.0.screen();
         let (rows, cols) = (s.size().0.get(), s.size().1.get());
         let lines: Vec<String> = s.rows(0, cols).map(|l| l.trim_end().to_string()).collect();
-        let mut h = Sha256::new();
-        for (y, line) in (0..rows).zip(&lines) {
-            if is_progress(line) {
-                continue;
-            }
-            h.update(line.as_bytes());
-            // Some menus show the chosen option only by its background.
-            for x in 0..cols {
-                if let Some(c) = s.cell(y, x)
-                    && (c.inverse() || c.bgcolor() != vt100::Color::Default)
-                {
-                    h.update(format!("\0{x}{:?}{}", c.bgcolor(), c.inverse()));
-                }
-            }
-            h.update(b"\n");
-        }
-        Snapshot {
+        let mut shown = Snapshot {
             cols,
             rows,
             cursor: (!s.hide_cursor()).then(|| s.cursor_position()),
             lines,
-            hash: data_encoding::HEXLOWER.encode(&h.finalize()),
+            hash: String::new(),
+        };
+        // Next to a question, a line that looks like the clock may be a part of what is asked, written by anyone.
+        let asks = shown.asks("");
+        let mut h = Sha256::new();
+        for (y, line) in (0..rows).zip(&shown.lines) {
+            if !asks && is_progress(line) {
+                continue;
+            }
+            h.update(line.as_bytes());
+            // Some menus show the chosen option only by its colour or weight.
+            for x in 0..cols {
+                if let Some(c) = s.cell(y, x)
+                    && let look = (
+                        c.inverse(),
+                        c.bold(),
+                        c.underline(),
+                        c.fgcolor(),
+                        c.bgcolor(),
+                    )
+                    && look != PLAIN
+                {
+                    h.update(format!("\0{x}{look:?}"));
+                }
+            }
+            h.update(b"\n");
         }
+        shown.hash = data_encoding::HEXLOWER.encode(&h.finalize());
+        shown
     }
 }
+
+/// How a cell looks when nothing marks it: inverse, bold, underlined, the colours.
+const PLAIN: (bool, bool, bool, vt100::Color, vt100::Color) = (
+    false,
+    false,
+    false,
+    vt100::Color::Default,
+    vt100::Color::Default,
+);
 
 /// The agent's line with a running clock ("✻ Thinking… (12s · esc to interrupt)"): it changes every second and asks
 /// nothing, so it isn't part of the hash.
@@ -302,6 +322,29 @@ mod tests {
             shown("Yes \x1b[44mNo\x1b[0m").hash,
             "chosen by the background"
         );
+    }
+
+    /// Text in a question can be somebody else's: it must not be able to hide a command from the hash.
+    #[test]
+    fn a_question_that_mentions_the_working_line_is_still_part_of_the_hash() {
+        let ask = |c: &str| {
+            shown(&format!(
+                "Run it?\r\n{c}  # Esc to interrupt\r\n❯ 1. Yes\r\n  2. No"
+            ))
+        };
+        assert!(ask("ls").asks(""));
+        assert_ne!(ask("ls").hash, ask("rm -rf ~/work").hash);
+    }
+
+    #[test]
+    fn an_option_chosen_by_colour_or_weight_changes_the_hash() {
+        for on in ["\x1b[36m", "\x1b[1m", "\x1b[4m"] {
+            assert_ne!(
+                shown(&format!("{on}Yes\x1b[0m No")).hash,
+                shown(&format!("Yes {on}No\x1b[0m")).hash,
+                "{on:?}"
+            );
+        }
     }
 
     #[test]

@@ -731,7 +731,7 @@ export const fr: Record<Key, string> = {
   "upd.available": "La version {v} est disponible ({mb} Mo).",
   "upd.hint":
     "L'application télécharge la mise à jour et l'installe elle-même ; Android peut vous demander de confirmer. À la fin, l'application se ferme : rouvrez-la et connectez-vous. Sur Samsung, désactivez d'abord Auto Blocker (Paramètres → Sécurité et confidentialité) et réactivez-le après la mise à jour. Vos entrées sont conservées.",
-  "upd.saved": "Workflowice-update.apk est dans Téléchargements. Touchez-le pour installer la mise à jour.",
+  "upd.saved": "{file} est dans Téléchargements. Touchez-le pour installer la mise à jour.",
   "upd.shared": "Enregistrez le fichier avec la fenêtre Android, ouvrez-le et confirmez la mise à jour.",
   "upd.allowText":
     "Pour que l'application installe elle-même ses mises à jour, Android vous demande de l'autoriser une fois. Son écran va s'ouvrir : activez « Autoriser cette source » et revenez en arrière. Si Android ferme alors l'application, rouvrez-la et connectez-vous : la mise à jour continuera.",

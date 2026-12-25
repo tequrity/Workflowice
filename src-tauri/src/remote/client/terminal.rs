@@ -89,7 +89,7 @@ impl RemoteClient {
         let (tx, shared) = self.terminal(terminal)?;
         let kind = if typed { term::INPUT } else { term::REPLY };
         for piece in data.chunks(MAX_TERMINAL - 1) {
-            if !shared.live.load(Ordering::Acquire) {
+            if !shared.is_live() {
                 return Err(offline());
             }
             tx.send([&[kind], piece].concat())
@@ -99,11 +99,17 @@ impl RemoteClient {
         Ok(())
     }
 
+    /// The page has drawn `bytes` of what it got (whole messages, the first byte included).
+    pub fn drawn(&self, terminal: u64, bytes: usize) -> AppResult<()> {
+        self.terminal(terminal)?.1.drawn(bytes);
+        Ok(())
+    }
+
     /// The size the page would like; the computer decides.
     pub fn resize(&self, terminal: u64, cols: u16, rows: u16) -> AppResult<()> {
         let (tx, shared) = self.terminal(terminal)?;
-        *lock(&shared.size) = Some((cols, rows));
-        if shared.live.load(Ordering::Acquire) {
+        shared.set_size((cols, rows));
+        if shared.is_live() {
             let _ = tx.try_send(resize((cols, rows)));
         }
         Ok(())
@@ -184,9 +190,7 @@ async fn run(net: Weak<Net>, mut view: View, mut typed: mpsc::Receiver<Vec<u8>>)
     loop {
         let end = {
             let Some(n) = net.upgrade() else { return };
-            let end = show(&n, &mut view, &mut typed, &mut patience, &mut said).await;
-            view.shared.live.store(false, Ordering::Release);
-            end
+            show(&n, &mut view, &mut typed, &mut patience, &mut said).await
         };
         let Some(end) = end else { return };
         let state = match end {
@@ -227,16 +231,22 @@ async fn show(
     };
     // Typed while there was no connection, for a screen the person may not have seen.
     while typed.try_recv().is_ok() {}
-    let size = *lock(&view.shared.size);
+    let size = view.shared.size();
     if let Some(s) = size {
         let _ = tx.send(&resize(s)).await;
     }
-    view.shared.live.store(true, Ordering::Release);
-    let (sink, track) = (&view.sink, &mut view.track);
-    let shown = tokio::select! {
-        s = output(&mut rx, track, sink, patience, said) => s,
-        () = keyboard(typed, &mut tx) => Shown::Cut,
+    let (shared, track) = (&view.shared, &mut view.track);
+    let sink = |b: Vec<u8>| {
+        shared.given(b.len());
+        (view.sink)(b)
     };
+    let stream = async {
+        tokio::select! {
+            s = output(&mut rx, track, &sink, shared, patience, said) => s,
+            () = keyboard(typed, &mut tx) => Shown::Cut,
+        }
+    };
+    let shown = shared.while_live(stream).await;
     match shown {
         Shown::Over => None,
         Shown::Broken => Some(Ended::Closed),
@@ -264,7 +274,8 @@ async fn keyboard(typed: &mut mpsc::Receiver<Vec<u8>>, tx: &mut FrameTx) {
 async fn output(
     rx: &mut FrameRx,
     track: &mut Track,
-    sink: &Sink,
+    sink: &(dyn Fn(Vec<u8>) -> bool + Sync),
+    shared: &Shared,
     patience: &mut Patience,
     said: &mut Option<u8>,
 ) -> Shown {
@@ -272,7 +283,8 @@ async fn output(
     let mut due = Instant::now();
     loop {
         let next = tokio::select! {
-            f = rx.next() => Some(f),
+            // Nothing is read while the page is behind, so the computer stops sending.
+            f = async { shared.room().await; rx.next().await } => Some(f),
             () = sleep_until(due), if !piece.is_empty() => None,
         };
         let frame = match next {

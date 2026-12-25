@@ -423,8 +423,11 @@ type AndroidBridge = {
   share?(path: string, mime: string): boolean;
   /** Report from the export folder goes to "Downloads/Workflowice/…"; returns a user-facing path or "". */
   saveToDownloads?(path: string): string;
-  /** App update goes to "Downloads", and that folder opens; `false` if it could not be saved (Android 9). */
-  saveUpdate?(path: string): boolean;
+  /**
+   * App update goes to "Downloads", and that folder opens. Returns the file's name there, "" if it could not be saved
+   * (Android 9), "refused" if the file is not an update of this app.
+   */
+  saveUpdate?(path: string): string;
 };
 const bridge = () => (window as unknown as { WfAndroid?: AndroidBridge }).WfAndroid;
 const uiLang = () => asLang(document.documentElement.lang);
@@ -442,12 +445,14 @@ export function shareOnPhone(f: PhoneOpen): void {
 
 /**
  * The spare way to update the phone app, when it may not install the file itself: into "Downloads". Where that isn't
- * possible, the user picks a place in the system sheet, and the result is `false`.
+ * possible, the user picks a place in the system sheet. `refused`: the file is not an update of this app.
  */
-export function saveUpdateOnPhone(f: PhoneOpen): boolean {
-  if (bridge()?.saveUpdate?.(f.path)) return true;
+export function saveUpdateOnPhone(f: PhoneOpen): { at: "saved"; name: string } | { at: "shared" | "refused" } {
+  const name = bridge()?.saveUpdate?.(f.path);
+  if (name === "refused") return { at: "refused" };
+  if (name) return { at: "saved", name };
   shareOnPhone(f);
-  return false;
+  return { at: "shared" };
 }
 
 /** Report on the phone goes to "Downloads"; a user-facing path or `null` if not possible (Android 9, failure). */

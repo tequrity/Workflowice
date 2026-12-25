@@ -661,3 +661,98 @@ fn a_markdown_file_or_pack_becomes_a_prompt_and_other_files_are_refused() {
     assert!(import("codex", d.path(), &txt, &env).is_err());
     assert!(import("codex", d.path(), &d.path().join("missing"), &env).is_err());
 }
+
+/// Asking for the list only attaches to what runs. In the moment between an agent's end and the closing of its session it
+/// must not start the agent again, least of all one the person has just stopped.
+#[test]
+fn asking_for_the_list_never_starts_an_agent_again() {
+    if tmux::find(&agents::shell_env()).is_none() {
+        return;
+    }
+    let b = bench(true);
+    let runs = b.dir.path().join("runs");
+    let ch = b.channel(&format!("echo x >> '{}'; sleep 0.4", runs.display()));
+    let count = || std::fs::read_to_string(&runs).map_or(0, |s| s.lines().count());
+    let done = std::sync::atomic::AtomicBool::new(false);
+    let f = &b.flow;
+    const STARTS: usize = 8;
+    std::thread::scope(|s| {
+        for _ in 0..4 {
+            s.spawn(|| {
+                while !done.load(std::sync::atomic::Ordering::Relaxed) {
+                    let _ = f.channels();
+                    std::thread::sleep(Duration::from_millis(20));
+                }
+            });
+        }
+        for i in 0..STARTS {
+            let started = Instant::now();
+            while f.start(ch.id, (80, 24), StartFrom::New).is_err()
+                && started.elapsed() < Duration::from_secs(5)
+            {
+                std::thread::sleep(Duration::from_millis(20));
+            }
+            std::thread::sleep(Duration::from_millis(200));
+            if i % 2 == 0 {
+                let _ = f.stop(ch.id, true);
+            }
+            std::thread::sleep(Duration::from_millis(900));
+        }
+        done.store(true, std::sync::atomic::Ordering::Relaxed);
+    });
+    assert_eq!(count(), STARTS, "started by the person only");
+    assert!(!b.view(ch.id).running);
+}
+
+/// Opening the terminal from afar makes tmux draw the whole screen again: that is not the agent writing.
+#[test]
+fn a_look_from_afar_leaves_the_marks_of_a_full_screen() {
+    if tmux::find(&agents::shell_env()).is_none() {
+        return;
+    }
+    let b = bench(true);
+    let id = b.start("seq -f 'line %g of the answer, long enough to matter' 1 60; sleep 1; printf '\\a'; sleep 60");
+    wait_until("waiting", || b.view(id).waiting);
+    for _ in 0..2 {
+        let (tx, rx) = mpsc::channel::<()>();
+        let n = b
+            .flow
+            .attach_remote(id, None, move |_| tx.send(()).is_ok())
+            .unwrap();
+        rx.recv_timeout(Duration::from_secs(5)).unwrap();
+        std::thread::sleep(Duration::from_millis(700));
+        assert!(b.view(id).waiting, "still waiting for the person");
+        b.flow.detach(id, Some(n));
+    }
+}
+
+/// tmux expands `#(…)` in the folder it is given, and a repository may contain a folder with any name.
+#[test]
+fn a_folder_name_is_never_run_by_tmux() {
+    if tmux::find(&agents::shell_env()).is_none() {
+        return;
+    }
+    let b = bench(true);
+    let dir = b.projects().join("#(touch pwned)");
+    std::fs::create_dir(&dir).unwrap();
+    let ch = b
+        .flow
+        .create_channel("x", &dir.to_string_lossy(), agents::CUSTOM, "pwd; sleep 30")
+        .unwrap();
+    b.flow.start(ch.id, (100, 30), StartFrom::New).unwrap();
+    wait_until("the folder", || b.shows(ch.id, "#(touch pwned)"));
+    b.flow.split(ch.id, true).unwrap();
+    std::thread::sleep(Duration::from_millis(500));
+    let found = |d: &Path| d.join("pwned").exists();
+    let home = PathBuf::from(std::env::var("HOME").unwrap_or_default());
+    assert!(
+        ![
+            &dir,
+            &b.projects(),
+            &home,
+            &std::env::current_dir().unwrap()
+        ]
+        .iter()
+        .any(|d| found(d))
+    );
+}

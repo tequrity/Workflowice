@@ -16,7 +16,8 @@ const api = {
   appUpdateDownload: vi.fn(async () => FILE),
   setSetting: vi.fn<(key: string, value: unknown) => Promise<void>>(async () => {}),
 };
-const saveUpdateOnPhone = vi.fn(() => true);
+const SAVED = { at: "saved", name: "Workflowice-update.apk" };
+const saveUpdateOnPhone = vi.fn((): { at: string; name?: string } => SAVED);
 vi.mock("../api", () => ({ api, saveUpdateOnPhone, errorMessage: (e: Error) => e.message }));
 
 type Answer = Parameters<NonNullable<Window["__wfUpdate"]>>[0];
@@ -38,7 +39,7 @@ beforeEach(async () => {
   localStorage.clear();
   api.appUpdateDownload.mockResolvedValue(FILE);
   api.setSetting.mockResolvedValue(undefined);
-  saveUpdateOnPhone.mockReturnValue(true);
+  saveUpdateOnPhone.mockReturnValue(SAVED);
   phone.allowed.mockReturnValue(true);
   phone.askAllowed.mockImplementation(() => say({ state: "allowed" }));
   phone.askNotifications.mockImplementation(() => say({ state: "asked" }));
@@ -191,7 +192,7 @@ describe("Android's answers", () => {
   );
 
   it("Android 9 has no Downloads to write to: says to save the shared file", async () => {
-    saveUpdateOnPhone.mockReturnValue(false);
+    saveUpdateOnPhone.mockReturnValue({ at: "shared" });
     phone.commit.mockImplementation(() => say({ state: "failed" }));
     open();
     await update();
@@ -206,6 +207,16 @@ describe("Android's answers", () => {
     expect((await screen.findByRole("alert")).textContent).toMatch(/підписаний іншим ключем/);
     expect(phone.commit).not.toHaveBeenCalled();
     expect(saveUpdateOnPhone).not.toHaveBeenCalled();
+  });
+
+  it("“Save the file” refuses a foreign file too and doesn't tell the person to tap it", async () => {
+    saveUpdateOnPhone.mockReturnValue({ at: "refused" });
+    phone.commit.mockImplementation(() => say({ state: "cancelled" }));
+    open();
+    await update();
+    await press(/Зберегти файл/);
+    expect((await screen.findByRole("alert")).textContent).toMatch(/підписаний іншим ключем/);
+    expect(screen.queryByText(/Торкніться/)).toBeNull();
   });
 
   it("a download error (SHA-256 mismatch) is shown and the button works again", async () => {

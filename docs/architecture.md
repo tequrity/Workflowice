@@ -87,9 +87,18 @@ Flow can serve more than one client: the app's window and, through `remote/`, th
   announces this.
 - **Size and marks.** The window decides the terminal's size; a remote viewer can only set it while the window doesn't
   show the channel. Remote viewing keeps the "waiting" and "unread" marks; input clears them.
+  Attaching makes tmux draw the whole screen again; that output counts as nothing new, and another device can cause it at
+  most once in five seconds.
+- **Starting and joining.** Only a person's action and the restore after a restart may start a program
+  (`tmux new-session -A`). Asking for the channel list only joins a session that is there (`attach-session`), so it can't
+  bring back an agent that has just ended or been stopped.
 - **Answering an agent.** `send_message` strips escape sequences and pastes the text with Enter as one action.
   `press_key` needs the hash of the `screen_snapshot` the person saw, and is refused if the screen has changed since;
   only Esc and Ctrl+C work without it.
+- **Git.** A repository's own config can name programs. Filters from it are turned off for `status` and `diff`,
+  submodules are not looked into, and local commands may not contact a server. Servers are not asked if that would run
+  `uploadpack`, `gitProxy`, a credential helper or an unknown kind of address from that config. `core.sshCommand` is
+  allowed for the person at the computer; for another device only if it just picks a key.
 - **Channel identity.** `uid` is random and never changes; other devices use it because an `id` can be reused. Every edit
   increases `revision`, and saving a stale one is refused.
 - **Files.** `flow/projects.rs` opens everything relative to a handle of the projects folder (`cap-std`), so replacing a

@@ -1,7 +1,6 @@
 package org.workflowice.Workflowice
 
 import android.Manifest
-import android.annotation.SuppressLint
 import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.PendingIntent
@@ -9,7 +8,6 @@ import android.content.ActivityNotFoundException
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
-import android.content.pm.PackageInfo
 import android.content.pm.PackageInstaller
 import android.content.pm.PackageManager
 import android.net.Uri
@@ -21,11 +19,9 @@ import android.webkit.WebView
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.IntentCompat
-import androidx.core.content.pm.PackageInfoCompat
 import org.json.JSONObject
 import java.io.File
 import java.io.IOException
-import java.security.MessageDigest
 import java.util.concurrent.Executors
 
 private const val TAG = "SelfUpdate"
@@ -84,7 +80,7 @@ class SelfUpdate(private val activity: MainActivity, private val page: WebView) 
       val file = updateFile(path)
       if (file == null) {
         answer("gone")
-      } else if (!mayReplace(own(), packageOf(file))) {
+      } else if (!isOurUpdate(activity, file)) {
         answer("refused")
       } else {
         // A session left over from an earlier attempt (its window was never answered) would keep its copy of the APK.
@@ -216,27 +212,7 @@ class SelfUpdate(private val activity: MainActivity, private val page: WebView) 
     activity.runOnUiThread { page.evaluateJavascript("window.__wfUpdate?.($json)", null) }
   }
 
-  private fun own(): AppPackage =
-    describe(activity.packageManager.getPackageInfo(activity.packageName, CERTIFICATES))
-
-  private fun packageOf(file: File): AppPackage? =
-    activity.packageManager.getPackageArchiveInfo(file.path, CERTIFICATES)?.let(::describe)
-
-  @Suppress("DEPRECATION")
-  private fun describe(info: PackageInfo): AppPackage {
-    val certificates = info.signingInfo?.apkContentsSigners ?: info.signatures ?: emptyArray()
-    val signers = certificates.map { c ->
-      MessageDigest.getInstance("SHA-256").digest(c.toByteArray()).joinToString("") { "%02x".format(it) }
-    }
-    return AppPackage(info.packageName, PackageInfoCompat.getLongVersionCode(info), signers.toSet())
-  }
-
   internal companion object {
-    // Android 9 reads the certificates of an APK file only when asked with the old flag.
-    @Suppress("DEPRECATION")
-    @SuppressLint("PackageManagerGetSignatures")
-    private const val CERTIFICATES = PackageManager.GET_SIGNING_CERTIFICATES or PackageManager.GET_SIGNATURES
-
     /** Set while the app's window exists; Android delivers the result to [UpdateReceiver], not to the window. */
     var onStatus: ((Intent) -> Unit)? = null
 

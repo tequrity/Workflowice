@@ -52,6 +52,14 @@ pub(super) fn chosen_shell(conn: &rusqlite::Connection) -> AppResult<Option<Stri
         .filter(|s| !s.is_empty()))
 }
 
+/// What opening a channel's terminal may do.
+enum Open {
+    /// Start the program, or attach if the channel's session is already there.
+    Start(StartFrom),
+    /// Only attach to a session that is there. Nothing is started, whatever happens to the session meanwhile.
+    Join,
+}
+
 /// One launched process, for when it ends.
 struct Run {
     channel: Channel,
@@ -81,6 +89,24 @@ impl Flow {
     /// last conversation, the channel is started again without it (the CLI's behavior without saved conversations is
     /// undocumented).
     fn launch(&self, id: i64, size: (u16, u16), from: StartFrom) -> AppResult<()> {
+        self.open(id, size, Open::Start(from)).map(|_| ())
+    }
+
+    /// `false`: there was no session to join.
+    fn open(&self, id: i64, size: (u16, u16), how: Open) -> AppResult<bool> {
+        let (from, join) = match how {
+            Open::Start(from) => (from, false),
+            Open::Join => (StartFrom::New, true),
+        };
+        // A live session is always shown, also with tmux turned off for new channels.
+        let tm = if join || self.use_tmux() {
+            self.tmux_for(id)
+        } else {
+            None
+        };
+        if join && !tm.as_ref().is_some_and(|(tm, name)| tm.alive(name)) {
+            return Ok(false);
+        }
         let resume = from != StartFrom::New;
         let session = match &from {
             StartFrom::Session { id } => Some(id.clone()),
@@ -153,19 +179,14 @@ impl Flow {
             spec.env.push(("CODEX_NON_INTERACTIVE".into(), "1".into()));
         }
         // tmux: if the channel's session exists, attach to it; if not, create it (`new-session -A`).
-        let tm = if self.use_tmux() {
-            self.tmux_for(id)
-        } else {
-            None
-        };
-        let mut attached = false;
+        let mut attached = join;
         // What the agent is launched with; for an existing tmux session, what it was launched with then (the theme may have
         // differed).
         let mut started = [vec![spec.program.clone()], spec.args.clone()]
             .concat()
             .join(" ");
         if let Some((tm, name)) = &tm {
-            attached = tm.alive(name);
+            attached |= tm.alive(name);
             if attached && let Some(c) = tm.start_command(name) {
                 started = c;
             }
@@ -173,7 +194,11 @@ impl Flow {
             names.extend(agents::AGENTS.iter().filter_map(|a| a.key_env));
             names.push("COLORTERM");
             tm.prepare(&names);
-            spec = tm.wrap(&spec, name, size);
+            spec = if join {
+                tm.join(&spec, name)
+            } else {
+                tm.wrap(&spec, name, size)
+            };
         }
         if ch.agent == "claude" {
             set(
@@ -251,10 +276,13 @@ impl Flow {
                 if in_tmux { ", in tmux" } else { "" }
             );
         }
-        // Running: restore after a restart if the app closes before the agent.
-        let _ = state.with(|s| restore::mark(&s.conn, id));
+        // Running: restore after a restart if the app closes before the agent. A session only joined keeps what was
+        // decided about it: it may be one the person has just stopped.
+        if !join {
+            let _ = state.with(|s| restore::mark(&s.conn, id));
+        }
         self.emit_status(&ch, StatusKind::Start, None, None);
-        Ok(())
+        Ok(true)
     }
 
     /// A channel's process ended: the agent exited, or only its tmux client did.
@@ -284,13 +312,25 @@ impl Flow {
                 // Only the client was detached (window closed, profile locked): the agent keeps running.
                 // If the channel is still open in the app, reattach.
                 Outcome::Alive => {
-                    if state.terminals.run_of(id).is_some()
-                        && run.started.elapsed().is_ok_and(|e| e > QUICK_FAIL)
-                        && let Err(e) = again()
+                    if state.terminals.run_of(id).is_none()
+                        || run.started.elapsed().is_ok_and(|e| e <= QUICK_FAIL)
                     {
-                        log::warn!("Flow: reattaching channel {id}: {}", e.log_line());
+                        return;
                     }
-                    return;
+                    let joined = {
+                        let op = self.op(id);
+                        let _turn = lock(&op);
+                        self.open(id, run.size, Open::Join)
+                    };
+                    match joined {
+                        // It ended meanwhile.
+                        Ok(false) => end = End::SessionGone,
+                        Ok(true) => return,
+                        Err(e) => {
+                            log::warn!("Flow: reattaching channel {id}: {}", e.log_line());
+                            return;
+                        }
+                    }
                 }
                 Outcome::Gone => end = End::SessionGone,
             }
@@ -416,9 +456,12 @@ impl Flow {
             // Several clients may ask for the list at once: only the first one attaches.
             let op = self.op(ch.id);
             let _turn = lock(&op);
+            // The agent ended a moment ago and its end is being handled: that shows the last screen and closes the
+            // session.
+            let ending = self.state().terminals.run_of(ch.id).is_some() && tm.dead(&name);
             if !has_client(ch.id)
-                && let Err(e) =
-                    self.launch(ch.id, tm.size(&name).unwrap_or((120, 32)), StartFrom::New)
+                && !ending
+                && let Err(e) = self.open(ch.id, tm.size(&name).unwrap_or((120, 32)), Open::Join)
             {
                 log::warn!(
                     "Flow: attaching to channel {} session: {}",

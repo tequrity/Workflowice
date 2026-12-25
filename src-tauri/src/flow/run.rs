@@ -35,10 +35,15 @@ pub struct Finished {
 
 /// Wait until `child` exits, reading its piped output at the same time: a program that has filled the pipe buffer
 /// (64 KB) with nobody reading stops until the timeout. `None`: it didn't finish within `timeout` and was killed.
-pub fn finish(mut child: Child, timeout: Duration) -> Option<Finished> {
+pub fn finish(child: Child, timeout: Duration) -> Option<Finished> {
+    finish_within(child, timeout, usize::MAX)
+}
+
+/// [`finish`] that keeps at most `limit` bytes of each stream; the rest is read and thrown away.
+pub fn finish_within(mut child: Child, timeout: Duration, limit: usize) -> Option<Finished> {
     let deadline = Instant::now() + timeout;
-    let stdout = child.stdout.take().map(Drain::start);
-    let stderr = child.stderr.take().map(Drain::start);
+    let stdout = child.stdout.take().map(|s| Drain::start(s, limit));
+    let stderr = child.stderr.take().map(|s| Drain::start(s, limit));
     let status = loop {
         match child.try_wait() {
             Ok(Some(s)) => break s,
@@ -66,7 +71,7 @@ struct Drain {
 }
 
 impl Drain {
-    fn start(mut from: impl Read + Send + 'static) -> Self {
+    fn start(mut from: impl Read + Send + 'static, limit: usize) -> Self {
         let data = Arc::new(Mutex::new(Vec::new()));
         let (alive, end) = channel();
         let to = data.clone();
@@ -77,7 +82,10 @@ impl Drain {
                 match from.read(&mut buf) {
                     Ok(0) => break,
                     Ok(n) => match to.lock() {
-                        Ok(mut d) => d.extend_from_slice(&buf[..n]),
+                        Ok(mut d) => {
+                            let room = limit - d.len();
+                            d.extend_from_slice(&buf[..n.min(room)]);
+                        }
                         Err(_) => break,
                     },
                     Err(e) if e.kind() == std::io::ErrorKind::Interrupted => {}
@@ -125,6 +133,17 @@ mod tests {
         assert!(r.status.success());
         assert_eq!(r.stdout, vec![b'x'; 300_000]);
         assert_eq!(r.stderr, vec![b'y'; 300_000]);
+    }
+
+    #[test]
+    fn output_over_the_limit_is_dropped_and_the_program_still_finishes() {
+        let child = sh("head -c 300000 /dev/zero; echo done >&2");
+        let r = finish_within(child, Duration::from_secs(10), 1000).expect("finished");
+        assert!(r.status.success());
+        assert_eq!(
+            (r.stdout.len(), r.stderr.as_slice()),
+            (1000, &b"done\n"[..])
+        );
     }
 
     #[test]

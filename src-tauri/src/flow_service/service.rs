@@ -4,6 +4,7 @@ use std::collections::{HashMap, HashSet};
 use std::hash::Hash;
 use std::path::PathBuf;
 use std::sync::{Arc, Mutex, MutexGuard, Weak};
+use std::time::Instant;
 
 use crate::error::AppResult;
 use crate::flow::events::{Change, ChannelsChanged, Events, FlowEvent, Status, StatusKind};
@@ -43,8 +44,10 @@ pub(super) struct Inner {
     pub(super) agent_dark: Mutex<HashMap<i64, bool>>,
     /// Whether the channel history in tmux was scrolled before typing (see `tmux::Scrolled`).
     pub(super) scrolled: Mutex<HashMap<i64, tmux::Scrolled>>,
-    /// Chats read so far, by agent and session.
-    pub(super) chats: Mutex<HashMap<(String, String), Chat>>,
+    /// When the channel's screen was last drawn again at the app's request.
+    pub(super) redrawn: Mutex<HashMap<i64, Instant>>,
+    /// The chats read last, by agent and session; the latest at the end. A long one is large, so only a few stay.
+    pub(super) chats: Mutex<Vec<((String, String), Chat)>>,
 }
 
 /// The lock, whatever happened to a thread that held it: these maps are valid after any step.
@@ -69,6 +72,7 @@ impl Flow {
             in_tmux: Mutex::default(),
             agent_dark: Mutex::default(),
             scrolled: Mutex::default(),
+            redrawn: Mutex::default(),
             chats: Mutex::default(),
         }))
     }

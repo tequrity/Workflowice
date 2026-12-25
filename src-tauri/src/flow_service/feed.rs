@@ -37,6 +37,17 @@ pub struct FeedAsk {
     pub page: page::Ask,
 }
 
+/// How many chats stay in memory: more than a person looks at side by side.
+const CHATS: usize = 8;
+
+/// Put a chat last, as the one used most recently, and drop the ones over the limit.
+fn keep<K: PartialEq, V>(chats: &mut Vec<(K, V)>, key: K, chat: V) {
+    chats.retain(|(k, _)| *k != key);
+    chats.push((key, chat));
+    let extra = chats.len().saturating_sub(CHATS);
+    chats.drain(..extra);
+}
+
 enum Read {
     Unsupported,
     /// The agent has no such conversation (yet).
@@ -62,7 +73,10 @@ impl Flow {
         };
         let chats = &self.inner().chats;
         let key = (ch.agent.clone(), session.clone());
-        let cached = lock(chats).get(&key).cloned();
+        let cached = lock(chats)
+            .iter()
+            .find(|(k, _)| *k == key)
+            .map(|(_, c)| c.clone());
         let Some(chat) = store.chat(cwd, &env, &session, cached.as_ref().map(|c| c.0.as_str()))
         else {
             return Ok(Read::Nothing);
@@ -70,10 +84,13 @@ impl Flow {
         let items = match (chat.items, cached) {
             (Some(items), _) => {
                 let items = Arc::new(items);
-                lock(chats).insert(key, (chat.stamp.clone(), items.clone()));
+                keep(&mut lock(chats), key, (chat.stamp.clone(), items.clone()));
                 items
             }
-            (None, Some((_, items))) => items,
+            (None, Some((stamp, items))) => {
+                keep(&mut lock(chats), key, (stamp, items.clone()));
+                items
+            }
             (None, None) => return Ok(Read::Nothing),
         };
         Ok(Read::Chat(session, (chat.stamp, items)))
@@ -122,5 +139,23 @@ impl Flow {
             }
             _ => None,
         })
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn only_the_chats_used_last_stay_in_memory() {
+        let mut chats = vec![];
+        for i in 0..CHATS {
+            keep(&mut chats, i, "");
+        }
+        keep(&mut chats, 0, "read again");
+        keep(&mut chats, 100, "");
+        assert_eq!(chats.len(), CHATS);
+        assert!(!chats.iter().any(|(k, _)| *k == 1), "the oldest is gone");
+        assert_eq!(chats[CHATS - 2], (0, "read again"));
     }
 }

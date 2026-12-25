@@ -182,7 +182,8 @@ async fn a_busy_port_moves_the_node_updates_the_pc_and_asks_to_rescan() {
     let phone = phone_of(&h, &pc, "Телефон").await;
     let old = h.port().await.unwrap();
     h.stop().await;
-    let _other = std::net::TcpListener::bind(("0.0.0.0", old)).unwrap();
+    // Another test running now may have taken it already: then it is just as busy.
+    let _other = std::net::TcpListener::bind(("0.0.0.0", old)).ok();
 
     assert!(h.tick(Some((&pc, pc.dir()))).await);
     let new = h.port().await.expect("node is running");

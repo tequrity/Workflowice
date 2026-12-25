@@ -786,6 +786,7 @@ pub fn run() {
             remote::client_commands::remote_attach,
             remote::client_commands::remote_input,
             remote::client_commands::remote_resize,
+            remote::client_commands::remote_drawn,
             remote::client_commands::remote_detach,
             remote::client_commands::remote_watch,
             remote::client_commands::remote_unwatch,
