@@ -98,6 +98,11 @@ impl Flow {
             Open::Start(from) => (from, false),
             Open::Join => (StartFrom::New, true),
         };
+        // Asked once, before looking at the session: an agent that ends in between would have the start attach to what is
+        // left of it.
+        if !join && self.state().terminals.running().contains(&id) {
+            return Err(AppError::Conflict(tr!(ChannelAlreadyRunning)));
+        }
         // A live session is always shown, also with tmux turned off for new channels.
         let tm = if join || self.use_tmux() {
             self.tmux_for(id)
@@ -186,6 +191,10 @@ impl Flow {
             .concat()
             .join(" ");
         if let Some((tm, name)) = &tm {
+            // What is left of an agent that has ended is no session to attach to: the start would be lost in it.
+            if !join && tm.dead(name) {
+                tm.kill(name);
+            }
             attached |= tm.alive(name);
             if attached && let Some(c) = tm.start_command(name) {
                 started = c;
@@ -230,6 +239,7 @@ impl Flow {
         let command = ch.agent == agents::CUSTOM && !ch.command.trim().is_empty();
         let watch = (ch.agent != agents::CUSTOM || command) && installs.is_none();
         let in_tmux = tm.is_some();
+        let watched = tm.clone();
         let run = Run {
             channel: ch.clone(),
             size,
@@ -261,7 +271,8 @@ impl Flow {
                 }
             },
         )?;
-        if in_tmux {
+        if let Some((tm, name)) = watched {
+            self.watch_end(id, tm, name);
             lock(&self.inner().in_tmux).insert(id);
         } else {
             lock(&self.inner().in_tmux).remove(&id);
@@ -285,6 +296,33 @@ impl Flow {
         Ok(true)
     }
 
+    /// tmux tells when the agent ends, but can miss it itself: then the channel would look as if it were running forever.
+    /// Looking at one file in `/proc` starts no process, so once a second costs nothing.
+    fn watch_end(&self, id: i64, tm: Tmux, name: String) {
+        let flow = self.weak();
+        let run = self.state().terminals.run_of(id);
+        std::thread::spawn(move || {
+            let mut pid = None;
+            loop {
+                std::thread::sleep(Duration::from_secs(1));
+                let Some(flow) = flow.upgrade() else { return };
+                let terminals = &flow.state().terminals;
+                if terminals.run_of(id) != run || !terminals.running().contains(&id) {
+                    return;
+                }
+                if pid.is_none() {
+                    pid = tm.pane_pid(&name);
+                }
+                match pid.as_deref().map(tmux::unnoticed) {
+                    Some(Some(true)) => tm.nudge(),
+                    // Noticed: the usual way goes on.
+                    Some(None) => return,
+                    _ => {}
+                }
+            }
+        });
+    }
+
     /// A channel's process ended: the agent exited, or only its tmux client did.
     fn ended(&self, run: Run, mut code: u32) {
         let id = run.channel.id;
@@ -301,11 +339,20 @@ impl Flow {
             End::ClosedByApp
         };
         if let Some((tm, name)) = &run.tmux {
-            match tm.outcome(name) {
-                // The agent exited: show its last screen, take its code and close the session.
-                Outcome::Died { code: c, screen } => {
-                    state.terminals.inject(id, &screen);
+            let outcome = {
+                // With the channel's turn: a start in between would have its new session closed here.
+                let op = self.op(id);
+                let _turn = lock(&op);
+                let outcome = tm.outcome(name);
+                if let Outcome::Died { screen, .. } = &outcome {
+                    state.terminals.inject(id, screen);
                     tm.kill(name);
+                }
+                outcome
+            };
+            match outcome {
+                // The agent exited: its last screen is shown and its session closed; take its code.
+                Outcome::Died { code: c, .. } => {
                     code = c;
                     end = End::AgentDied;
                 }

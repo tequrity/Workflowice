@@ -94,6 +94,11 @@ Flow can serve more than one client: the app's window and, through `remote/`, th
 - **Starting and joining.** Only a person's action and the restore after a restart may start a program
   (`tmux new-session -A`). Asking for the channel list only joins a session that is there (`attach-session`), so it can't
   bring back an agent that has just ended or been stopped.
+- **The end of an agent.** tmux keeps the ended pane (`remain-on-exit`) and detaches the app (`pane-died`), which then shows
+  the last screen and closes the session. Whoever attaches a moment too late leaves at once (`leave_if_dead`), and a start
+  closes what is left of an ended agent instead of attaching to it. The tmux of Ubuntu 24.04 (3.4, with utempter) can lose
+  the signal about an ended process, so `pane-died` never comes: `watch_end` sees the uncollected process in `/proc` and
+  makes tmux collect it.
 - **The chat shows the terminal.** An agent's record has only finished messages, so below them the chat adds the lines of
   the agent's screen that the record doesn't have yet (`liveLines`, `src/lib/flowChat.ts`), without the field for typing.
 - **Answering an agent.** `send_message` strips escape sequences and pastes the text with Enter as one action.

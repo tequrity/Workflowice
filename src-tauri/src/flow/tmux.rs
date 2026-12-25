@@ -242,6 +242,7 @@ impl Tmux {
         args.push("--".into());
         args.push(spec.program.clone());
         args.extend(spec.args.iter().cloned());
+        args.extend(leave_if_dead(name));
         Spec {
             program: self.bin.to_string_lossy().into_owned(),
             args,
@@ -256,6 +257,7 @@ impl Tmux {
         args.push("-f".into());
         args.push(self.conf.to_string_lossy().into_owned());
         args.extend(["attach-session".into(), "-t".into(), format!("={name}")]);
+        args.extend(leave_if_dead(name));
         Spec {
             program: self.bin.to_string_lossy().into_owned(),
             args,
@@ -330,7 +332,7 @@ impl Tmux {
     }
 
     /// The agent process in the pane (`#{pane_pid}`).
-    fn pane_pid(&self, name: &str) -> Option<String> {
+    pub fn pane_pid(&self, name: &str) -> Option<String> {
         let pid = self.run(&[
             "display-message",
             "-p",
@@ -457,6 +459,11 @@ impl Tmux {
             .is_some_and(|s| !matches!(s.trim(), "" | "0"))
     }
 
+    /// Any job that ends makes the server collect all its ended processes, also one it has missed (see [`unnoticed`]).
+    pub fn nudge(&self) {
+        let _ = self.run(&["run-shell", "-b", "true"]);
+    }
+
     pub fn kill(&self, name: &str) {
         let _ = self.run(&["kill-session", "-t", &format!("={name}")]);
     }
@@ -467,6 +474,32 @@ impl Tmux {
 fn start_dir(dir: &Path) -> Option<String> {
     let d = dir.to_string_lossy();
     (!d.contains('#')).then(|| d.into_owned())
+}
+
+/// Whether the process has ended and its parent hasn't noticed (a zombie). `None`: there is no such process, or no `/proc`.
+/// tmux built with utempter (Ubuntu 24.04) can lose the signal about a process that ends just as its terminal closes: the
+/// pane is dead then, but `pane-died` never comes.
+pub fn unnoticed(pid: &str) -> Option<bool> {
+    let stat = std::fs::read_to_string(format!("/proc/{pid}/stat")).ok()?;
+    // The name in parentheses may contain anything; the state comes after the last one.
+    let state = stat.rsplit_once(')')?.1.trim_start().chars().next()?;
+    Some(state == 'Z')
+}
+
+/// The rest of an attaching command: leave at once if the agent has already ended. `pane-died` in the config detaches only
+/// the clients there are when it ends; one that came a moment later would show the channel as running forever.
+fn leave_if_dead(name: &str) -> [String; 7] {
+    let pane = agent_pane(name);
+    [
+        ";",
+        "if-shell",
+        "-F",
+        "-t",
+        &pane,
+        "#{pane_dead}",
+        "detach-client",
+    ]
+    .map(String::from)
 }
 
 /// The agent pane is the first pane of the session's first window (a split adds panes after it).
@@ -603,6 +636,21 @@ mod tests {
 
     /// Every tmux the packages run on (3.2a on Ubuntu 22.04 and newer) reads the config without an error: tmux shows a
     /// config error over the pane, and then the keys and the mouse don't reach the program.
+    #[cfg(target_os = "linux")]
+    #[test]
+    fn an_ended_process_nobody_collected_is_seen() {
+        let mut c = Command::new("sleep").arg("0.2").spawn().unwrap();
+        let pid = c.id().to_string();
+        assert_eq!(unnoticed(&pid), Some(false));
+        let deadline = std::time::Instant::now() + std::time::Duration::from_secs(10);
+        while unnoticed(&pid) != Some(true) {
+            assert!(std::time::Instant::now() < deadline);
+            std::thread::sleep(std::time::Duration::from_millis(20));
+        }
+        c.wait().unwrap();
+        assert_eq!(unnoticed(&pid), None);
+    }
+
     #[test]
     fn the_config_loads_without_errors_on_this_tmux() {
         let d = tempfile::tempdir().unwrap();

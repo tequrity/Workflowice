@@ -662,6 +662,15 @@ fn a_markdown_file_or_pack_becomes_a_prompt_and_other_files_are_refused() {
     assert!(import("codex", d.path(), &d.path().join("missing"), &env).is_err());
 }
 
+/// Sets the flag when it goes away, also in a panic.
+struct Done<'a>(&'a std::sync::atomic::AtomicBool);
+
+impl Drop for Done<'_> {
+    fn drop(&mut self) {
+        self.0.store(true, std::sync::atomic::Ordering::Relaxed);
+    }
+}
+
 /// Asking for the list only attaches to what runs. In the moment between an agent's end and the closing of its session it
 /// must not start the agent again, least of all one the person has just stopped.
 #[test]
@@ -685,6 +694,8 @@ fn asking_for_the_list_never_starts_an_agent_again() {
                 }
             });
         }
+        // Also when a check below fails: otherwise the threads would go on forever and the tests would hang.
+        let _done = Done(&done);
         for i in 0..STARTS {
             let started = Instant::now();
             while f.start(ch.id, (80, 24), StartFrom::New).is_err()
@@ -699,10 +710,47 @@ fn asking_for_the_list_never_starts_an_agent_again() {
             }
             std::thread::sleep(Duration::from_millis(900));
         }
-        done.store(true, std::sync::atomic::Ordering::Relaxed);
     });
+    wait_until("the last one ended", || !b.view(ch.id).running);
     assert_eq!(count(), STARTS, "started by the person only");
-    assert!(!b.view(ch.id).running);
+}
+
+/// The agent ended, but its session is still there (the app was closed, or its end is being handled right now): starting
+/// the channel starts the agent, it doesn't open what is left of the last one.
+#[test]
+fn a_start_is_not_lost_in_a_session_whose_agent_has_ended() {
+    if tmux::find(&agents::shell_env()).is_none() {
+        return;
+    }
+    let b = bench(true);
+    let runs = b.dir.path().join("runs");
+    let id = b.start(&format!("echo x >> '{}'; sleep 1", runs.display()));
+    let count = || std::fs::read_to_string(&runs).map_or(0, |s| s.lines().count());
+    wait_until("the agent runs", || count() == 1);
+    b.flow.state().terminals.close_all();
+    let (tm, name) = b.flow.tmux_for(id).unwrap();
+    wait_until("the agent ended", || tm.dead(&name));
+    b.flow.start(id, (80, 24), StartFrom::New).unwrap();
+    wait_until("the agent runs again", || count() == 2);
+}
+
+/// The agent ended while nothing was attached to its session (the app was closed), so nobody was told. Attaching to it
+/// then is not a running agent: the channel shows the last screen and that the agent has ended.
+#[test]
+fn a_session_whose_agent_ended_unseen_is_not_shown_as_running() {
+    if tmux::find(&agents::shell_env()).is_none() {
+        return;
+    }
+    let b = bench(true);
+    let id = b.start("seq 1 20; echo the last words; sleep 1");
+    wait_until("the agent writes", || b.shows(id, "the last words"));
+    b.flow.state().terminals.close_all();
+    let (tm, name) = b.flow.tmux_for(id).unwrap();
+    wait_until("the agent ended", || tm.dead(&name));
+    b.flow.channels().unwrap();
+    wait_until("the end is noticed", || !b.view(id).running);
+    wait_until("the session is closed", || !tm.alive(&name));
+    assert!(b.shows(id, "the last words"));
 }
 
 /// Opening the terminal from afar makes tmux draw the whole screen again: that is not the agent writing.

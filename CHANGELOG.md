@@ -4,6 +4,18 @@ All notable changes to Workflowice are documented in this file. The format is ba
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project follows
 [Semantic Versioning](https://semver.org/).
 
+## [0.65.3] — 2026-12-25
+
+### Fixed
+
+- **"Start" always starts the agent** — pressed in the moment after the last agent ended, or for an agent that had ended
+  while the app was closed, it could open what was left of the old session: the channel looked as if it was running, but
+  no agent was there.
+- **An agent that ended while the app was closed is no longer shown as running** — the channel shows its last screen and
+  that it has ended.
+- On Ubuntu 24.04 a channel could go on looking as if it were running after its agent had ended: the tmux there sometimes
+  misses the end of a program. Workflowice now notices it itself, within a second or two.
+
 ## [0.65.2] — 2026-12-25
 
 ### Changed

@@ -1,6 +1,6 @@
 [package]
 name = "workflowice"
-version = "0.65.2"
+version = "0.65.3"
 description = "Chat-style work log with timers, daily reports, planner, notes and AI coding agents"
 license = "AGPL-3.0-only"
 edition = "2024"
