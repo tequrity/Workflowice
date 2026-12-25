@@ -692,7 +692,8 @@ fn asking_for_the_list_never_starts_an_agent_again() {
             {
                 std::thread::sleep(Duration::from_millis(20));
             }
-            std::thread::sleep(Duration::from_millis(200));
+            // Not a fixed time: on a slow computer an agent stopped too early wouldn't have been counted.
+            wait_until("the agent runs", || count() > i);
             if i % 2 == 0 {
                 let _ = f.stop(ch.id, true);
             }
