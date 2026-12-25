@@ -66,7 +66,7 @@ Usage: ./Workflowice.sh [command]
   server <command>      sync server (Docker): deploy, update, status, check, invite, backup…;
                         full list — ./Workflowice.sh server help
   server-test           test server deployment from scratch in a clean Docker (docker:dind)
-  peers-test            own-agent conversation sync between two containers on one network (Docker)
+  peers-test            conversation sync and Flow of another computer between two containers (Docker)
   android <command>     Android: setup, build, key, key-backup, key-restore, test; full list — ./Workflowice.sh android help
   desktop <command>     desktop app updates via the sync server: key, publish; full list — ./Workflowice.sh desktop help
   release [patch|minor|major]

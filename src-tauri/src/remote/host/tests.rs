@@ -307,6 +307,7 @@ macro_rules! test {
     };
 }
 
+mod lan;
 mod live;
 mod presence;
 
@@ -1138,6 +1139,7 @@ test!(
 struct TestOwner {
     state: AppState,
     kind: Kind,
+    bind: Ipv4Addr,
     news: Arc<Mutex<Vec<News>>>,
 }
 
@@ -1152,7 +1154,7 @@ impl Owner for TestOwner {
         self.kind
     }
     fn bind(&self) -> Ipv4Addr {
-        Ipv4Addr::LOCALHOST
+        self.bind
     }
 }
 
@@ -1188,11 +1190,16 @@ impl crate::flow_service::Host for NoTmux {
 }
 
 fn caller(kind: Kind) -> Caller {
+    caller_at(kind, Ipv4Addr::LOCALHOST)
+}
+
+fn caller_at(kind: Kind, bind: Ipv4Addr) -> Caller {
     let (state, dir) = profile(Some("fedcba9876543210fedcba9876543210"));
     let news = Arc::new(Mutex::new(vec![]));
     let owner = TestOwner {
         state,
         kind,
+        bind,
         news: news.clone(),
     };
     Caller {
