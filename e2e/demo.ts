@@ -252,6 +252,72 @@ const localConvs = [
 ];
 // ?peers=1: conversation sync with two own computers, one of them in a VPN, and a third asking to be let in;
 // ?peerCode=1 also shows a join code; ?peerNotes=1 shows a removed computer and a withdrawn code.
+// ?access=off|on|empty|ask|computer|ended|live|broken|starting|offline|full — "Settings → Access to Flow".
+const ACCESS = q.get("access") ?? "off";
+const accessState = {
+  on: ACCESS !== "off",
+  running: !["off", "broken", "starting"].includes(ACCESS),
+  error: ACCESS === "broken" ? "Address already in use" : null,
+  port: 47910,
+  addresses: ACCESS === "offline" ? [] : ["192.168.1.24:47910"],
+  pairing: null as Record<string, unknown> | null,
+  devices:
+    ACCESS === "off" || ACCESS === "empty"
+      ? []
+      : [
+          {
+            id: 1,
+            name: "Pixel 9",
+            kind: "phone",
+            level: "control",
+            added: Date.now() - 9 * DAY,
+            lastSeen: at(8, 2),
+            revoked: null,
+            connections: ACCESS === "live" ? 2 : 0,
+          },
+          {
+            id: 2,
+            name: "studio",
+            kind: "computer",
+            level: "view",
+            added: Date.now() - 20 * DAY,
+            lastSeen: at(19, 15) - 3 * DAY,
+            revoked: null,
+            connections: 0,
+          },
+        ],
+  listFull: ACCESS === "full",
+};
+const accessWindow = (patch: Record<string, unknown>) => ({
+  svg: null,
+  text: null,
+  address: null,
+  code: null,
+  until: Date.now() + 581_000,
+  request: null,
+  ended: null,
+  ...patch,
+});
+if (ACCESS === "ask" || ACCESS === "computer")
+  accessState.pairing = accessWindow({
+    request: {
+      id: "r1",
+      name: ACCESS === "ask" ? "Galaxy Tab" : "laptop",
+      kind: ACCESS === "ask" ? "phone" : "computer",
+      words: ["melon", "bridge", "owl", "paper"],
+      known: ACCESS === "computer",
+    },
+  });
+if (ACCESS === "ended") accessState.pairing = accessWindow({ ended: "tooManyAttempts" });
+const accessLog = [
+  { at: at(8, 5), device: 1, name: "Pixel 9", what: "message", count: 3 },
+  { at: at(8, 2), device: 1, name: "Pixel 9", what: "confirmed", count: 1 },
+  { at: at(8, 2), device: 1, name: "Pixel 9", what: "connected", count: 1 },
+  { at: at(19, 15) - 3 * DAY, device: 2, name: "studio", what: "terminal", count: 1 },
+  { at: at(19, 14) - 3 * DAY, device: 2, name: "studio", what: "refused", count: 2 },
+  { at: at(12, 0) - 9 * DAY, device: 1, name: "Pixel 9", what: "paired", count: 1 },
+  { at: at(11, 58) - 20 * DAY, device: null, name: "", what: "on", count: 1 },
+];
 const localPeers = {
   on: q.get("peers") === "1",
   discovery: true,
@@ -2158,6 +2224,30 @@ const handlers: Record<string, (a: Record<string, unknown>) => unknown> = {
       ? { channels: [6], conversations: { 6: "dc1" }, asks: [localAsk] }
       : { channels: [], conversations: {}, asks: [] },
   local_send: () => "dc1",
+  remote_host_state: () => structuredClone(accessState),
+  remote_host_log: () => accessLog,
+  remote_host_switch: (a) => {
+    Object.assign(accessState, { on: a.on, running: a.on, pairing: null, error: null });
+  },
+  remote_host_pair: (a) => {
+    accessState.pairing = accessWindow(
+      a.phone
+        ? { svg: demoQr(), text: "WFR1:DEMO-DEMO-DEMO-DEMO" }
+        : { address: "192.168.1.24:47910", code: "DEMO1-DEMO2" },
+    );
+  },
+  remote_host_pair_cancel: () => {
+    accessState.pairing = null;
+  },
+  remote_host_approve: () => {
+    accessState.pairing = null;
+  },
+  remote_host_refuse: () => {
+    accessState.pairing = accessWindow({ ended: "refused" });
+  },
+  remote_host_set_level: () => undefined,
+  remote_host_revoke: () => undefined,
+  remote_host_disconnect_all: () => 1,
   local_peers: () => localPeers,
   local_peers_on: (a) => ({ ...localPeers, on: a.on }),
   local_pair_start: () => "K7Q2M-X9DPA",
@@ -3018,6 +3108,15 @@ if (q.get("syncPair"))
       [...document.querySelectorAll<HTMLElement>(".settings-body button")].find((b) =>
         /Додати пристрій|Add device/.test(b.textContent ?? ""),
       ) ?? null,
+    (el) => el.click(),
+  );
+// "Access to Flow": ?accessStep=code opens "Connect a device", ?accessStep=words the waiting request.
+if (q.get("accessStep"))
+  later(
+    () =>
+      document.querySelector<HTMLElement>(
+        q.get("accessStep") === "words" ? ".access-device.ask .btn.primary" : ".access > .row > .btn.primary",
+      ),
     (el) => el.click(),
   );
 // PC unavailable: ?syncWhy=1 clicks "Why unavailable?" right away (for the guide screenshot).

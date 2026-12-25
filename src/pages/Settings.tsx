@@ -9,6 +9,7 @@ import { OPEN_SECTION, recall, remember } from "../lib/snapshot";
 import { open as openDialog } from "@tauri-apps/plugin-dialog";
 import { useEffect, useState, type ReactNode } from "react";
 import { api, errorCode, errorMessage } from "../api";
+import { AccessSettings } from "../components/AccessSettings";
 import { AgentsSettings, ClaudeDirSettings, FlowLogsSettings } from "../components/AgentsSettings";
 import { LocalAgentSettings } from "../components/LocalAgentSettings";
 import { LocalSyncSettings } from "../components/LocalSyncSettings";
@@ -16,6 +17,7 @@ import { DataFolder } from "../components/DataFolder";
 import { SnippetsSettings } from "../components/SnippetsSettings";
 import { PricesSettings } from "../components/PricesSettings";
 import { SETTINGS_TAB_KEY } from "../lib/flow";
+import { onSettingsTab } from "../lib/remoteAccess";
 import { NotesStorage } from "../components/NotesStorage";
 import { SyncSettings } from "../components/SyncSettings";
 import { Icon, type IconName } from "../components/Icon";
@@ -56,6 +58,7 @@ type Tab =
   | "sync"
   | "notes"
   | "flow"
+  | "access"
   | "agents"
   | "local"
   | "sounds"
@@ -64,7 +67,7 @@ type Tab =
 /** Settings sections for this device: Android has no Flow, agents, data folder or autostart;
  * profile and sync only with an unlocked profile. */
 export function tabsFor(android: boolean, signedIn: boolean) {
-  const phoneless = new Set<Tab>(["storage", "flow", "agents", "local", "system"]);
+  const phoneless = new Set<Tab>(["storage", "flow", "access", "agents", "local", "system"]);
   return TABS.filter((x) => !(android && phoneless.has(x.id)) && ((x.id !== "profile" && x.id !== "sync") || signedIn));
 }
 
@@ -76,12 +79,20 @@ const TABS: { id: Tab; icon: IconName; label: Key }[] = [
   { id: "sync", icon: "sync", label: "sync.title" },
   { id: "notes", icon: "notes", label: "set.notes" },
   { id: "flow", icon: "terminal", label: "set.flow" },
+  { id: "access", icon: "lock", label: "access.nav" },
   { id: "agents", icon: "users", label: "set.agents" },
   { id: "local", icon: "code", label: "set.local" },
   { id: "sounds", icon: "bell", label: "set.notifications" },
   { id: "system", icon: "settings", label: "set.system" },
   { id: "about", icon: "info", label: "set.about" },
 ];
+
+/** The section another page asked for; asked once. */
+function takeWantedTab(): Tab | null {
+  const w = sessionStorage.getItem(SETTINGS_TAB_KEY) as Tab | null;
+  sessionStorage.removeItem(SETTINGS_TAB_KEY);
+  return w && TABS.some((x) => x.id === w) ? w : null;
+}
 
 function Section({ title, children }: { title: string; children: ReactNode }) {
   return (
@@ -354,11 +365,7 @@ export default function Settings() {
     oldErr: null as string | null,
   });
   // Another page can open a specific tab (for example, "Change commands…" in Flow).
-  const [want] = useState(() => {
-    const w = sessionStorage.getItem(SETTINGS_TAB_KEY) as Tab | null;
-    sessionStorage.removeItem(SETTINGS_TAB_KEY);
-    return w && TABS.some((x) => x.id === w) ? w : null;
-  });
+  const [want] = useState(takeWantedTab);
   const [tab, setTabState] = useState<Tab>(() => {
     const kept = recall<Tab>("settingsTab");
     return want ?? (kept && TABS.some((x) => x.id === kept) ? kept : "appearance");
@@ -374,6 +381,15 @@ export default function Settings() {
     setTabState(x);
     setPicked(true);
   };
+  // … also while Settings is already open: a click on the access request in the top card.
+  useEffect(
+    () =>
+      onSettingsTab(() => {
+        const w = takeWantedTab();
+        if (w) setTab(w);
+      }),
+    [],
+  );
 
   useEffect(() => {
     api
@@ -994,6 +1010,7 @@ export default function Settings() {
               </Section>
             </>
           )}
+          {tab === "access" && !isAndroid() && <AccessSettings onOpenSync={() => setTab("sync")} />}
           {tab === "local" && (
             <>
               <Section title={t("set.local")}>

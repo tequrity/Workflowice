@@ -4,9 +4,9 @@
 
 Appearance, language, your profile, data location, sounds and starting with the computer.
 
-Sections are in the menu on the left: Appearance, Language, Profile, Storage, Sync, Notes, Flow, Agents, Own agent, Notifications, System, About.
+Sections are in the menu on the left: Appearance, Language, Profile, Storage, Sync, Notes, Flow, Access to Flow, Agents, Own agent, Notifications, System, About.
 
-On a phone the list of sections comes first; the chosen one opens in its place, <kbd>Back</kbd> returns. Storage, Flow, Agents, Own agent and System are not on the phone. To lock the profile on a phone: <kbd>Profile</kbd> → <kbd>Lock</kbd>. **Fingerprint unlock** is there too (if Android has fingerprints): <kbd>Turn on fingerprint unlock</kbd> asks for the profile password and your finger. On a phone <kbd>About</kbd> has **Updates** from your sync server or from the PC that shares sync: <kbd>Download and update</kbd>.
+On a phone the list of sections comes first; the chosen one opens in its place, <kbd>Back</kbd> returns. Storage, Flow, Access to Flow, Agents, Own agent and System are not on the phone. To lock the profile on a phone: <kbd>Profile</kbd> → <kbd>Lock</kbd>. **Fingerprint unlock** is there too (if Android has fingerprints): <kbd>Turn on fingerprint unlock</kbd> asks for the profile password and your finger. On a phone <kbd>About</kbd> has **Updates** from your sync server or from the PC that shares sync: <kbd>Download and update</kbd>.
 
 ## What you can do here
 
@@ -21,6 +21,7 @@ On a phone the list of sections comes first; the chosen one opens in its place, 
 - choose the projects folder and the agent for new Flow channels, turn on conversation logs;
 - turn tracking agents' working time and running agents in tmux on or off, change quick commands and model prices for costs;
 - choose the shell for plain Flow terminals (**Shell for terminals**): on Windows it is PowerShell by default;
+- let your phone or another PC work with Flow on this PC, change its access level or revoke it;
 - see which AI agents are installed and signed in, install an agent, add an API key;
 - start and stop your own agent on your own model, or connect a model server, and sync its conversations between your computers;
 - choose notification and reminder sounds (“Theme sound” matches the chosen style);
@@ -256,6 +257,29 @@ Own-agent conversations go directly between your computers: no sync server, no r
 4. If the computers are not on one network but in your VPN, on the second one enter the first one's address in **Address of the other computer in the VPN**. The first one shows it at the bottom of the section: "This computer's address for a VPN".
 
 From then on conversations merge on their own as soon as both computers are on and see each other; while they cannot, each works on its own and nothing is lost. While the agent works in a conversation on one computer, the other shows it, and you can continue it when the agent is done. A deleted conversation is deleted on the other computers too. <kbd>Forget</kbd> cuts a computer off at once: it no longer gets conversations from here. Your other computers on version 0.65 or later cut it off too, as soon as they learn of it through sync or directly; on computers with an older version forget it by hand. What it already has stays on it. Only a new code brings it back.
+
+## How to work with Flow from another device
+
+![Access to Flow from other devices](../../img/settings-access.png)
+
+1. <kbd>Access to Flow</kbd> → <kbd>Let my devices work with Flow on this PC</kbd>. Works only on your home network or through your VPN. After a restart there is no access until somebody opens the profile on the PC itself.
+2. <kbd>Connect a device</kbd>.
+3. On the phone: Flow → “Add computer”. Point the camera at this code.
+4. <kbd>Connect another PC without a camera</kbd>: On the other PC: Flow → “Add computer”. Enter this address and code there.
+5. Press <kbd>Allow…</kbd> and compare the four words on both screens. If even one differs, press <kbd>Refuse</kbd>.
+6. Choose the level and press <kbd>The words match, allow</kbd>:
+   - **View only** — Sees conversations, the terminal and project files. If there are passwords in them, it sees those too. Types nothing.
+   - **Control** — Writes to agents, answers their questions, types in the terminal.
+
+![Compare the four words.](../../img/settings-access-words.png)
+
+**“Control” = full access to this PC.** Anything can be typed into the terminal in your name: reading or deleting your files, starting a program. Limiting folders does not protect from that. Agents started without permission prompts work without them from afar as well.
+
+Later <kbd>Change level</kbd> changes the level, and <kbd>Revoke</kbd> takes access away. If the device was stolen or lost, revoke it in the “Sync” section too.
+
+While a device is connected, every page shows “Connected: …” at the top. Click it, then <kbd>Disconnect all</kbd> to break all connections. The devices can connect again, a phone after a fingerprint. To forbid it completely, revoke the device or turn access off.
+
+- **The device cannot find this PC.** Both must be on one network or VPN, and the app here must be open with the profile unlocked. If that does not help, allow Workflowice in the firewall (UDP).
 
 ## How to keep Claude Code on a separate disk
 

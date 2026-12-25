@@ -4,9 +4,9 @@
 
 Tampilan, bahasa, profil Anda, lokasi data, suara, dan menjalankan aplikasi saat komputer menyala.
 
-Bagian-bagiannya ada di menu sebelah kiri: Tampilan, Bahasa, Profil, Penyimpanan, Sinkronisasi, Catatan, Flow, Agen, Agen sendiri, Notifikasi, Sistem, Tentang.
+Bagian-bagiannya ada di menu sebelah kiri: Tampilan, Bahasa, Profil, Penyimpanan, Sinkronisasi, Catatan, Flow, Akses ke Flow, Agen, Agen sendiri, Notifikasi, Sistem, Tentang.
 
-Di ponsel, daftar bagian tampil lebih dulu; bagian yang dipilih terbuka di tempatnya, <kbd>Kembali</kbd> untuk kembali. Penyimpanan, Flow, Agen, Agen sendiri, dan Sistem tidak ada di ponsel. Untuk mengunci profil di ponsel: <kbd>Profil</kbd> → <kbd>Kunci</kbd>. **Buka kunci dengan sidik jari** juga ada di sana (jika Android memiliki sidik jari): <kbd>Aktifkan buka kunci sidik jari</kbd> meminta kata sandi profil dan jari Anda. Di ponsel, <kbd>Tentang</kbd> berisi **Pembaruan** dari server sinkronisasi Anda atau dari PC yang berbagi sinkronisasi: <kbd>Unduh dan perbarui</kbd>.
+Di ponsel, daftar bagian tampil lebih dulu; bagian yang dipilih terbuka di tempatnya, <kbd>Kembali</kbd> untuk kembali. Penyimpanan, Flow, Akses ke Flow, Agen, Agen sendiri, dan Sistem tidak ada di ponsel. Untuk mengunci profil di ponsel: <kbd>Profil</kbd> → <kbd>Kunci</kbd>. **Buka kunci dengan sidik jari** juga ada di sana (jika Android memiliki sidik jari): <kbd>Aktifkan buka kunci sidik jari</kbd> meminta kata sandi profil dan jari Anda. Di ponsel, <kbd>Tentang</kbd> berisi **Pembaruan** dari server sinkronisasi Anda atau dari PC yang berbagi sinkronisasi: <kbd>Unduh dan perbarui</kbd>.
 
 ## Yang dapat Anda lakukan di sini
 
@@ -21,6 +21,7 @@ Di ponsel, daftar bagian tampil lebih dulu; bagian yang dipilih terbuka di tempa
 - memilih folder proyek dan agen untuk kanal Flow baru, mengaktifkan log percakapan;
 - mengaktifkan atau menonaktifkan pencatatan waktu kerja agen dan menjalankan agen di tmux, mengubah perintah cepat dan harga model untuk biaya;
 - memilih shell untuk terminal biasa di Flow (**Shell untuk terminal**): di Windows bawaannya PowerShell;
+- mengizinkan ponsel atau PC lain bekerja dengan Flow di PC ini, mengubah tingkat aksesnya, atau mencabutnya;
 - melihat agen AI mana yang terinstal dan sudah masuk, menginstal agen, menambahkan kunci API;
 - memulai dan menghentikan agen sendiri dengan model sendiri, atau menghubungkan server model, dan menyinkronkan percakapannya antarkomputer Anda;
 - memilih suara notifikasi dan pengingat (“Suara tema” menyesuaikan gaya yang dipilih);
@@ -256,6 +257,29 @@ Percakapan agen sendiri berpindah langsung antarkomputer Anda: tanpa server sink
 4. Jika komputer tidak berada di satu jaringan tetapi di VPN Anda, di komputer kedua isi alamat komputer pertama di **Alamat komputer lain di VPN**. Komputer pertama menampilkannya di bagian bawah bagian ini: "Alamat komputer ini untuk VPN".
 
 Sejak itu percakapan menyatu dengan sendirinya begitu kedua komputer menyala dan saling melihat; selama belum bisa, masing-masing bekerja sendiri dan tidak ada yang hilang. Saat agen bekerja dalam percakapan di satu komputer, komputer lain menunjukkannya, dan Anda bisa melanjutkannya setelah agen selesai. Percakapan yang dihapus juga terhapus di komputer lain. <kbd>Lupakan</kbd> langsung memutus sebuah komputer: komputer itu tidak lagi menerima percakapan dari sini. Komputer Anda yang lain dengan versi 0.65 atau lebih baru juga memutusnya begitu mengetahuinya lewat sinkronisasi atau secara langsung; di komputer dengan versi lama, lupakan secara manual. Yang sudah diterimanya tetap ada di sana. Hanya kode baru yang bisa mengembalikannya.
+
+## Cara bekerja dengan Flow dari perangkat lain
+
+![Akses ke Flow dari perangkat lain](../../img/settings-access.png)
+
+1. <kbd>Akses ke Flow</kbd> → <kbd>Izinkan perangkat saya bekerja dengan Flow di PC ini</kbd>. Hanya berfungsi di jaringan rumah atau melalui VPN Anda. Setelah PC dimulai ulang, tidak ada akses sampai seseorang membuka profil di PC itu sendiri.
+2. <kbd>Hubungkan perangkat</kbd>.
+3. Di ponsel: Flow → “Tambah komputer”. Arahkan kamera ke kode ini.
+4. <kbd>Hubungkan PC lain tanpa kamera</kbd>: Di PC lain: Flow → “Tambah komputer”. Masukkan alamat dan kode ini di sana.
+5. Tekan <kbd>Izinkan…</kbd> dan cocokkan empat kata di kedua layar. Jika satu saja berbeda, tekan <kbd>Tolak</kbd>.
+6. Pilih tingkatnya lalu tekan <kbd>Kata-katanya cocok, izinkan</kbd>:
+   - **Hanya melihat** — Melihat percakapan, terminal, dan file proyek. Jika ada kata sandi di sana, itu juga terlihat. Tidak mengetik apa pun.
+   - **Mengendalikan** — Menulis ke agen, menjawab pertanyaan, mengetik di terminal.
+
+![Cocokkan keempat kata.](../../img/settings-access-words.png)
+
+**“Mengendalikan” = akses penuh ke PC ini.** Apa saja bisa diketik di terminal atas nama Anda: membaca atau menghapus file Anda, menjalankan program. Pembatasan folder tidak melindungi dari itu. Agen yang dijalankan tanpa permintaan izin juga bekerja tanpanya dari jauh.
+
+Nanti <kbd>Ubah tingkat</kbd> mengubah tingkat, dan <kbd>Cabut</kbd> mencabut akses. Jika perangkat dicuri atau hilang, cabut juga di bagian “Sinkronisasi”.
+
+Selama ada perangkat terhubung, setiap halaman menampilkan “Terhubung: …” di bagian atas. Klik tulisan itu, lalu <kbd>Putuskan semua</kbd> untuk memutus semua koneksi. Perangkat bisa terhubung lagi, ponsel setelah sidik jari. Untuk melarang sepenuhnya, cabut perangkat atau matikan akses.
+
+- **Perangkat tidak menemukan PC ini.** Keduanya harus berada di jaringan atau VPN yang sama, dan aplikasi di sini harus terbuka dengan profil tidak terkunci. Jika belum berhasil, izinkan Workflowice di firewall (UDP).
 
 ## Cara menyimpan Claude Code di disk terpisah
 

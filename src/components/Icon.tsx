@@ -20,6 +20,8 @@ const PATHS = {
   smile: "M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM8.5 14.5s1.2 1.8 3.5 1.8 3.5-1.8 3.5-1.8M9 9.5h.01M15 9.5h.01",
   play: "M7 5l12 7-12 7z",
   stop: "M7 7h10v10H7z",
+  phone: "M7 2h10v20H7zM11 18h2",
+  pc: "M3 4h18v12H3zM9 20h6M12 16v4",
   terminal: "M4 5h16v14H4zM8 10l3 2-3 2M13 15h4",
   pause: "M8 5v14M16 5v14",
   check: "M5 12l5 5 9-10",

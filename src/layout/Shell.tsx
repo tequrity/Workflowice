@@ -1,6 +1,7 @@
 // Window shell, shared by all styles: separate cards with gaps for the section rail (icons only or with labels, toggle
 // at the bottom), the page's top card, the page itself and the right column (calendar and events; in Flow, stats and
 // projects).
+import { AccessChips } from "../components/AccessChips";
 import { UpdateWatcher } from "../components/AppUpdate";
 import { LocalNetworkGate } from "../components/LocalNetwork";
 import { AppLogo } from "../components/AppLogo";
@@ -224,6 +225,7 @@ export function TopBar({ title, sub, children }: { title: ReactNode; sub?: React
         {sub && <span className="topbar-sub">{sub}</span>}
       </div>
       {children && <div className="topbar-actions">{children}</div>}
+      <AccessChips />
       <ModeToggle />
       <button
         className="icon-btn topbar-help"

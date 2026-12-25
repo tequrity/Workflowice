@@ -4,9 +4,9 @@
 
 Apariencia, idioma, tu perfil, ubicación de los datos, sonidos e inicio con el equipo.
 
-Las secciones están en el menú de la izquierda: Apariencia, Idioma, Perfil, Almacenamiento, Sincronización, Notas, Flow, Agentes, Agente propio, Notificaciones, Sistema, Acerca de.
+Las secciones están en el menú de la izquierda: Apariencia, Idioma, Perfil, Almacenamiento, Sincronización, Notas, Flow, Acceso a Flow, Agentes, Agente propio, Notificaciones, Sistema, Acerca de.
 
-En el teléfono primero aparece la lista de secciones; la elegida se abre en su lugar y <kbd>Atrás</kbd> vuelve. Almacenamiento, Flow, Agentes, Agente propio y Sistema no están en el teléfono. Para bloquear el perfil en el teléfono: <kbd>Perfil</kbd> → <kbd>Bloquear</kbd>. Ahí está también el **desbloqueo con huella** (si Android tiene huellas registradas): <kbd>Activar el desbloqueo con huella</kbd> pide la contraseña del perfil y tu dedo. En el teléfono, <kbd>Acerca de</kbd> tiene **Actualizaciones** desde tu servidor de sincronización o desde el PC que comparte la sincronización: <kbd>Descargar y actualizar</kbd>.
+En el teléfono primero aparece la lista de secciones; la elegida se abre en su lugar y <kbd>Atrás</kbd> vuelve. Almacenamiento, Flow, Acceso a Flow, Agentes, Agente propio y Sistema no están en el teléfono. Para bloquear el perfil en el teléfono: <kbd>Perfil</kbd> → <kbd>Bloquear</kbd>. Ahí está también el **desbloqueo con huella** (si Android tiene huellas registradas): <kbd>Activar el desbloqueo con huella</kbd> pide la contraseña del perfil y tu dedo. En el teléfono, <kbd>Acerca de</kbd> tiene **Actualizaciones** desde tu servidor de sincronización o desde el PC que comparte la sincronización: <kbd>Descargar y actualizar</kbd>.
 
 ## Qué puedes hacer aquí
 
@@ -21,6 +21,7 @@ En el teléfono primero aparece la lista de secciones; la elegida se abre en su 
 - elegir la carpeta de proyectos y el agente para los canales nuevos de Flow, activar los registros de conversaciones;
 - activar o desactivar la medición del tiempo de trabajo de los agentes y la ejecución de agentes en tmux, cambiar los comandos rápidos y los precios de modelos para los gastos;
 - elegir el shell de los terminales normales de Flow (**Shell de los terminales**): en Windows es PowerShell de forma predeterminada;
+- permitir que tu teléfono u otro PC trabaje con Flow en este PC, cambiar su nivel de acceso o revocarlo;
 - ver qué agentes de IA están instalados y con sesión iniciada, instalar un agente, añadir una clave de API;
 - iniciar y detener tu agente propio con tu propio modelo, o conectar un servidor de modelos, y sincronizar sus conversaciones entre tus ordenadores;
 - elegir los sonidos de notificaciones y recordatorios («Sonido del tema» va con el estilo elegido);
@@ -256,6 +257,29 @@ Las conversaciones del agente propio van directamente entre tus ordenadores: sin
 4. Si los ordenadores no están en la misma red sino en tu VPN, en el segundo escribe la dirección del primero en **Dirección del otro ordenador en la VPN**. El primero la muestra al final de la sección: «Dirección de este ordenador para una VPN».
 
 A partir de ahí las conversaciones se unen solas en cuanto ambos ordenadores están encendidos y se ven; mientras no pueden, cada uno trabaja por su cuenta y no se pierde nada. Mientras el agente trabaja en una conversación en un ordenador, el otro lo muestra, y puedes continuarla cuando el agente termine. Una conversación eliminada se elimina también en los otros ordenadores. <kbd>Olvidar</kbd> desconecta un ordenador al momento: deja de recibir conversaciones de aquí. Tus otros ordenadores con la versión 0.65 o posterior también lo desconectan en cuanto lo saben por la sincronización o directamente; en los que tengan una versión anterior, olvídalo a mano. Lo que ya tiene se queda en él. Solo un código nuevo lo trae de vuelta.
+
+## Cómo trabajar con Flow desde otro dispositivo
+
+![Acceso a Flow desde otros dispositivos](../../img/settings-access.png)
+
+1. <kbd>Acceso a Flow</kbd> → <kbd>Permitir que mis dispositivos trabajen con Flow en este PC</kbd>. Funciona solo en tu red doméstica o a través de tu VPN. Tras reiniciar no hay acceso hasta que alguien abra el perfil en el propio PC.
+2. <kbd>Conectar un dispositivo</kbd>.
+3. En el teléfono: Flow → «Añadir ordenador». Apunta la cámara a este código.
+4. <kbd>Conectar otro PC sin cámara</kbd>: En el otro PC: Flow → «Añadir ordenador». Introduce allí esta dirección y el código.
+5. Pulsa <kbd>Permitir…</kbd> y compara las cuatro palabras en ambas pantallas. Si una sola es distinta, pulsa <kbd>Rechazar</kbd>.
+6. Elige el nivel y pulsa <kbd>Las palabras coinciden, permitir</kbd>:
+   - **Solo ver** — Ve las conversaciones, el terminal y los archivos de los proyectos. Si contienen contraseñas, también las verá. No escribe nada.
+   - **Controlar** — Escribe a los agentes, responde a sus preguntas y escribe en el terminal.
+
+![Compara las cuatro palabras.](../../img/settings-access-words.png)
+
+**«Controlar» = acceso completo a este PC.** En el terminal se puede escribir cualquier cosa en tu nombre: leer o borrar tus archivos, iniciar un programa. Limitar las carpetas no protege de eso. Los agentes iniciados sin solicitudes de permiso también trabajan sin ellas a distancia.
+
+Más adelante, <kbd>Cambiar nivel</kbd> cambia el nivel y <kbd>Revocar</kbd> quita el acceso. Si el dispositivo se ha robado o perdido, revócalo también en la sección «Sincronización».
+
+Mientras hay un dispositivo conectado, cada página muestra «Conectado: …» arriba. Haz clic ahí y luego en <kbd>Desconectar todos</kbd> para cortar todas las conexiones. Los dispositivos podrán conectarse de nuevo, un teléfono tras la huella. Para prohibirlo del todo, revoca el dispositivo o desactiva el acceso.
+
+- **El dispositivo no encuentra este PC.** Ambos deben estar en la misma red o VPN, y la aplicación debe estar abierta aquí con el perfil desbloqueado. Si no ayuda, permite Workflowice en el cortafuegos (UDP).
 
 ## Cómo tener Claude Code en un disco aparte
 

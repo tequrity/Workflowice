@@ -4,9 +4,9 @@
 
 L'apparence, la langue, votre profil, l'emplacement des données, les sons et le lancement au démarrage de l'ordinateur.
 
-Les sections sont dans le menu de gauche : Apparence, Langue, Profil, Stockage, Synchronisation, Notes, Flow, Agents, Agent personnel, Notifications, Système, À propos.
+Les sections sont dans le menu de gauche : Apparence, Langue, Profil, Stockage, Synchronisation, Notes, Flow, Accès à Flow, Agents, Agent personnel, Notifications, Système, À propos.
 
-Sur un téléphone, la liste des sections vient d'abord ; celle que vous choisissez s'ouvre à sa place, <kbd>Retour</kbd> revient en arrière. Stockage, Flow, Agents, Agent personnel et Système n'existent pas sur le téléphone. Pour verrouiller le profil sur un téléphone : <kbd>Profil</kbd> → <kbd>Verrouiller</kbd>. Le **déverrouillage par empreinte** s'y trouve aussi (si Android a des empreintes enregistrées) : <kbd>Activer le déverrouillage par empreinte</kbd> demande le mot de passe du profil et votre doigt. Sur un téléphone, <kbd>À propos</kbd> contient les **Mises à jour** venant de votre serveur de synchronisation ou du PC qui partage la synchronisation : <kbd>Télécharger et mettre à jour</kbd>.
+Sur un téléphone, la liste des sections vient d'abord ; celle que vous choisissez s'ouvre à sa place, <kbd>Retour</kbd> revient en arrière. Stockage, Flow, Accès à Flow, Agents, Agent personnel et Système n'existent pas sur le téléphone. Pour verrouiller le profil sur un téléphone : <kbd>Profil</kbd> → <kbd>Verrouiller</kbd>. Le **déverrouillage par empreinte** s'y trouve aussi (si Android a des empreintes enregistrées) : <kbd>Activer le déverrouillage par empreinte</kbd> demande le mot de passe du profil et votre doigt. Sur un téléphone, <kbd>À propos</kbd> contient les **Mises à jour** venant de votre serveur de synchronisation ou du PC qui partage la synchronisation : <kbd>Télécharger et mettre à jour</kbd>.
 
 ## Ce que vous pouvez faire ici
 
@@ -21,6 +21,7 @@ Sur un téléphone, la liste des sections vient d'abord ; celle que vous choisi
 - choisir le dossier des projets et l'agent des nouveaux canaux Flow, activer les journaux des conversations ;
 - activer ou désactiver le suivi du temps de travail des agents et l'exécution des agents dans tmux, modifier les commandes rapides et les prix des modèles pour les coûts ;
 - choisir le shell des terminaux simples de Flow (**Shell des terminaux**) : sous Windows, c'est PowerShell par défaut ;
+- permettre à votre téléphone ou à un autre PC de travailler avec Flow sur ce PC, changer son niveau d'accès ou le révoquer ;
 - voir quels agents IA sont installés et connectés, installer un agent, ajouter une clé API ;
 - démarrer et arrêter votre agent personnel sur votre propre modèle, ou connecter un serveur de modèles, et synchroniser ses conversations entre vos ordinateurs ;
 - choisir les sons des notifications et des rappels (« Son du thème » s'accorde au style choisi) ;
@@ -256,6 +257,29 @@ Les conversations de l'agent personnel passent directement entre vos ordinateurs
 4. Si les ordinateurs ne sont pas sur un même réseau mais dans votre VPN, sur le second saisissez l'adresse du premier dans **Adresse de l'autre ordinateur dans le VPN**. Le premier l'affiche en bas de la section : « Adresse de cet ordinateur pour un VPN ».
 
 Ensuite, les conversations se fusionnent d'elles-mêmes dès que les deux ordinateurs sont allumés et se voient ; tant que ce n'est pas possible, chacun travaille de son côté et rien n'est perdu. Pendant que l'agent travaille dans une conversation sur un ordinateur, l'autre l'indique, et vous pouvez la poursuivre quand l'agent a fini. Une conversation supprimée l'est aussi sur les autres ordinateurs. <kbd>Oublier</kbd> déconnecte un ordinateur aussitôt : il ne reçoit plus de conversations d'ici. Vos autres ordinateurs en version 0.65 ou ultérieure le déconnectent aussi, dès qu'ils l'apprennent par la synchronisation ou directement ; sur ceux qui ont une version plus ancienne, oubliez-le à la main. Ce qu'il a déjà y reste. Seul un nouveau code le fait revenir.
+
+## Comment travailler avec Flow depuis un autre appareil
+
+![Accès à Flow depuis d'autres appareils](../../img/settings-access.png)
+
+1. <kbd>Accès à Flow</kbd> → <kbd>Permettre à mes appareils de travailler avec Flow sur ce PC</kbd>. Fonctionne uniquement sur votre réseau domestique ou via votre VPN. Après un redémarrage, il n'y a pas d'accès tant que personne n'ouvre le profil sur le PC lui-même.
+2. <kbd>Connecter un appareil</kbd>.
+3. Sur le téléphone : Flow → « Ajouter un ordinateur ». Dirigez l'appareil photo vers ce code.
+4. <kbd>Connecter un autre PC sans caméra</kbd>: Sur l'autre PC : Flow → « Ajouter un ordinateur ». Saisissez-y cette adresse et ce code.
+5. Cliquez sur <kbd>Autoriser…</kbd> et comparez les quatre mots sur les deux écrans. Si un seul diffère, cliquez sur <kbd>Refuser</kbd>.
+6. Choisissez le niveau et cliquez sur <kbd>Les mots correspondent, autoriser</kbd> :
+   - **Lecture seule** — Voit les conversations, le terminal et les fichiers des projets. S'ils contiennent des mots de passe, il les voit aussi. Ne saisit rien.
+   - **Contrôler** — Écrit aux agents, répond à leurs questions, saisit dans le terminal.
+
+![Comparez les quatre mots.](../../img/settings-access-words.png)
+
+**« Contrôler » = accès complet à ce PC.** On peut tout saisir dans le terminal en votre nom : lire ou supprimer vos fichiers, lancer un programme. La limitation aux dossiers n'en protège pas. Les agents lancés sans demandes d'autorisation s'en passent aussi à distance.
+
+Plus tard, <kbd>Changer le niveau</kbd> modifie le niveau et <kbd>Révoquer</kbd> retire l'accès. Si l'appareil a été volé ou perdu, révoquez-le aussi dans la section « Synchronisation ».
+
+Tant qu'un appareil est connecté, chaque page affiche « Connecté : … » en haut. Cliquez dessus, puis sur <kbd>Tout déconnecter</kbd> pour couper toutes les connexions. Les appareils pourront se reconnecter, un téléphone après l'empreinte. Pour l'interdire complètement, révoquez l'appareil ou désactivez l'accès.
+
+- **L'appareil ne trouve pas ce PC.** Les deux doivent être sur le même réseau ou VPN, et l'application doit être ouverte ici avec le profil déverrouillé. Si cela ne suffit pas, autorisez Workflowice dans le pare-feu (UDP).
 
 ## Comment conserver Claude Code sur un disque séparé
 

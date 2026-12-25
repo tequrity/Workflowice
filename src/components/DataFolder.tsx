@@ -109,6 +109,9 @@ function ImportDialog({ list, onClose, onDone }: { list: ImportCandidate[]; onCl
       <p className="muted small" style={{ margin: 0 }}>
         {t("data.importSafety")}
       </p>
+      <p className="small" style={{ margin: 0 }}>
+        {t("access.restoreReset")}
+      </p>
     </Modal>
   );
 }

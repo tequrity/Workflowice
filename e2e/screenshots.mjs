@@ -28,8 +28,10 @@ const GUIDES = [
   ["flow-search", "page=flow&find=замовлення", 1440, 900],
   ["flow-conversation", "page=flow&theme=dark&conv=1", 1440, 900],
   ["flow-local", "page=flow&local=1&chan=6", 1440, 900],
-  ["settings-local", "page=settings&tab=8&local=1", 1440, 900],
-  ["settings-local-sync", "page=settings&tab=8&local=1&peers=1&peerCode=1", 1440, 1620],
+  ["settings-access", "page=settings&tab=7&access=live", 1440, 900],
+  ["settings-access-words", "page=settings&tab=7&access=ask&accessStep=words", 1440, 900],
+  ["settings-local", "page=settings&tab=9&local=1", 1440, 900],
+  ["settings-local-sync", "page=settings&tab=9&local=1&peers=1&peerCode=1", 1440, 1620],
   ["notes-history", "page=notes&note=n2&history=1", 1440, 900],
   ["notes-templates", "page=notes&note=n2&theme=dark&tpl=1", 1440, 900],
   ["notes-import", "page=notes&note=n2&more=1", 1440, 900],
@@ -44,8 +46,8 @@ const GUIDES = [
   ["settings-sync-pc-offline", "page=settings&tab=3&syncSource=pc&syncState=offline&syncWhy=1&ua=android", 390, 1100],
   ["settings-sync-copied", "page=settings&tab=4&syncCopied=1", 1440, 900],
   ["data-older", "problem=older", 1100, 720],
-  ["settings-notifications", "page=settings&tab=9", 1440, 900],
-  ["settings-about-update", "page=settings&tab=11&upd=1", 1100, 900],
+  ["settings-notifications", "page=settings&tab=10", 1440, 900],
+  ["settings-about-update", "page=settings&tab=12&upd=1", 1100, 900],
   ["reminder-long", "x=1#/reminder/reminder-long-5-1", 360, 168],
 ];
 // These are only in the Ukrainian guides.

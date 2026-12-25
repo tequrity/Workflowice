@@ -4,6 +4,7 @@ import { App } from "./App";
 import { ErrorBoundary } from "./components/ErrorBoundary";
 import { ReminderWindow } from "./reminder/ReminderWindow";
 import "./styles.css";
+import "./access.css";
 import "./theme/fx.css";
 import "./theme/cyber.css";
 import "./theme/diesel.css";

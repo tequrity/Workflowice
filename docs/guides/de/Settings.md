@@ -4,9 +4,9 @@
 
 Darstellung, Sprache, Ihr Profil, Speicherort der Daten, Töne und Start mit dem Computer.
 
-Die Bereiche stehen im Menü links: Darstellung, Sprache, Profil, Speicherort, Synchronisierung, Notizen, Flow, Agenten, Eigener Agent, Benachrichtigungen, System, Info.
+Die Bereiche stehen im Menü links: Darstellung, Sprache, Profil, Speicherort, Synchronisierung, Notizen, Flow, Zugriff auf Flow, Agenten, Eigener Agent, Benachrichtigungen, System, Info.
 
-Auf einem Telefon kommt zuerst die Liste der Bereiche; der gewählte öffnet sich an ihrer Stelle, <kbd>Zurück</kbd> führt zurück. Speicherort, Flow, Agenten, Eigener Agent und System gibt es auf dem Telefon nicht. Um das Profil auf einem Telefon zu sperren: <kbd>Profil</kbd> → <kbd>Sperren</kbd>. Dort ist auch das **Entsperren per Fingerabdruck** (wenn Android Fingerabdrücke hat): <kbd>Entsperren per Fingerabdruck einschalten</kbd> fragt nach dem Profilpasswort und Ihrem Finger. Auf einem Telefon hat <kbd>Info</kbd> **Updates** von Ihrem Synchronisierungsserver oder vom PC, der die Synchronisierung freigibt: <kbd>Herunterladen und aktualisieren</kbd>.
+Auf einem Telefon kommt zuerst die Liste der Bereiche; der gewählte öffnet sich an ihrer Stelle, <kbd>Zurück</kbd> führt zurück. Speicherort, Flow, Zugriff auf Flow, Agenten, Eigener Agent und System gibt es auf dem Telefon nicht. Um das Profil auf einem Telefon zu sperren: <kbd>Profil</kbd> → <kbd>Sperren</kbd>. Dort ist auch das **Entsperren per Fingerabdruck** (wenn Android Fingerabdrücke hat): <kbd>Entsperren per Fingerabdruck einschalten</kbd> fragt nach dem Profilpasswort und Ihrem Finger. Auf einem Telefon hat <kbd>Info</kbd> **Updates** von Ihrem Synchronisierungsserver oder vom PC, der die Synchronisierung freigibt: <kbd>Herunterladen und aktualisieren</kbd>.
 
 ## Was Sie hier tun können
 
@@ -21,6 +21,7 @@ Auf einem Telefon kommt zuerst die Liste der Bereiche; der gewählte öffnet sic
 - den Projektordner und den Agenten für neue Flow-Kanäle wählen, Unterhaltungsprotokolle einschalten;
 - das Erfassen der Arbeitszeit von Agenten und das Ausführen von Agenten in tmux ein- oder ausschalten, Schnellbefehle und Modellpreise für die Kosten ändern;
 - die Shell für einfache Flow-Terminals wählen (**Shell für Terminals**): unter Windows ist es standardmäßig PowerShell;
+- Ihrem Telefon oder einem anderen PC erlauben, mit Flow auf diesem PC zu arbeiten, die Zugriffsstufe ändern oder den Zugriff entziehen;
 - sehen, welche KI-Agenten installiert und angemeldet sind, einen Agenten installieren, einen API-Schlüssel hinzufügen;
 - Ihren eigenen Agenten mit Ihrem eigenen Modell starten und stoppen oder einen Modellserver verbinden und seine Gespräche zwischen Ihren Computern synchronisieren;
 - Töne für Benachrichtigungen und Erinnerungen wählen („Ton des Stils“ passt zum gewählten Stil);
@@ -256,6 +257,29 @@ Gespräche des eigenen Agenten gehen direkt zwischen Ihren Computern: kein Synch
 4. Sind die Computer nicht im selben Netzwerk, aber in Ihrem VPN, tragen Sie auf dem zweiten die Adresse des ersten unter **Adresse des anderen Computers im VPN** ein. Der erste zeigt sie unten im Abschnitt: „Adresse dieses Computers für ein VPN“.
 
 Danach führen sich die Gespräche von selbst zusammen, sobald beide Computer eingeschaltet sind und einander sehen; solange das nicht geht, arbeitet jeder für sich, und nichts geht verloren. Während der Agent auf einem Computer in einem Gespräch arbeitet, zeigt der andere das an, und Sie können es fortsetzen, wenn der Agent fertig ist. Ein gelöschtes Gespräch wird auch auf den anderen Computern gelöscht. <kbd>Vergessen</kbd> trennt einen Computer sofort: Er bekommt von hier keine Gespräche mehr. Ihre anderen Computer ab Version 0.65 trennen ihn ebenfalls, sobald sie über die Synchronisierung oder direkt davon erfahren; auf Computern mit älterer Version entfernen Sie ihn von Hand. Was er schon hat, bleibt auf ihm. Zurück kommt er nur mit einem neuen Code.
+
+## So arbeiten Sie von einem anderen Gerät mit Flow
+
+![Zugriff auf Flow von anderen Geräten](../../img/settings-access.png)
+
+1. <kbd>Zugriff auf Flow</kbd> → <kbd>Meinen Geräten erlauben, mit Flow auf diesem PC zu arbeiten</kbd>. Funktioniert nur im Heimnetz oder über Ihr VPN. Nach einem Neustart gibt es keinen Zugriff, bis jemand das Profil am PC selbst öffnet.
+2. <kbd>Gerät verbinden</kbd>.
+3. Am Telefon: Flow → „Computer hinzufügen“. Richten Sie die Kamera auf diesen Code.
+4. <kbd>Anderen PC ohne Kamera verbinden</kbd>: Am anderen PC: Flow → „Computer hinzufügen“. Geben Sie dort diese Adresse und den Code ein.
+5. Klicken Sie auf <kbd>Erlauben…</kbd> und vergleichen Sie die vier Wörter auf beiden Bildschirmen. Weicht auch nur eines ab, wählen Sie <kbd>Ablehnen</kbd>.
+6. Wählen Sie die Stufe und klicken Sie auf <kbd>Wörter stimmen, erlauben</kbd>:
+   - **Nur ansehen** — Sieht Gespräche, Terminal und Projektdateien. Stehen dort Passwörter, sieht es auch diese. Gibt nichts ein.
+   - **Steuern** — Schreibt den Agenten, beantwortet Fragen, tippt im Terminal.
+
+![Vergleichen Sie die vier Wörter.](../../img/settings-access-words.png)
+
+**„Steuern“ = voller Zugriff auf diesen PC.** Im Terminal lässt sich in Ihrem Namen alles eingeben: Ihre Dateien lesen oder löschen, ein Programm starten. Eine Beschränkung auf Ordner schützt davor nicht. Agenten, die ohne Rückfragen gestartet wurden, arbeiten auch aus der Ferne ohne sie.
+
+Später ändert <kbd>Stufe ändern</kbd> die Stufe, und <kbd>Entziehen</kbd> nimmt den Zugriff weg. Wurde das Gerät gestohlen oder verloren, entziehen Sie ihm den Zugriff auch unter „Synchronisierung“.
+
+Solange ein Gerät verbunden ist, steht oben auf jeder Seite „Verbunden: …“. Klicken Sie darauf und dann auf <kbd>Alle trennen</kbd>, um alle Verbindungen zu trennen. Die Geräte können sich wieder verbinden, ein Telefon nach dem Fingerabdruck. Um es ganz zu verbieten, entziehen Sie dem Gerät den Zugriff oder schalten Sie den Zugriff aus.
+
+- **Das Gerät findet diesen PC nicht.** Beide müssen im selben Netzwerk oder VPN sein, und die App muss hier mit entsperrtem Profil geöffnet sein. Hilft das nicht, erlauben Sie Workflowice in der Firewall (UDP).
 
 ## So halten Sie Claude Code auf einem separaten Datenträger
 

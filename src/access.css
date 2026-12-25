@@ -1,0 +1,101 @@
+/* Access to this computer's Flow: "Settings → Access to Flow", its dialogs and the chips in the top card. */
+
+/* Text colours that read at least 4.5:1: the plain status and accent colours do not in several styles. */
+:is(.access, .access-dialog, .access-chip-wrap, .access-chip, .modal:has(.access-dialog)) {
+  --r-ok: color-mix(in srgb, var(--ok) 45%, var(--ink));
+  --r-danger: color-mix(in srgb, var(--danger) 55%, var(--ink));
+  --r-muted: color-mix(in srgb, var(--muted) 60%, var(--ink));
+  --r-line: color-mix(in srgb, var(--accent-text) 85%, var(--ink));
+}
+:is(.access, .access-dialog, .access-pop) .muted { color: var(--r-muted); }
+:is(.access, .access-pop, .modal:has(.access-dialog) > .modal-foot) .btn.danger { color: var(--r-danger); }
+
+.access { padding: 18px 20px; display: flex; flex-direction: column; gap: 12px; }
+:is(.access, .access-dialog) p { margin: 0; }
+.access h2 { font-size: 1.2em; }
+.modal:has(.access-dialog) { width: min(640px, 100%); }
+.access-dialog { display: flex; flex-direction: column; gap: 16px; }
+
+.access-device { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px; }
+.access-device.ask { border: 2px solid var(--warn); background: color-mix(in srgb, var(--warn) 9%, var(--base)); }
+.access-device.revoke { border-color: var(--danger); }
+.access-text { flex: 1 1 130px; display: flex; flex-direction: column; overflow-wrap: anywhere; }
+.access-kind { display: inline-flex; align-items: center; gap: 8px; flex: none; font-weight: 600; }
+.access-device > .access-kind { min-width: 112px; }
+.access-live { display: flex; align-items: center; gap: 6px; font-weight: 600; color: var(--r-ok); }
+.access-live i { flex: none; width: 9px; height: 9px; border-radius: 50%; background: var(--ok); }
+.access-change { flex: 1 0 100%; display: flex; flex-direction: column; gap: 12px; }
+
+.access-warn { display: flex; gap: 12px; padding: 10px 14px; border: 2px solid var(--warn); border-radius: 10px; color: var(--ink);
+  background: color-mix(in srgb, var(--warn) 10%, var(--base)); }
+.access-warn > .icon { flex: none; margin-top: 2px; color: var(--warn); }
+
+.access-levels { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.access-levels button { display: flex; flex-direction: column; gap: 4px; padding: 12px 14px; border: 2px solid var(--line); border-radius: 12px;
+  background: none; color: var(--ink); text-align: start; cursor: pointer; }
+.access-levels button[aria-pressed="true"] { border-color: var(--r-line); background: var(--accent-soft); }
+.access-levels b { display: flex; align-items: center; gap: 9px; font-size: 1.05em; }
+.access-levels b i { flex: none; width: 18px; height: 18px; border: 2px solid currentColor; border-radius: 50%; }
+.access-levels [aria-pressed="true"] b i { border-width: 6px; }
+.access-levels span { font-size: 0.9em; line-height: 1.4; }
+
+.access-log { width: 100%; border-collapse: collapse; }
+.access-log td { padding: 7px 8px; border-bottom: 1px solid var(--line); vertical-align: top; overflow-wrap: anywhere; }
+.access-log td:first-child { white-space: nowrap; font-variant-numeric: tabular-nums; }
+
+.access-who { display: flex; flex-direction: column; gap: 4px; }
+.access-who .access-kind { font-size: 1.15em; font-weight: 700; }
+.access-words { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 0; padding: 0; list-style: none; }
+.access-words li { display: flex; align-items: baseline; gap: 10px; padding: 10px 12px; border-radius: 10px; background: var(--accent-soft);
+  color: var(--ink); font-size: 1.3em; font-weight: 700; user-select: text; }
+.access-words small { font-size: 0.6em; font-weight: 600; }
+
+.access-invite { display: flex; align-items: flex-start; gap: 20px; }
+.access-invite ol { margin: 0; padding-inline-start: 1.2em; }
+.access-invite summary { cursor: pointer; }
+/* Black on white in every style: that is what cameras read. */
+.access-qr { flex: none; width: 240px; padding: 4px; border-radius: 12px; background: #fff; }
+.access-qr svg { display: block; width: 100%; height: auto; }
+.access-other { align-self: flex-start; max-width: 100%; white-space: normal; text-align: start; }
+.access-copy { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; column-gap: 8px; }
+.access-copy > span { grid-column: 1 / -1; }
+.access-copy code { font-size: 1.15em; font-weight: 600; overflow-wrap: anywhere; user-select: all; }
+.access-invite details .access-copy code { font-size: 0.8em; font-weight: 400; max-height: 6em; overflow: auto; }
+
+.access-chip, .access-chip-wrap { --remote: #86206a; }
+[data-mode="dark"] :is(.access-chip, .access-chip-wrap) { --remote: #f2a6da; }
+.access-chip { display: inline-flex; align-items: center; gap: 8px; min-height: 40px; max-width: 260px; padding: 0 14px; border: 2px solid var(--remote);
+  border-radius: 999px; background: color-mix(in srgb, var(--remote) 12%, var(--base)); color: var(--ink); font-weight: 700; cursor: pointer; }
+.access-chip span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.access-chip i { flex: none; width: 9px; height: 9px; border-radius: 50%; background: var(--remote); }
+.access-chip.ask { border-color: var(--warn); background: color-mix(in srgb, var(--warn) 14%, var(--base)); }
+.access-chip.ask i { background: var(--warn); }
+.access-chip-wrap { position: relative; }
+.popover.access-pop { top: calc(100% + 8px); inset-inline-end: 0; width: 340px; padding: 14px; display: flex; flex-direction: column; gap: 10px;
+  background: var(--base); overflow-wrap: anywhere; }
+.access-pop .btn > span { display: inline-flex; }
+/* The open list hangs over the page below the top card. */
+.topbar:has(.access-pop) { z-index: 45; }
+
+@media (max-width: 640px) {
+  .access-invite { flex-direction: column; }
+  .access-levels, .access-words { grid-template-columns: 1fr; }
+}
+
+/* The same 4.5:1 where a style's own buttons and badges are fainter. */
+.access .badge:not(.warn) { color: var(--ink); }
+[data-style="heraldic"] .access .badge.warn { color: var(--ink); }
+/* These styles draw buttons on their own dark or light plates and have a red for them. */
+[data-style="diesel"] :is(.access, .access-pop, .modal:has(.access-dialog) > .modal-foot) .btn.danger { color: #ff9a9a; }
+[data-style="cathedral"] :is(.access, .access-pop, .modal:has(.access-dialog) > .modal-foot) .btn.danger { color: #ff9aa0; }
+[data-style="cathedral"][data-mode="light"] :is(.access, .access-pop, .modal:has(.access-dialog) > .modal-foot) .btn.danger { color: #8e1f27; }
+[data-style="heraldic"] :is(.access, .access-pop, .modal:has(.access-dialog) > .modal-foot) .btn.danger { color: #f0b3a6; }
+[data-style="heraldic"][data-mode="light"] :is(.access, .access-pop, .modal:has(.access-dialog) > .modal-foot) .btn.danger { color: #8e2f20; }
+[data-style="cathedral"] :is(.access, .modal:has(.access-dialog) > .modal-foot) .btn.primary { --fill: linear-gradient(rgba(0, 0, 0, 0.16), rgba(0, 0, 0, 0.16)), var(--velvet); }
+[data-style="glass"][data-mode="dark"] :is(.access, .modal:has(.access-dialog) > .modal-foot) .btn.primary { background: linear-gradient(160deg, #4c6897, #3a5079); }
+[data-style="glass"][data-mode="dark"] .access .badge { background: rgba(0, 0, 0, 0.25); }
+:is([data-style="glass"], [data-style="matrix"]) .topbar .popover.raised.access-pop { background: var(--base); -webkit-backdrop-filter: none; backdrop-filter: none; }
+[data-style="grimoire"] :is(.access, .modal:has(.access-dialog) > .modal-foot) .btn.primary { background: var(--accent-btn); }
+[data-style="citadel"][data-mode="light"] :is(.access, .modal:has(.access-dialog) > .modal-foot) .btn.primary { background: var(--accent-btn); }
+[data-style="glass"][data-mode="dark"] :is(.access, .access-dialog, .access-pop) .muted { color: color-mix(in srgb, var(--muted) 30%, var(--ink)); }
+[data-style="winter"][data-mode="dark"] :is(.access, .access-pop, .modal:has(.access-dialog) > .modal-foot) .btn.danger { color: color-mix(in srgb, var(--danger) 20%, var(--ink)); }
