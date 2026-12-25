@@ -84,14 +84,15 @@ impl RemoteClient {
             .ok_or_else(offline)
     }
 
-    /// Input as a terminal sends it. An error if there is no connection: it isn't kept for later.
-    pub async fn input(&self, terminal: u64, data: &[u8]) -> AppResult<()> {
+    /// Input as a terminal sends it. `typed`: by the person, not an answer of the terminal itself. An error if there is no connection: it isn't kept for later.
+    pub async fn input(&self, terminal: u64, data: &[u8], typed: bool) -> AppResult<()> {
         let (tx, shared) = self.terminal(terminal)?;
+        let kind = if typed { term::INPUT } else { term::REPLY };
         for piece in data.chunks(MAX_TERMINAL - 1) {
             if !shared.live.load(Ordering::Acquire) {
                 return Err(offline());
             }
-            tx.send([&[term::INPUT], piece].concat())
+            tx.send([&[kind], piece].concat())
                 .await
                 .map_err(|_| offline())?;
         }

@@ -112,7 +112,7 @@ interface for it yet.
   each device.
 - **Presence.** A phone signs a fresh number, bound to this connection and both keys, with a key its hardware uses only
   after a fingerprint or the screen lock. Without that it gets nothing. It lapses after 15 minutes without an action, and
-  after 8 hours in any case. Computers don't confirm; the kind of a device is fixed when it pairs.
+  after 8 hours in any case. What the terminal answers to a program by itself (`term::REPLY`) isn't an action. Computers don't confirm; the kind of a device is fixed when it pairs.
 - **Revoking.** A revoked key never comes back: the device learns while pairing that it needs new keys. `SharedList`
   (`host/revoked.rs`) connects the host to the list the person's computers share. The host reads it before the first
   connection and doesn't start if it can't; the list can only take access away.
@@ -120,7 +120,10 @@ interface for it yet.
   clipboard, import and export by path. A channel with an own command can be watched and stopped, but not started.
 - **The calling side** keeps one connection per computer and never waits for one because of another. It doesn't repeat an
   operation by itself: after a break the page hears that the outcome is unknown. A terminal goes on from the last byte it
-  has. A copy of the profile gets new keys and loses the grants; without an installation number neither side runs.
+  has. A copy of the profile gets new keys and loses the grants, and so does one restored from a backup, which may be
+  older than a revocation (`sync/install.rs`). Without an installation number neither side runs.
+- **One profile.** Nothing starts once the profile is being locked, and work that outlasts the lock doesn't see the next
+  profile (`AppState::only_for`).
 
 ## Sync
 

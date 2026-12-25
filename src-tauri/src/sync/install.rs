@@ -19,6 +19,9 @@ use crate::store::agent_keys;
 
 /// File with the `install-id` in the app's system config folder.
 pub const FILE: &str = "install-id";
+/// Lies in the folder of a profile that came from a backup, until it is opened. The backup may be older than the
+/// removal of a device, so whoever had access in it has to be let in again.
+pub const RESTORED_FILE: &str = "restored";
 /// `sync_meta` key: which installation last opened the profile.
 pub const KEY: &str = "install";
 /// `sync_meta` key: the profile turned out to be a copy and was unlinked from sync, so an explanation is due.
@@ -52,6 +55,18 @@ pub enum Check {
     Same,
     /// A copy from another installation: unlinked from sync.
     Copied,
+}
+
+/// A profile that came from a backup is opened for the first time: see [`RESTORED_FILE`]. Removed computers stay so.
+pub fn after_restore(conn: &Connection, profile_dir: &Path) -> AppResult<()> {
+    let restored = profile_dir.join(RESTORED_FILE);
+    if restored.try_exists()? {
+        crate::store::remote::forget_copy(conn)?;
+        conn.execute("DELETE FROM local_peers WHERE blocked = 0", [])?;
+        // Last: after a failure the next open does it again.
+        std::fs::remove_file(&restored)?;
+    }
+    Ok(())
 }
 
 /// Checks the profile on open (once per open, before it becomes a session). `profile_dir` is the profile

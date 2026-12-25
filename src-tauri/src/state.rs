@@ -83,6 +83,11 @@ fn older_problem(dir: &std::path::Path) -> Option<Problem> {
     })
 }
 
+thread_local! {
+    /// See [`AppState::only_for`].
+    static ONLY_PROFILE: std::cell::RefCell<Option<String>> = const { std::cell::RefCell::new(None) };
+}
+
 impl AppState {
     pub fn new(data_dir: PathBuf, portable: bool, temp_dir: PathBuf) -> AppResult<Self> {
         Self::with_location(data_dir, portable, temp_dir, None, None, store::now_ms())
@@ -239,7 +244,24 @@ impl AppState {
             .lock()
             .map_err(|_| AppError::Other(tr!(SessionUnavailable)))?;
         let s = guard.as_mut().ok_or(AppError::Locked)?;
+        if ONLY_PROFILE.with_borrow(|only| only.as_ref().is_some_and(|id| *id != s.meta.id)) {
+            return Err(AppError::Locked);
+        }
         f(s)
+    }
+
+    /// Runs `f` so that everything it does on this thread sees only this profile: if another one is opened meanwhile,
+    /// the session counts as locked. For work on behalf of another device, which may outlast a lock.
+    #[cfg(desktop)]
+    pub fn only_for<T>(profile: &str, f: impl FnOnce() -> T) -> T {
+        struct Back(Option<String>);
+        impl Drop for Back {
+            fn drop(&mut self) {
+                ONLY_PROFILE.set(self.0.take());
+            }
+        }
+        let _back = Back(ONLY_PROFILE.replace(Some(profile.to_string())));
+        f()
     }
 
     /// Opens the profile store with the data key: the database (with migrations and a backup) and the files.
@@ -249,6 +271,7 @@ impl AppState {
         let mut conn = db::open(&db_path, &key)?;
         db::migrate(&mut conn, &db_path, &dir.join(profiles::BACKUPS_DIR))?;
         store::events::expire_stale(&conn, store::now_ms())?;
+        crate::sync::install::after_restore(&conn, &dir)?;
         // A profile copied from another installation is disconnected from sync.
         if let Some(install) = self.install_id.as_deref()
             && crate::sync::install::check(&conn, &dir, install)?

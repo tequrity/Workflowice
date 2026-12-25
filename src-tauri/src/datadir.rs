@@ -595,6 +595,8 @@ fn replace_dir(from: &Path, dir: &Path, stamp: &str) -> AppResult<()> {
         let _ = fs::remove_dir_all(&fresh);
         return Err(e);
     }
+    // Part of the new folder from the start, so that it can't be opened without the mark.
+    fs::write(fresh.join(crate::sync::install::RESTORED_FILE), b"")?;
     let had = dir.exists();
     if had {
         let _ = fs::remove_dir_all(&old);

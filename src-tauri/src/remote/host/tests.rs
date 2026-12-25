@@ -544,6 +544,123 @@ test!(
     }
 );
 
+test!(nothing_starts_between_the_announced_and_the_real_lock, {
+    let pc = Pc::on().await;
+    // The profile is about to be locked; its database is still open for a moment.
+    pc.host.session(false);
+    let _ = pc.host.switch(true).await;
+    pc.host.start().await;
+    assert!(pc.host.running().is_none());
+    pc.host.session(true);
+    eventually("the host", || pc.host.running().is_some()).await;
+});
+
+test!(
+    answers_of_the_terminal_itself_do_not_prolong_the_confirmation,
+    {
+        let pc = Pc::new(Times {
+            idle: Duration::from_millis(1500),
+            longest: Duration::from_secs(60),
+            nonce: Duration::from_secs(5),
+        });
+        pc.host.switch(true).await.unwrap();
+        let k = phone_key();
+        pc.admit(1, Level::Control, Some(&k));
+        let ch = pc.b.channel(ECHO);
+        pc.b.flow
+            .start(ch.id, (100, 30), crate::flow_service::StartFrom::Continue)
+            .unwrap();
+        let d = Raw::new(&pc, 1).await;
+        d.confirm(&k).await;
+        // The person types for longer than the limit, then only the terminal answers.
+        let (mut tx, mut rx) = d.terminal(&ch.uid).await;
+        for _ in 0..5 {
+            tokio::time::sleep(Duration::from_millis(500)).await;
+            tx.send(&[term::INPUT, b'x']).await.unwrap();
+        }
+        assert!(d.ask(&Op::Channels {}).await.is_ok());
+        let replies = tokio::spawn(async move {
+            while tx.send(&[term::REPLY, b'y']).await.is_ok() {
+                tokio::time::sleep(Duration::from_millis(200)).await;
+            }
+        });
+        assert!(ends(&mut rx).await);
+        assert_eq!(d.ask(&Op::Channels {}).await, Err(Code::Confirm));
+        replies.abort();
+    }
+);
+
+#[test]
+fn work_begun_for_one_profile_does_not_see_the_next_one() {
+    let (state, _dir) = profile(None);
+    let id = state.unlocked_id().unwrap();
+    assert!(AppState::only_for(&id, || state.with(|_| Ok(()))).is_ok());
+    let other = AppState::only_for("another", || state.with(|_| Ok(())));
+    assert!(matches!(other, Err(AppError::Locked)));
+    assert!(state.with(|_| Ok(())).is_ok(), "only while it lasts");
+}
+
+test!(turning_it_off_wins_over_a_start_at_the_same_time, {
+    let pc = Pc::on().await;
+    for _ in 0..40 {
+        let (a, b) = (pc.host.clone(), pc.host.clone());
+        let start = tokio::spawn(async move { a.start().await });
+        let off = tokio::spawn(async move { b.switch(false).await });
+        off.await.unwrap().unwrap();
+        start.await.unwrap();
+        assert!(pc.host.running().is_none(), "off, and yet it runs");
+        pc.host.switch(true).await.unwrap();
+    }
+});
+
+#[test]
+fn a_restored_backup_does_not_bring_back_who_had_access() {
+    let (state, dir) = profile(Some("0123456789abcdef0123456789abcdef"));
+    let devices = |s: &AppState| s.with(|s| trust::devices(&s.conn)).unwrap();
+    let d = state
+        .with(|s| {
+            trust::set_on(&s.conn, true)?;
+            s.conn
+                .execute("INSERT INTO local_peers(id) VALUES ('friend')", [])?;
+            s.conn.execute(
+                "INSERT INTO local_peers(id, blocked) VALUES ('removed', 1)",
+                [],
+            )?;
+            let k = workflowice_direct::public_id(&[1; 32]);
+            trust::admit(&s.conn, &k, "PC", Kind::Computer, Level::Control, None, 1)
+        })
+        .unwrap();
+    let id = state.unlocked_id().unwrap();
+    let open = |state: &AppState| {
+        let meta = state.profiles.get(&id).unwrap();
+        let vault = state.profiles.vault_of(&meta).unwrap();
+        let key = vault.unlock_with_password("secret-pass-1").unwrap();
+        state.unlock(meta, key).unwrap();
+    };
+    state.lock();
+    let backup = dir.path().join("backup");
+    crate::fsutil::copy_dir(state.profiles.root(), &backup).unwrap();
+    open(&state);
+    state.with(|s| trust::revoke(&s.conn, d.id, 2)).unwrap();
+    state.lock();
+    crate::datadir::import(&backup, &state.profiles, std::slice::from_ref(&id), "t").unwrap();
+    open(&state);
+    assert!(devices(&state).iter().all(|d| d.level == Level::None));
+    assert!(!state.with(|s| trust::is_on(&s.conn)).unwrap());
+    let peers: Vec<String> = state
+        .with(|s| {
+            let mut q = s.conn.prepare("SELECT id FROM local_peers")?;
+            Ok(q.query_map([], |r| r.get(0))?.collect::<Result<_, _>>()?)
+        })
+        .unwrap();
+    assert_eq!(peers, ["removed"], "computers have to ask again");
+    // Only once: what is allowed after that stays.
+    state.with(|s| trust::set_on(&s.conn, true)).unwrap();
+    state.lock();
+    open(&state);
+    assert!(state.with(|s| trust::is_on(&s.conn)).unwrap());
+}
+
 test!(a_revocation_that_did_not_reach_the_list_is_sent_later, {
     let pc = Pc::on().await;
     let a = pc.admit(1, Level::Control, None);
@@ -1217,7 +1334,7 @@ test!(the_whole_way_from_the_qr_to_the_agent, {
         has(&all, text)
     };
     eventually("the screen", || seen(term::SCREEN, "")).await;
-    c.input(t, b"echo a$((40+2))b\r").await.unwrap();
+    c.input(t, b"echo a$((40+2))b\r", true).await.unwrap();
     eventually("the output", || shown("a42b")).await;
 
     // The connection is cut; the terminal goes on by itself, without the whole screen again. A phone confirms anew.
@@ -1235,7 +1352,7 @@ test!(the_whole_way_from_the_qr_to_the_agent, {
     })
     .await;
     assert!(
-        c.input(t, b"echo lost\r").await.is_err(),
+        c.input(t, b"echo lost\r", true).await.is_err(),
         "not kept for later"
     );
     let ch_id = pc.b.flow.channel_by_uid(&uid).unwrap().id;

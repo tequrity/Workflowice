@@ -19,6 +19,7 @@ use super::gate::{Moment, Seat, Who};
 use crate::flow::caller::Caller;
 use crate::flow::events::{EventSink, FlowEvent, StatusKind};
 use crate::flow::pty::{Frame, Mark};
+use crate::state::AppState;
 
 /// How long a request waits for a place among the others of its device.
 const QUEUE: Duration = Duration::from_secs(5);
@@ -70,7 +71,8 @@ impl Service {
             let _seat = seat;
             let _work = core.begin().ok_or(Code::Locked)?;
             core.gate.check(&peer, need, Moment::now())?;
-            f(&core)
+            // Long work may outlast the lock of the profile and must not meet the next one.
+            AppState::only_for(&core.profile, || f(&core))
         })
         .await
         .unwrap_or(Err(Code::Failed.into()))
@@ -285,6 +287,8 @@ impl Service {
                 self.0.gate.acted(peer, Moment::now());
                 None
             }
+            // Not a sign that anybody is there.
+            term::REPLY => None,
             term::RESIZE => Some(term::parse_size(rest).ok_or(Code::Malformed)?),
             _ => return Err(Code::Malformed),
         };

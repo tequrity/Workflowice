@@ -26,7 +26,8 @@ use crate::error::{AppError, AppResult};
 
 /// The synced table.
 pub const TABLE: &str = "revocations";
-/// Entries taken from other devices at most; a person has a handful. Entries made here are always kept.
+/// Entries taken from other devices at most; a person has a handful. Always kept: entries made here and those about a
+/// key that has access here, or a flood of false entries would shield a device revoked after it.
 const MAX_FOREIGN: i64 = 2000;
 /// The longest name kept, in characters.
 const MAX_NAME: usize = 48;
@@ -143,11 +144,27 @@ fn insert(conn: &Connection, e: &Entry) -> AppResult<bool> {
     Ok(n > 0)
 }
 
-/// Whether another device may add one more entry.
-fn room(conn: &Connection) -> AppResult<bool> {
+/// Whether another device may add this entry. One dropped here because the list is full and nobody knew its key comes
+/// again with the daily resend, so it still counts once the key is let in.
+fn room(conn: &Connection, id: &str) -> AppResult<bool> {
+    Ok(!is_full(conn)? || known(conn, id)?)
+}
+
+/// The list takes nothing more about unknown keys: a person never gets here, so somebody is flooding it.
+pub fn is_full(conn: &Connection) -> AppResult<bool> {
     Ok(conn.query_row("SELECT count(*) FROM revocations", [], |r| {
         r.get::<_, i64>(0)
-    })? < MAX_FOREIGN)
+    })? >= MAX_FOREIGN)
+}
+
+/// Whether the entry is about a key this computer has let in.
+fn known(conn: &Connection, id: &str) -> AppResult<bool> {
+    Ok(conn
+        .prepare_cached(
+            "SELECT EXISTS(SELECT 1 FROM remote_devices WHERE ?1 = 'remote:' || key) \
+             OR EXISTS(SELECT 1 FROM local_peers WHERE ?1 = 'peer:' || id)",
+        )?
+        .query_row([id], |r| r.get(0))?)
 }
 
 /// Turn a key away on all the person's computers, for good. `by` — the name of this computer. `false` if the key was on
@@ -200,7 +217,7 @@ pub fn all(conn: &Connection) -> AppResult<Vec<Entry>> {
 pub fn merge(conn: &Connection, entries: &[Entry]) -> AppResult<usize> {
     let mut n = 0;
     for e in entries.iter().filter(|e| valid(e)) {
-        if !has(conn, &e.id)? && room(conn)? {
+        if !has(conn, &e.id)? && room(conn, &e.id)? {
             n += usize::from(insert(conn, e)?);
         }
     }
@@ -220,7 +237,7 @@ pub fn admit(conn: &Connection, id: &str, data: Option<&Map<String, Value>>) -> 
             Some(_) => return Ok(false),
         },
     };
-    let ok = valid(&e) && !has(conn, &e.id)? && room(conn)?;
+    let ok = valid(&e) && !has(conn, &e.id)? && room(conn, &e.id)?;
     if ok {
         signal();
     }

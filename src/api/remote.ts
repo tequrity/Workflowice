@@ -50,6 +50,8 @@ export type RemoteHostState = {
   addresses: string[];
   pairing: RemotePairing | null;
   devices: RemoteDevice[];
+  /** Somebody floods the list of revoked devices: the person should look at who is connected to sync. */
+  listFull: boolean;
 };
 export type RemoteLogWord =
   | "on"
@@ -336,7 +338,9 @@ export const remote = {
     seen: { epoch: number; end: number } | null,
     sink: Channel<ArrayBuffer | number[]>,
   ) => invoke<number>("remote_attach", { computer, channel, seen, sink }),
-  input: (terminal: number, data: string) => invoke<void>("remote_input", { terminal, data }),
+  /** `typed`: by the person. `false` for what xterm answers to a program by itself: it must not count as presence. */
+  input: (terminal: number, data: string, typed: boolean) =>
+    invoke<void>("remote_input", { terminal, data, typed }),
   resize: (terminal: number, cols: number, rows: number) => invoke<void>("remote_resize", { terminal, cols, rows }),
   detach: (terminal: number) => invoke<void>("remote_detach", { terminal }),
   watch: (computer: string) => invoke<void>("remote_watch", { computer }),

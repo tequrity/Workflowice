@@ -455,6 +455,9 @@ pub mod term {
     /// To the computer: typed bytes; or columns and rows (2 bytes each, little-endian).
     pub const INPUT: u8 = 0;
     pub const RESIZE: u8 = 1;
+    /// What the terminal itself answers to a program that asks it something. Nobody typed it, so it doesn't prolong
+    /// the person's confirmation.
+    pub const REPLY: u8 = 2;
     /// From the computer. The screen: how long it is (4 bytes, little-endian), its header (see
     /// `flow::pty::HEADER_BYTES`) and the first bytes; the rest comes as output.
     pub const SCREEN: u8 = 0;

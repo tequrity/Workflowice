@@ -79,6 +79,8 @@ struct Run {
     now: Option<Arc<Running>>,
     /// Why it isn't running although it is on.
     error: Option<String>,
+    /// The profile is being locked: its database may still be open for a moment, but nothing starts any more.
+    closing: bool,
 }
 
 struct Inner {
@@ -109,6 +111,8 @@ pub struct HostState {
     pub addresses: Vec<String>,
     pub pairing: Option<PairingView>,
     pub devices: Vec<DeviceView>,
+    /// Somebody floods the list of revoked devices (`revocations::is_full`).
+    pub list_full: bool,
 }
 
 #[derive(Debug, Serialize)]
@@ -149,6 +153,7 @@ impl RemoteHost {
 
     /// The profile was opened (`true`) or is about to be locked. Closing is done when this returns.
     pub fn session(&self, open: bool) {
+        lock(&self.0.run).closing = !open;
         if !open {
             self.stop();
             return;
@@ -187,7 +192,7 @@ impl RemoteHost {
     async fn start(&self) {
         let n = {
             let mut r = lock(&self.0.run);
-            if r.now.is_some() {
+            if r.now.is_some() || r.closing {
                 return;
             }
             r.n += 1;
@@ -322,7 +327,10 @@ impl RemoteHost {
     // ── What the person does in the settings ────────────────────────────────
 
     pub fn state(&self) -> AppResult<HostState> {
-        let (on, devices) = self.db(|c| Ok((trust::is_on(c)?, trust::devices(c)?)))?;
+        let (on, devices, list_full) = self.db(|c| {
+            let full = crate::revocations::is_full(c)?;
+            Ok((trust::is_on(c)?, trust::devices(c)?, full))
+        })?;
         let running = self.running();
         let live: Vec<String> = running
             .iter()
@@ -331,6 +339,7 @@ impl RemoteHost {
             .collect();
         Ok(HostState {
             on,
+            list_full,
             running: running.is_some(),
             error: lock(&self.0.run).error.clone(),
             port: running.as_ref().map(|r| r.host.port()),
@@ -365,6 +374,10 @@ impl RemoteHost {
             let what = if on { "on" } else { "off" };
             trust::log(c, None, "", what, crate::store::now_ms())
         })?;
+        if !on {
+            // Again: a start in between has still read "on".
+            self.stop();
+        }
         if on {
             self.start().await;
             if let Some(e) = lock(&self.0.run).error.clone() {

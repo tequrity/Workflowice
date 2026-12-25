@@ -109,8 +109,13 @@ pub async fn remote_attach(
 }
 
 #[tauri::command]
-pub async fn remote_input(client: C<'_>, terminal: u64, data: String) -> AppResult<()> {
-    client.input(terminal, data.as_bytes()).await
+pub async fn remote_input(
+    client: C<'_>,
+    terminal: u64,
+    data: String,
+    typed: bool,
+) -> AppResult<()> {
+    client.input(terminal, data.as_bytes(), typed).await
 }
 
 #[tauri::command]

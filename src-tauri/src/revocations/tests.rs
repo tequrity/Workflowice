@@ -134,6 +134,42 @@ fn others_cannot_flood_the_list_but_the_person_can_always_add() {
     assert!(publish(&c, Kind::Peer, &key(0xab), "desk").unwrap());
 }
 
+/// A full list must not become a shield: whoever fills it could otherwise keep the access of a device that is revoked
+/// later on another computer.
+#[test]
+fn a_full_list_still_takes_in_a_key_that_has_access_here() {
+    use crate::store::remote::{self, Kind as Device, Level};
+    let c = open_memory_for_tests();
+    let flood: Vec<Entry> = (0..MAX_FOREIGN)
+        .map(|i| Entry {
+            id: format!("remote:{i:064x}"),
+            at: i,
+            by_name: String::new(),
+        })
+        .collect();
+    merge(&c, &flood).unwrap();
+    remote::admit(&c, &key(1), "PC", Device::Computer, Level::Control, None, 1).unwrap();
+    c.execute("INSERT INTO local_peers(id) VALUES (?1)", [key(2)])
+        .unwrap();
+    let direct = Entry {
+        id: format!("remote:{}", key(1)),
+        at: 5,
+        by_name: "desk".into(),
+    };
+    assert_eq!(merge(&c, &[direct]).unwrap(), 1);
+    let synced = change(&format!("peer:{}", key(2)), json!({"at": 5}), 2);
+    apply(&c, &[synced], 10).unwrap();
+    assert!(is_revoked(&c, Kind::Remote, &key(1)).unwrap());
+    assert!(is_revoked(&c, Kind::Peer, &key(2)).unwrap());
+    // One nobody knows here is still not taken in.
+    let stranger = Entry {
+        id: format!("remote:{}", key(3)),
+        at: 5,
+        by_name: String::new(),
+    };
+    assert_eq!(merge(&c, &[stranger]).unwrap(), 0);
+}
+
 /// Versions 0.62-0.64 have the same sync code without the table. What they do with a change of a table they do not know
 /// is this: skip it and go on. (Checked against the real 0.64 code when this was written.)
 #[test]
