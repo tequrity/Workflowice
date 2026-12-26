@@ -71,12 +71,19 @@ it("tells the computer how much is drawn, or it would stop sending", async () =>
   await waitFor(() => expect(remote.drawn).toHaveBeenCalledWith(5, 3));
 });
 
-/** Room for 50×30 at the size the terminal has now. */
+/**
+ * A phone where this many letters of 8×16 fit. xterm measures 32 letters at once; whatever else is asked is a screen still
+ * drawn for another size, which must not be taken for the letter's.
+ */
 function room(cols: number, rows: number) {
-  vi.spyOn(HTMLElement.prototype, "clientWidth", "get").mockReturnValue(cols * 10 + 16);
-  vi.spyOn(HTMLElement.prototype, "clientHeight", "get").mockReturnValue(rows * 10 + 16);
-  vi.spyOn(HTMLElement.prototype, "offsetWidth", "get").mockImplementation(() => (terminals[0]?.cols ?? 80) * 10);
-  vi.spyOn(HTMLElement.prototype, "offsetHeight", "get").mockImplementation(() => (terminals[0]?.rows ?? 24) * 10);
+  vi.spyOn(Element.prototype, "clientWidth", "get").mockReturnValue(cols * 8 + 16);
+  vi.spyOn(Element.prototype, "clientHeight", "get").mockReturnValue(rows * 16 + 16);
+  const measured = (letters: number, stale: number) =>
+    function (this: HTMLElement) {
+      return this.classList.contains("xterm-char-measure-element") ? letters : stale;
+    };
+  vi.spyOn(HTMLElement.prototype, "offsetWidth", "get").mockImplementation(measured(32 * 8, 777));
+  vi.spyOn(HTMLElement.prototype, "offsetHeight", "get").mockImplementation(measured(16, 555));
 }
 const size = (c: number, r: number) => [REMOTE_TERM.size, c & 255, c >> 8, r & 255, r >> 8];
 
@@ -176,18 +183,7 @@ it("lets the computer know when it is closed", async () => {
 });
 
 describe("the size on a phone", () => {
-  const measure = (over: Record<string, (el: HTMLElement) => number>) => {
-    for (const [k, f] of Object.entries(over))
-      vi.spyOn(HTMLElement.prototype, k as "offsetWidth", "get").mockImplementation(function (this: HTMLElement) {
-        return f(this);
-      });
-  };
-  /** Letters of 8×16 on a phone where 45×30 of them fit. */
-  const phone = () => {
-    vi.spyOn(Element.prototype, "clientWidth", "get").mockReturnValue(45 * 8 + 16);
-    vi.spyOn(Element.prototype, "clientHeight", "get").mockReturnValue(30 * 16 + 16);
-    measure({ offsetWidth: () => terminals[0].cols * 8, offsetHeight: () => terminals[0].rows * 16 });
-  };
+  const phone = () => room(45, 30);
 
   it("is that of the phone, so lines wrap instead of running off the screen", async () => {
     phone();
