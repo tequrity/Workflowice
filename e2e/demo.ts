@@ -255,13 +255,15 @@ const localConvs = [
 ];
 // ?peers=1: conversation sync with two own computers, one of them in a VPN, and a third asking to be let in;
 // ?peerCode=1 also shows a join code; ?peerNotes=1 shows a removed computer and a withdrawn code.
-// ?access=off|on|empty|ask|computer|ended|live|broken|starting|offline|full — "Settings → Access to Flow".
+// ?access=off|on|empty|ask|computer|ended|live|broken|starting|offline|full|taken — "Settings → Access to Flow".
 const ACCESS = q.get("access") ?? "off";
 const accessState = {
   on: ACCESS !== "off",
   running: !["off", "broken", "starting"].includes(ACCESS),
   error: ACCESS === "broken" ? "Address already in use" : null,
-  port: 47910,
+  // taken: another program holds the usual port.
+  port: ACCESS === "taken" ? 50213 : 47910,
+  usualPort: 47910,
   reached: !["off", "empty"].includes(ACCESS),
   addresses: ACCESS === "offline" ? [] : ["192.168.1.24:47910"],
   pairing: null as Record<string, unknown> | null,
@@ -293,9 +295,9 @@ const accessState = {
   listFull: ACCESS === "full",
 };
 // The command as the core produces it for firewalld (src-tauri/src/hub/firewall.rs).
-const flowRules = (verb: string) =>
+const flowRules = (verb: string, protos: string[]) =>
   [
-    ...["udp", "tcp"].flatMap((p) =>
+    ...protos.flatMap((p) =>
       ["10.0.0.0/8", "172.16.0.0/12", "192.168.0.0/16", "100.64.0.0/10"].map(
         (n) =>
           `sudo firewall-cmd --permanent --${verb}-rich-rule='rule family="ipv4" source address="${n}" port port="47910" protocol="${p}" accept'`,
@@ -303,7 +305,11 @@ const flowRules = (verb: string) =>
     ),
     "sudo firewall-cmd --reload",
   ].join(verb === "add" ? " && \\\n" : "; \\\n");
-const flowFirewall = { kind: "firewalld", allow: flowRules("add"), undo: flowRules("remove") };
+const flowFirewall = (code: boolean) => ({
+  kind: "firewalld",
+  allow: flowRules("add", code ? ["udp", "tcp"] : ["udp"]),
+  undo: flowRules("remove", ["udp", "tcp"]),
+});
 const accessWindow = (patch: Record<string, unknown>) => ({
   svg: null,
   text: null,
@@ -2245,7 +2251,7 @@ const handlers: Record<string, (a: Record<string, unknown>) => unknown> = {
       : { channels: [], conversations: {}, asks: [] },
   local_send: () => "dc1",
   remote_host_state: () => structuredClone(accessState),
-  remote_host_firewall: () => flowFirewall,
+  remote_host_firewall: (a) => flowFirewall(!!a.code),
   remote_host_log: () => accessLog,
   remote_host_switch: (a) => {
     Object.assign(accessState, { on: a.on, running: a.on, pairing: null, error: null });
@@ -3418,11 +3424,16 @@ if (q.get("avatarCrop")) {
     );
 }
 // Profile menu: ?prof=manage — "Manage profiles", ?prof=add — the "Add profile" confirmation.
-if (q.get("chanText"))
+if (q.get("chanText")) {
+  // The text may come from the terminal itself, so it has to be drawn first.
+  const { channelText } = await import("../src/components/FlowTerminal");
+  const drawn = () => channels.some((c) => channelText(c.id).trim());
   later(
-    () => document.querySelector<HTMLElement>(`.flow-head button[aria-label="${label("flow.text")}"]`),
+    () =>
+      drawn() ? document.querySelector<HTMLElement>(`.flow-head button[aria-label="${label("flow.text")}"]`) : null,
     (b) => b.click(),
   );
+}
 if (q.get("paste") === "table") {
   later(
     () => document.querySelector<HTMLElement>(".chat-main textarea"),

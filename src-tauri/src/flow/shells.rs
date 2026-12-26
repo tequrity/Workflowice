@@ -187,6 +187,7 @@ mod tests {
                 args,
                 cwd: std::env::temp_dir(),
                 env: env.clone().into_iter().collect(),
+                own_screen: false,
             };
             t.start(id, &spec, (80, 24), |_| {}, |_| {}).unwrap();
             let until = std::time::Instant::now() + std::time::Duration::from_secs(40);

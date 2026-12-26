@@ -1389,6 +1389,9 @@ export const fr: Record<Key, string> = {
   "access.noCamera": "Téléphone sans appareil photo",
   "access.otherPc": "Connecter un autre PC sans caméra",
   "access.otherPhone": "Connecter un téléphone",
+  "access.portTaken":
+    "Le port habituel {usual} est occupé par un autre programme. L'accès passe donc provisoirement par le port {port}, que le pare-feu peut bloquer. Libérez le port {usual} et réactivez l'accès.",
+  "access.fwUndo": "Comment refermer le port {port} dans le pare-feu",
   "access.noConnect":
     "Pas de connexion ? Les deux appareils doivent être sur le même réseau ou dans votre VPN, et le pare-feu de ce PC doit laisser passer le port {port} (UDP).",
   "access.again": "Réessayer",

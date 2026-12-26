@@ -23,6 +23,7 @@ use std::{
     sync::{Arc, Mutex, MutexGuard, PoisonError},
     time::Duration,
 };
+use tokio::time::{Instant, timeout_at};
 
 pub mod client;
 pub mod frame;
@@ -150,29 +151,82 @@ pub(crate) fn binding(
     Ok(out)
 }
 
-/// Whether every open path of the connection leads to an allowed address (a relay never does).
-pub(crate) fn paths_allowed(conn: &Connection, policy: &AddrPolicy) -> bool {
-    conn.paths()
-        .iter()
-        .all(|p| matches!(p.remote_addr(), TransportAddr::Ip(a) if policy(a.ip().to_canonical())))
+/// Where the open paths of a connection lead.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum Paths {
+    Allowed,
+    /// At least one to an address that is not allowed (a relay never is).
+    Forbidden,
+    /// None are listed: the connection is changing networks, or iroh lost track of it.
+    Unknown,
 }
 
-/// Resolves when the connection gets a path from an address that is not allowed; never otherwise.
+fn paths(conn: &Connection, policy: &AddrPolicy) -> Paths {
+    let list = conn.paths();
+    if list.is_empty() {
+        return Paths::Unknown;
+    }
+    let ok = list
+        .iter()
+        .all(|p| matches!(p.remote_addr(), TransportAddr::Ip(a) if policy(a.ip().to_canonical())));
+    if ok { Paths::Allowed } else { Paths::Forbidden }
+}
+
+/// How long a live connection may go on without a known address. Longer than a silent connection lasts anyway, so a
+/// device that is changing networks isn't cut off by this.
+const UNKNOWN_PATH: Duration = Duration::from_secs(30);
+
+/// Resolves when the connection gets a path from an address that is not allowed, or when its address can't be told any
+/// more; never otherwise.
 ///
 /// iroh reports every *new path* here. It does not report a peer that keeps its path and changes the address under it
 /// (RFC 9000 §9 migration): see "Known gap" in `docs/dev/remote-session.md`.
 pub(crate) async fn forbidden_path(conn: &Connection, policy: &AddrPolicy) {
-    use futures_util::StreamExt;
     // Subscribed before the first look, so a path opened in between is not missed.
-    let mut events = conn.path_events();
-    loop {
-        if !paths_allowed(conn, policy) {
-            return;
+    let events = conn.path_events();
+    watch_paths(|| paths(conn, policy), events, conn.closed()).await;
+}
+
+/// `events` only say when to look again: after a lag they would be incomplete, the list of paths never is.
+async fn watch_paths<T>(
+    look: impl Fn() -> Paths,
+    events: impl futures_util::Stream<Item = T>,
+    closed: impl Future,
+) {
+    use futures_util::StreamExt;
+    let watch = async {
+        tokio::pin!(events);
+        let mut unknown_since = None;
+        loop {
+            let limit = match look() {
+                Paths::Forbidden => return,
+                Paths::Allowed => {
+                    unknown_since = None;
+                    None
+                }
+                Paths::Unknown => {
+                    Some(*unknown_since.get_or_insert_with(Instant::now) + UNKNOWN_PATH)
+                }
+            };
+            let next = async {
+                match limit {
+                    Some(t) => timeout_at(t, events.next()).await,
+                    None => Ok(events.next().await),
+                }
+            };
+            match next.await {
+                Ok(Some(_)) => {}
+                // Too long without an address.
+                Err(_) => return,
+                // Nobody will tell about new paths. Normal only for a connection that is just closing.
+                Ok(None) => return tokio::time::sleep(UNKNOWN_PATH).await,
+            }
         }
-        // The event itself is not used: after a lag it would be incomplete, the list of paths never is.
-        if events.next().await.is_none() {
-            return std::future::pending().await;
-        }
+    };
+    tokio::select! {
+        biased;
+        _ = closed => std::future::pending().await,
+        () = watch => {}
     }
 }
 

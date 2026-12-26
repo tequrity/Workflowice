@@ -851,6 +851,8 @@ pub fn run() {
                 app.state::<local_commands::LocalState>().shutdown();
                 let state = app.state::<AppState>();
                 state.lock();
+                #[cfg(desktop)]
+                hub_commands::shutdown(app);
                 state.release_data_dir();
             }
             // Phone: sync sleeps while the app is minimized and fetches new data as soon as it is opened.

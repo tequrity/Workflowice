@@ -280,7 +280,7 @@ Later <kbd>Change level</kbd> changes the level, and <kbd>Revoke</kbd> takes acc
 
 While a device is connected, every page shows “Connected: …” at the top. Click it, then <kbd>Disconnect all</kbd> to break all connections. The devices can connect again, a phone after a fingerprint. To forbid it completely, revoke the device or turn access off.
 
-- **The device cannot find this PC.** Both must be on one network or VPN, and the app here must be open with the profile unlocked. If that does not help, unfold “The firewall (…) may block devices…” in this section, copy the commands and run them in a terminal. They open the port for local networks and VPNs only; the commands to undo that are next to them.
+- **The device cannot find this PC.** Both must be on one network or VPN, and the app here must be open with the profile unlocked. If that does not help, unfold “The firewall (…) may block devices…” in this section, copy the commands and run them in a terminal. They open the port for local networks and VPNs only; the commands to undo that are next to them. Connecting another PC with a code needs a longer command: it is in the window with the code. After you turn access off, “How to close port … in the firewall again” stays here.
 
 ## How to keep Claude Code on a separate disk
 

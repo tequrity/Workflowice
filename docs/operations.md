@@ -336,17 +336,19 @@ is unlocked, so it helps to keep the app in the tray.
 profile unlocked, so there is no access after a restart until somebody signs in at that PC.
 
 - **Port.** UDP. The app picks a free one the first time and keeps it; the section shows it. If another program holds it,
-  another port is used until the next start, and devices may not find the PC.
+  another port is used until the next start, and devices may not find the PC. The section says so and names both ports.
 - **Firewall.** The app does not change it. If `ufw`, `firewalld` or the Windows firewall runs, the section shows one command
   that opens the port for private networks and VPNs, and one that undoes it; it is unfolded until the first device has got
-  in. For `ufw` its parts look like this:
+  in. With access off, the undo command stays. For `ufw` its parts look like this:
 
   ```bash
   sudo ufw allow from 192.168.0.0/16 to any port <port> proto udp comment 'Workflowice Flow'
   sudo ufw delete allow from 192.168.0.0/16 to any port <port> proto udp comment 'Workflowice Flow'
   ```
 
-  While you connect another PC with a code, TCP on the same port is needed too. A phone with the QR code needs only UDP.
+  While you connect another PC with a code, TCP on the same port is needed too, so the command in that window opens both.
+  A phone with the QR code needs only UDP. Undoing removes both; for a rule that was never added the firewall only prints
+  a warning.
 - **VPN.** Only private addresses and VPN ranges are answered. Connect a device while the VPN is on, or type the PC's VPN
   address, so that it knows it.
 - **A lost or stolen device.** Press <kbd>Revoke</kbd> in this section **and** in **Sync** on any PC.

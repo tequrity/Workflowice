@@ -243,6 +243,7 @@ mod tests {
                 args: vec!["-NoProfile".into(), "-Command".into(), script.into()],
                 cwd: std::env::temp_dir(),
                 env: vec![],
+                own_screen: false,
             },
             (80, 24),
             |_| {},

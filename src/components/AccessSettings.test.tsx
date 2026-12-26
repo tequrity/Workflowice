@@ -9,13 +9,21 @@ const OFF: RemoteHostState = {
   running: false,
   error: null,
   port: null,
+  usualPort: null,
   addresses: [],
   reached: false,
   pairing: null,
   devices: [],
   listFull: false,
 };
-const ON: RemoteHostState = { ...OFF, on: true, running: true, port: 47910, addresses: ["192.168.1.24:47910"] };
+const ON: RemoteHostState = {
+  ...OFF,
+  on: true,
+  running: true,
+  port: 47910,
+  usualPort: 47910,
+  addresses: ["192.168.1.24:47910"],
+};
 const REQUEST: RemoteRequest = {
   id: "r1",
   name: "Pixel",
@@ -50,6 +58,7 @@ let log: RemoteLogRow[] = [];
 type Firewall = Awaited<ReturnType<typeof import("../api/remote").remoteHost.firewall>>;
 const FIREWALLD: Firewall = { kind: "firewalld", allow: "sudo allow 47910", undo: "sudo undo 47910" };
 let firewall: Firewall = null;
+let firewallCode: Firewall = null;
 const calls = {
   switch: vi.fn<(on: boolean) => Promise<void>>(async () => {}),
   pair: vi.fn<(phone: boolean) => Promise<void>>(async () => {}),
@@ -63,7 +72,12 @@ const calls = {
 const state = vi.fn(async () => core);
 vi.mock("../api/remote", () => ({
   REMOTE_HOST_CHANGED: "remote-host-changed",
-  remoteHost: { ...calls, state, log: async () => log, firewall: async () => firewall },
+  remoteHost: {
+    ...calls,
+    state,
+    log: async () => log,
+    firewall: async (code: boolean) => (code ? firewallCode : firewall),
+  },
 }));
 const heard = new Set<() => void>();
 vi.mock("@tauri-apps/api/event", () => ({
@@ -105,6 +119,7 @@ beforeEach(() => {
   vi.clearAllMocks();
   log = [];
   firewall = null;
+  firewallCode = null;
   phone.android = false;
   sessionStorage.clear();
 });
@@ -138,15 +153,31 @@ describe("the firewall", () => {
     await show(ON);
     expect(hint()).toBeNull();
   });
-  it("goes away when access is turned off", async () => {
+  it("access turned off: only the command that closes the port again is left", async () => {
     firewall = FIREWALLD;
     await show(ON);
     await waitFor(() => expect(hint()).toBeTruthy());
-    await change(OFF);
+    await change({ ...OFF, usualPort: 47910 });
     expect(hint()).toBeNull();
+    expect(screen.getByTestId("firewall-undo")).toBeTruthy();
+    expect(screen.getByText("sudo undo 47910")).toBeTruthy();
+    expect(screen.queryByText("sudo allow 47910")).toBeNull();
   });
-  it("a code that no device answers unfolds the command by itself", async () => {
+  it("access was never on: nothing to undo", async () => {
     firewall = FIREWALLD;
+    await show(OFF);
+    expect(screen.queryByTestId("firewall-undo")).toBeNull();
+  });
+  it("the usual port is taken: says so, and the command stays about the usual one", async () => {
+    firewall = FIREWALLD;
+    await show({ ...ON, port: 50001 });
+    await waitFor(() => expect(hint()).toBeTruthy());
+    expect(screen.getByText(/47910.*50001/)).toBeTruthy();
+    expect(screen.getByText(/firewalld.*47910/)).toBeTruthy();
+  });
+  it("a code that no device answers unfolds the command by itself, with what a code needs", async () => {
+    firewall = FIREWALLD;
+    firewallCode = { ...FIREWALLD, allow: "sudo allow 47910 both" };
     await show({ ...ON, reached: true, pairing: pairing({ code: "AAAA", address: "192.168.1.24:47910" }) });
     vi.useFakeTimers();
     try {
@@ -155,6 +186,7 @@ describe("the firewall", () => {
       expect(inside().open).toBe(false);
       await act(async () => void vi.advanceTimersByTime(SUSPECT_AFTER_MS));
       expect(inside().open).toBe(true);
+      expect(within(inside()).getByText("sudo allow 47910 both")).toBeTruthy();
     } finally {
       vi.useRealTimers();
     }

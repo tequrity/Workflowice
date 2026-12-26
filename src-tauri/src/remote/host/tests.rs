@@ -16,7 +16,7 @@ use super::*;
 use crate::flow_service::tests::{Bench, bench, wait_until};
 use crate::local::agent::Decision;
 use crate::local_commands::{Busy, Conversations};
-use crate::remote::client::{Contact, News, Owner, PAGE_BEHIND, RemoteClient};
+use crate::remote::client::{News, Owner, PAGE_BEHIND, RemoteClient};
 use crate::remote::confirm;
 use crate::remote::wire::tests::{every_op, name};
 use crate::remote::wire::{self, Answer, Attach, Code, Event, Need, Op, Reply, Upload, term};
@@ -1238,7 +1238,8 @@ test!(the_whole_way_from_the_qr_to_the_agent, {
     let phone = caller(Kind::Phone);
     let k = phone_key();
     let point = k.public_key().as_ref();
-    assert!(!pc.host.state().unwrap().reached);
+    let s = pc.host.state().unwrap();
+    assert!(!s.reached && s.port.is_some() && s.usual_port == s.port);
     pc.host.pair(true).await.unwrap();
     let qr = pairing(&pc).text.unwrap();
     assert!(pairing(&pc).svg.unwrap().contains("<svg"));
@@ -1287,8 +1288,8 @@ test!(the_whole_way_from_the_qr_to_the_agent, {
         heard(&|n| {
             matches!(
                 n,
-                News::State {
-                    state: Contact::Online,
+                News::Event {
+                    event: Event::Reload {},
                     ..
                 }
             )
@@ -1356,15 +1357,23 @@ test!(the_whole_way_from_the_qr_to_the_agent, {
 
     // A page that draws nothing gets a limited amount, and the rest once it has caught up.
     let given = || got.lock().unwrap().iter().map(Vec::len).sum::<usize>();
-    let flood = b"for i in $(seq 60); do head -c 50000 /dev/zero | tr '\\0' x; sleep 0.03; done; echo; echo e$((60+6))f\r";
-    c.input(t, flood, true).await.unwrap();
+    // tmux on a busy computer passes on no more than ten screens a second, whatever is printed. So the screen is large,
+    // and the flood goes on until told to stop.
+    c.resize(t, 400, 150).unwrap();
+    let stop = pc.b.dir.path().join("stop");
+    let flood = format!(
+        "until [ -e '{}' ]; do head -c 50000 /dev/zero | tr '\\0' x; sleep 0.03; done; echo; echo e$((60+6))f\r",
+        stop.display()
+    );
+    c.input(t, flood.as_bytes(), true).await.unwrap();
     eventually("a full page", || given() > PAGE_BEHIND).await;
     tokio::time::sleep(Duration::from_millis(500)).await;
     let full = given();
     assert!(full < PAGE_BEHIND + (128 << 10), "{full}");
     assert!(!shown("e66f"));
+    std::fs::write(&stop, "").unwrap();
     let mut told = 0;
-    for _ in 0..200 {
+    for _ in 0..400 {
         let now = given();
         c.drawn(t, now - told).unwrap();
         told = now;
@@ -1640,3 +1649,28 @@ test!(a_computer_that_is_off_does_not_delay_another, {
     assert!(t.elapsed() < Duration::from_secs(2) && p.level == Level::View);
     assert_eq!(slow.await.unwrap().unwrap_err().code(), "remote_offline");
 });
+
+test!(
+    while_another_program_holds_the_port_the_usual_one_is_still_named,
+    {
+        let pc = Pc::on().await;
+        let usual = pc.host.state().unwrap().port.unwrap();
+        pc.host.switch(false).await.unwrap();
+        let off = pc.host.state().unwrap();
+        assert_eq!((off.port, off.usual_port), (None, Some(usual)));
+        // The port is free again a moment after the host is gone.
+        let deadline = Instant::now() + Duration::from_secs(10);
+        let _taken = loop {
+            match std::net::UdpSocket::bind((Ipv4Addr::LOCALHOST, usual)) {
+                Ok(s) => break s,
+                Err(e) => assert!(Instant::now() < deadline, "{e}"),
+            }
+            tokio::time::sleep(Duration::from_millis(50)).await;
+        };
+        pc.host.switch(true).await.unwrap();
+        let on = pc.host.state().unwrap();
+        assert!(on.running && !on.reached);
+        assert_ne!(on.port, Some(usual));
+        assert_eq!(on.usual_port, Some(usual));
+    }
+);

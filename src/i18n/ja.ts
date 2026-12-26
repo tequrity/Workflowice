@@ -1367,6 +1367,9 @@ export const ja: Record<Key, string> = {
   "access.noCamera": "カメラのないスマートフォン",
   "access.otherPc": "カメラなしで別の PC を接続",
   "access.otherPhone": "スマートフォンを接続",
+  "access.portTaken":
+    "いつものポート {usual} は現在ほかのプログラムが使用しているため、アクセスは一時的にポート {port} で動作しており、ファイアウォールにブロックされる可能性があります。ポート {usual} を空けて、アクセスをもう一度オンにしてください。",
+  "access.fwUndo": "ファイアウォールのポート {port} を再び閉じる方法",
   "access.noConnect":
     "接続できませんか？両方のデバイスが同じネットワークか自分の VPN にあり、この PC のファイアウォールがポート {port}（UDP）を許可している必要があります。",
   "access.again": "もう一度試す",

@@ -189,7 +189,8 @@ pub async fn flow_detach(flow: F<'_>, id: i64, attach: Option<u64>) -> AppResult
 
 #[tauri::command]
 pub async fn flow_input(flow: F<'_>, id: i64, data: String) -> AppResult<()> {
-    flow.input(id, Caller::Local, data.as_bytes())
+    // The write can wait: for the program to read, or for tmux to open its screen.
+    blocking(&flow, move |f| f.input(id, Caller::Local, data.as_bytes())).await
 }
 
 #[tauri::command]

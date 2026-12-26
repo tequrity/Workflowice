@@ -29,6 +29,16 @@ pub fn start(app: AppHandle) {
     tauri::async_runtime::spawn(watch(app));
 }
 
+/// The app quits: the node lets go of its database before the process ends.
+pub fn shutdown(app: &AppHandle) {
+    let Some(rt) = app.try_state::<HubRuntime>() else {
+        return;
+    };
+    let _ = tauri::async_runtime::block_on(async {
+        tokio::time::timeout(Duration::from_secs(3), rt.hub.stop()).await
+    });
+}
+
 fn rt(app: &AppHandle) -> tauri::State<'_, HubRuntime> {
     app.state::<HubRuntime>()
 }

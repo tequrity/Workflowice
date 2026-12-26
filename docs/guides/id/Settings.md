@@ -280,7 +280,7 @@ Nanti <kbd>Ubah tingkat</kbd> mengubah tingkat, dan <kbd>Cabut</kbd> mencabut ak
 
 Selama ada perangkat terhubung, setiap halaman menampilkan “Terhubung: …” di bagian atas. Klik tulisan itu, lalu <kbd>Putuskan semua</kbd> untuk memutus semua koneksi. Perangkat bisa terhubung lagi, ponsel setelah sidik jari. Untuk melarang sepenuhnya, cabut perangkat atau matikan akses.
 
-- **Perangkat tidak menemukan PC ini.** Keduanya harus berada di jaringan atau VPN yang sama, dan aplikasi di sini harus terbuka dengan profil tidak terkunci. Jika belum berhasil, buka "Firewall (…) mungkin memblokir perangkat…" di bagian ini, salin perintahnya dan jalankan di terminal. Perintah itu membuka port hanya untuk jaringan lokal dan VPN; perintah untuk membatalkannya ada di sebelahnya.
+- **Perangkat tidak menemukan PC ini.** Keduanya harus berada di jaringan atau VPN yang sama, dan aplikasi di sini harus terbuka dengan profil tidak terkunci. Jika belum berhasil, buka "Firewall (…) mungkin memblokir perangkat…" di bagian ini, salin perintahnya dan jalankan di terminal. Perintah itu membuka port hanya untuk jaringan lokal dan VPN; perintah untuk membatalkannya ada di sebelahnya. Untuk menghubungkan PC lain dengan kode diperlukan perintah yang lebih panjang: ada di jendela kode. Setelah akses dimatikan, “Cara menutup kembali port … di firewall” tetap ada di sini.
 
 ## Cara menyimpan Claude Code di disk terpisah
 

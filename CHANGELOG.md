@@ -4,6 +4,24 @@ All notable changes to Workflowice are documented in this file. The format is ba
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project follows
 [Semantic Versioning](https://semver.org/).
 
+## [0.67.1] — 2026-12-26
+
+### Fixed
+
+- **A line typed right after a terminal opens is no longer lost.** While tmux was still opening, it threw away what had
+  been typed, on the PC as well as from a phone. The app now holds the input until tmux is ready.
+- An agent or a command that ended successfully at once could be shown as ended with an error.
+- Quitting a PC that shares sync waits until its database is closed.
+- Access to Flow and conversation sync: a connection whose address can't be told for half a minute is ended. The device
+  connects again by itself.
+- **Access to Flow, the firewall hint**: the command is always about the usual port. If another program holds that port,
+  the section says so. When access is off, the command that closes the port again is still there.
+
+### Changed
+
+- The firewall command for Flow opens only UDP. TCP is needed only to connect another PC with a code, so the command in
+  that window opens both. The undo command removes both.
+
 ## [0.67.0] — 2026-12-25
 
 ### Added

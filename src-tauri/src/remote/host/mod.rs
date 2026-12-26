@@ -108,6 +108,9 @@ pub struct HostState {
     pub running: bool,
     pub error: Option<String>,
     pub port: Option<u16>,
+    /// The port devices and the firewall know; `None` until access is turned on for the first time. While another program
+    /// holds it, `port` is a different one.
+    pub usual_port: Option<u16>,
     /// A device has got in on this port before, so the firewall lets at least one network through.
     pub reached: bool,
     pub addresses: Vec<String>,
@@ -346,6 +349,7 @@ impl RemoteHost {
             running: running.is_some(),
             error: lock(&self.0.run).error.clone(),
             port,
+            usual_port: (kept != 0).then_some(kept),
             // A device is only stored after it has connected here, and the port kept doesn't change.
             reached: port == Some(kept) && !devices.is_empty(),
             addresses: running

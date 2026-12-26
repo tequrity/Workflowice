@@ -60,6 +60,8 @@ const LOCAL_GRACE: Duration = Duration::from_millis(100);
 /// How long a redraw we asked for may take. While it lasts, real output isn't noticed either, so it is short.
 const REDRAW: Duration = Duration::from_millis(1000);
 const EMULATOR_IDLE: Duration = Duration::from_secs(300);
+/// How long input waits for a program that still has to open its own screen ([`Spec::own_screen`]).
+const SCREEN_WAIT: Duration = Duration::from_secs(10);
 /// The pause between a pasted message and Enter: agents take an Enter that comes with the paste for a line break.
 const PASTE_PAUSE: Duration = Duration::from_millis(80);
 /// Input without a second part.
@@ -141,6 +143,8 @@ struct Shared {
     stopped: bool,
     /// For agent time tracking.
     act: Activity,
+    /// Input would be lost until the program has switched to its own screen (see [`Spec::own_screen`]).
+    own_screen: bool,
     /// Until then output is the screen drawn again at the app's request (see [`Terminals::quiet`]).
     redraw_until: Option<Instant>,
 }
@@ -354,6 +358,19 @@ impl Channel {
         }
     }
 
+    /// The state input meets: a program that opens its own screen first has opened it, has ended, or takes too long.
+    fn ready_for_input(&self) -> AppResult<MutexGuard<'_, Shared>> {
+        let s = self.lock().map_err(err)?;
+        let opening = |s: &mut Shared| s.own_screen && s.exit.is_none() && !s.modes.switched();
+        let (mut s, _) = self
+            .changed
+            .wait_timeout_while(s, SCREEN_WAIT, opening)
+            .map_err(err)?;
+        // Waited for once, however it went.
+        s.own_screen = false;
+        Ok(s)
+    }
+
     /// A viewer's thread: hands it everything in order, without the lock, until it leaves.
     fn serve(&self, id: u64, first: Vec<u8>, mut sink: impl FnMut(Frame) -> bool) {
         let mut alive = sink(Frame::Screen(&first));
@@ -522,6 +539,7 @@ impl Terminals {
                 watch,
                 stopped: false,
                 act: Activity::default(),
+                own_screen: spec.own_screen,
                 redraw_until: None,
             }),
             changed: Condvar::new(),
@@ -608,6 +626,7 @@ impl Terminals {
                 }
                 s.exit = Some(code);
             }
+            sh.changed.notify_all();
             on_exit(code);
         });
         map.insert(
@@ -856,7 +875,7 @@ impl Terminals {
         // the state `data` sees is the one the bytes meet.
         let mut w = writer.lock().map_err(err)?;
         let (data, event) = {
-            let mut s = shared.lock().map_err(err)?;
+            let mut s = shared.ready_for_input()?;
             let data = data(&mut s)?;
             (data, s.typed(caller))
         };
@@ -1027,6 +1046,11 @@ pub mod modes {
             self.state.get(&mode) == Some(&true)
         }
 
+        /// Whether the program has ever used the alternate screen.
+        pub fn switched(&self) -> bool {
+            !self.screens.is_empty()
+        }
+
         /// The output before `start` is no longer kept: only the last switch before it still matters.
         pub fn forget(&mut self, start: u64) {
             let before = self.screens.partition_point(|(at, _)| *at < start);
@@ -1161,6 +1185,7 @@ mod tests {
             args: vec!["-c".into(), script.into()],
             cwd: std::env::temp_dir(),
             env: vec![],
+            own_screen: false,
         }
     }
 
@@ -1577,6 +1602,36 @@ mod tests {
         t.close(7);
         assert!(t.statuses().is_empty());
         assert!(matches!(t.write(7, b"x"), Err(AppError::NotFound(_))));
+    }
+
+    /// A tmux client throws away what was typed before it took over the terminal.
+    #[test]
+    fn input_waits_for_a_program_that_opens_its_own_screen_first() {
+        let t = Terminals::default();
+        let spec = Spec {
+            own_screen: true,
+            // Whatever comes too early is thrown away, as the client does.
+            ..sh(
+                "sleep 0.5; timeout --foreground 0.1 cat >/dev/null; printf '\\033[?1049h'; read x; echo got-$x; sleep 60",
+            )
+        };
+        t.start(1, &spec, (80, 24), |_| {}, |_| {}).unwrap();
+        t.write(1, b"first\n").unwrap();
+        wait_for(&t, 1, "got-first");
+        t.close_all();
+    }
+
+    #[test]
+    fn input_does_not_wait_for_a_program_that_ended_before_its_screen() {
+        let t = Terminals::default();
+        let spec = Spec {
+            own_screen: true,
+            ..sh("sleep 0.2")
+        };
+        t.start(1, &spec, (80, 24), |_| {}, |_| {}).unwrap();
+        let begun = Instant::now();
+        let _ = t.write(1, b"x");
+        assert!(begun.elapsed() < SCREEN_WAIT / 2, "{:?}", begun.elapsed());
     }
 
     #[test]
@@ -2177,6 +2232,7 @@ mod tests {
             args: vec![],
             cwd: std::env::temp_dir(),
             env: vec![],
+            own_screen: false,
         };
         // On Linux portable-pty checks the file before launch; if not, the process exits with an error right away.
         match t.start(3, &spec, (80, 24), |_| {}, |_| {}) {

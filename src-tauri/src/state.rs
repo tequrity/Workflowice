@@ -501,6 +501,7 @@ mod tests {
             args: vec!["-c".into(), "sleep 30".into()],
             cwd: std::env::temp_dir(),
             env: vec![],
+            own_screen: false,
         };
         s.terminals
             .start(7, &spec, (80, 24), |_| {}, |_| {})

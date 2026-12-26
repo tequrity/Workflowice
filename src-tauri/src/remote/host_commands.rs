@@ -60,14 +60,20 @@ pub async fn remote_host_disconnect_all(host: H<'_>) -> AppResult<usize> {
     Ok(host.disconnect_all())
 }
 
-/// How to let other devices through this computer's firewall; `None` while access is off. The app changes nothing
-/// itself.
+/// How to let other devices through this computer's firewall, and how to undo that; `None` if access has never been on.
+/// It is about the usual port, also while another program holds that one: the port used meanwhile is gone after a
+/// restart. `code`: a computer joins by a code, which needs more than the rest. The app changes nothing itself.
 #[tauri::command]
-pub async fn remote_host_firewall(host: H<'_>) -> AppResult<Option<Hint>> {
-    let Some(port) = host.state()?.port else {
+pub async fn remote_host_firewall(host: H<'_>, code: bool) -> AppResult<Option<Hint>> {
+    let Some(port) = host.state()?.usual_port else {
         return Ok(None);
     };
-    tauri::async_runtime::spawn_blocking(move || Some(firewall::detect(port, firewall::FLOW)))
+    let rule = if code {
+        firewall::FLOW_CODE
+    } else {
+        firewall::FLOW
+    };
+    tauri::async_runtime::spawn_blocking(move || Some(firewall::detect(port, rule)))
         .await
         .map_err(|e| AppError::Other(e.to_string().into()))
 }

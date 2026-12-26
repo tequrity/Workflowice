@@ -1290,6 +1290,9 @@ export const zhCN: Record<Key, string> = {
   "access.noCamera": "没有摄像头的手机",
   "access.otherPc": "不用摄像头连接另一台电脑",
   "access.otherPhone": "连接手机",
+  "access.portTaken":
+    "常用端口 {usual} 正被其他程序占用，因此访问暂时使用端口 {port}，防火墙可能会拦截它。请释放端口 {usual}，然后重新开启访问。",
+  "access.fwUndo": "如何在防火墙中重新关闭端口 {port}",
   "access.noConnect": "连接不上？两台设备必须在同一网络或你的 VPN 中，并且这台电脑的防火墙必须放行端口 {port}（UDP）。",
   "access.again": "重试",
   "access.phoneNote": "使用前，手机会要求通过指纹或屏幕锁确认是你本人。",

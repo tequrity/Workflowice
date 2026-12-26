@@ -524,7 +524,7 @@ async fn session<H: Handler>(
     loop {
         tokio::select! {
             () = &mut forbidden => {
-                log::warn!("remote: {peer:?} moved to an address that is not allowed, disconnected");
+                log::warn!("remote: {peer:?} is at an address that is not allowed or not known, disconnected");
                 break;
             }
             s = conn.accept_bi() => {

@@ -8,4 +8,7 @@ pub struct Spec {
     pub args: Vec<String>,
     pub cwd: std::path::PathBuf,
     pub env: Vec<(String, String)>,
+    /// The program (a tmux client) switches to a screen of its own first, and what is typed before that is lost: input
+    /// has to wait for it.
+    pub own_screen: bool,
 }

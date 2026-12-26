@@ -1367,6 +1367,9 @@ export const id: Record<Key, string> = {
   "access.noCamera": "Ponsel tanpa kamera",
   "access.otherPc": "Hubungkan PC lain tanpa kamera",
   "access.otherPhone": "Hubungkan ponsel",
+  "access.portTaken":
+    "Port biasa {usual} sedang dipakai program lain, jadi akses untuk sementara berjalan di port {port}, dan firewall mungkin memblokirnya. Bebaskan port {usual} lalu aktifkan akses lagi.",
+  "access.fwUndo": "Cara menutup kembali port {port} di firewall",
   "access.noConnect":
     "Tidak terhubung? Kedua perangkat harus berada di satu jaringan atau di VPN Anda, dan firewall PC ini harus mengizinkan port {port} (UDP).",
   "access.again": "Coba lagi",

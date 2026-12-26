@@ -410,6 +410,7 @@ pub fn spec_with(
         args,
         cwd: cwd.to_path_buf(),
         env,
+        own_screen: false,
     })
 }
 

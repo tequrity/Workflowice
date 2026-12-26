@@ -144,7 +144,9 @@ impl Bench {
 
 impl Drop for Bench {
     fn drop(&mut self) {
-        self.flow.state().terminals.close_all();
+        // Threads of ended channels may outlive the test and hold the last handle to the profile. The database is closed
+        // here, not by them: they could be at it while the process is already exiting and its libraries are torn down.
+        self.flow.state().lock();
         self.tmux(&["kill-server"]);
     }
 }

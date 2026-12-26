@@ -6,7 +6,7 @@ import { dayKey, formatDay, hhmm, today } from "../lib/dates";
 import { connectedDevices, refreshRemoteAccess, useRemoteAccess, waitingRequest } from "../lib/remoteAccess";
 import { useApp } from "../state/app";
 import { endedText, InviteDialog, KindMark, LevelPick, RequestDialog, Warning, type AccessLevel } from "./AccessDialog";
-import { FirewallHint, useFlowFirewall } from "./FirewallHint";
+import { FirewallHint, FirewallUndo, useFlowFirewall } from "./FirewallHint";
 import { Icon } from "./Icon";
 import { Toggle } from "./ui";
 
@@ -190,7 +190,9 @@ export function AccessSettings({ onOpenSync }: { onOpenSync: () => void }) {
   const [dialog, setDialog] = useState<Dialog>(null);
   const [opening, setOpening] = useState(false);
   const { state } = access;
-  const fw = useFlowFirewall(state?.running ? state.port : null);
+  const usual = state?.usualPort ?? null;
+  const fw = useFlowFirewall(usual, false);
+  const fwCode = useFlowFirewall(state?.running ? usual : null, true);
   const request = waitingRequest(access);
   // The code did its work: the words take its place. Only here: an open words step never changes to another request.
   if (dialog?.step === "invite" && !opening && request) setDialog({ step: "request", request });
@@ -220,6 +222,7 @@ export function AccessSettings({ onOpenSync }: { onOpenSync: () => void }) {
       .switch(on)
       .catch(fail)
       .finally(() => void refreshRemoteAccess());
+  const dialogCode = !!pairing?.code;
   const devices = state.devices.filter((d) => d.revoked === null);
   const problem = state.on && !state.running;
 
@@ -242,7 +245,11 @@ export function AccessSettings({ onOpenSync }: { onOpenSync: () => void }) {
         )}
         {state.running && state.addresses.length === 0 && <Warning>{t("access.noAddress")}</Warning>}
         {/* Nobody has ever got in here: the firewall is the likely reason, so the command is shown right away. */}
-        {fw && <FirewallHint key={String(state.reached)} fw={fw} unknown="" open={!state.reached} />}
+        {state.running && usual !== null && state.port !== usual && (
+          <Warning>{t("access.portTaken", { usual, port: state.port ?? "" })}</Warning>
+        )}
+        {fw && !state.on && <FirewallUndo fw={fw} />}
+        {fw && state.running && <FirewallHint key={String(state.reached)} fw={fw} unknown="" open={!state.reached} />}
         {state.listFull && (
           <Warning>
             {t("access.listFull")}{" "}
@@ -290,7 +297,13 @@ export function AccessSettings({ onOpenSync }: { onOpenSync: () => void }) {
         </>
       )}
       {dialog?.step === "invite" && (
-        <InviteDialog pairing={opening ? null : pairing} port={state.port} fw={fw} onOpen={invite} onClose={cancel} />
+        <InviteDialog
+          pairing={opening ? null : pairing}
+          port={state.port}
+          fw={dialogCode ? fwCode : fw}
+          onOpen={invite}
+          onClose={cancel}
+        />
       )}
       {dialog?.step === "request" && (
         <RequestDialog key={dialog.request.id} request={dialog.request} state={state} onClose={() => setDialog(null)} />

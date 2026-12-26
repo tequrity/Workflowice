@@ -280,7 +280,7 @@ Depois, <kbd>Mudar nível</kbd> muda o nível e <kbd>Revogar</kbd> retira o aces
 
 Enquanto um dispositivo está conectado, todas as páginas mostram “Conectado: …” no topo. Clique ali e depois em <kbd>Desconectar todos</kbd> para encerrar todas as conexões. Os dispositivos poderão se conectar de novo, o celular depois da digital. Para proibir de vez, revogue o dispositivo ou desative o acesso.
 
-- **O dispositivo não encontra este PC.** Os dois precisam estar na mesma rede ou VPN, e o aplicativo precisa estar aberto aqui com o perfil desbloqueado. Se não resolver, expanda nesta seção "O firewall (…) pode bloquear dispositivos…", copie os comandos e execute-os em um terminal. Eles abrem a porta só para redes locais e VPNs; os comandos para desfazer ficam ao lado.
+- **O dispositivo não encontra este PC.** Os dois precisam estar na mesma rede ou VPN, e o aplicativo precisa estar aberto aqui com o perfil desbloqueado. Se não resolver, expanda nesta seção "O firewall (…) pode bloquear dispositivos…", copie os comandos e execute-os em um terminal. Eles abrem a porta só para redes locais e VPNs; os comandos para desfazer ficam ao lado. Para conectar outro PC com um código é preciso um comando mais longo: ele está na janela do código. Com o acesso desativado, “Como fechar de novo a porta … no firewall” continua aqui.
 
 ## Como manter o Claude Code em um disco separado
 

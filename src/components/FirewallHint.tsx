@@ -64,20 +64,34 @@ export function FirewallHint({
   );
 }
 
-/** The firewall running on this computer, if it is one the app has commands for, and access to Flow is on. */
-export function useFlowFirewall(port: number | null): (HubFirewall & { port: number }) | null {
+/** Only how to take the permission back: access is off, but the port may still be open. */
+export function FirewallUndo({ fw }: { fw: HubFirewall }) {
+  const t = useT();
+  if (!fw.undo) return null;
+  return (
+    <details className="sync-fold" data-testid="firewall-undo">
+      <summary>{t("access.fwUndo", { port: fw.port ?? "" })}</summary>
+      <div className="stack" style={{ gap: 8, marginTop: 8 }}>
+        <Command text={fw.undo} />
+      </div>
+    </details>
+  );
+}
+
+/** The firewall running on this computer, if it is one the app has commands for. `code`: for joining by a code. */
+export function useFlowFirewall(port: number | null, code: boolean): (HubFirewall & { port: number }) | null {
   const [found, setFound] = useState<(HubFirewall & { port: number }) | null>(null);
   useEffect(() => {
     if (port === null) return;
     let here = true;
     // A hint only: without it the dialog still says what to check.
-    remoteHost.firewall().then(
+    remoteHost.firewall(code).then(
       (h) => here && setFound(h?.allow ? { ...h, port } : null),
       () => here && setFound(null),
     );
     return () => {
       here = false;
     };
-  }, [port]);
+  }, [port, code]);
   return found?.port === port ? found : null;
 }

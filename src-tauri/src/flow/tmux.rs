@@ -248,6 +248,7 @@ impl Tmux {
             args,
             cwd: spec.cwd.clone(),
             env: spec.env.clone(),
+            own_screen: true,
         }
     }
 
@@ -263,6 +264,7 @@ impl Tmux {
             args,
             cwd: spec.cwd.clone(),
             env: spec.env.clone(),
+            own_screen: true,
         }
     }
 
@@ -317,11 +319,39 @@ impl Tmux {
     }
 
     pub fn outcome(&self, name: &str) -> Outcome {
-        let fmt =
-            format!("#{{pane_dead}}|#{{pane_dead_status}}|#{{pane_dead_signal}}|#{{{STOPPED}}}");
-        let Some(s) = self.run(&["display-message", "-p", "-t", &agent_pane(name), &fmt]) else {
+        let fmt = format!(
+            "#{{pane_dead}}|#{{pane_dead_status}}|#{{pane_dead_signal}}|#{{{STOPPED}}}|#{{pane_pid}}"
+        );
+        let once = || self.run(&["display-message", "-p", "-t", &agent_pane(name), &fmt]);
+        // A server that is just exiting answers with nothing, and that must not read as "running".
+        let ask = || {
+            once()
+                .filter(|s| s.contains('|'))
+                .or_else(|| once().filter(|s| s.contains('|')))
+        };
+        let Some(mut s) = ask() else {
             return Outcome::Gone;
         };
+        // A pane counts as dead once its terminal is closed, and the code comes only when the server has collected the
+        // process, a moment later or never (see `unnoticed`). Without it a success would look like a failure.
+        let deadline = std::time::Instant::now() + CODE_WAIT;
+        while let Some(pid) = code_to_come(&s)
+            && let Some(ended) = unnoticed(pid)
+            && std::time::Instant::now() < deadline
+        {
+            if ended {
+                self.nudge();
+            }
+            std::thread::sleep(Duration::from_millis(20));
+            match ask() {
+                Some(now) => s = now,
+                None => return Outcome::Gone,
+            }
+        }
+        // Collected between the last answer and the look at the process.
+        if code_to_come(&s).is_some() {
+            s = ask().unwrap_or(s);
+        }
         match dead_code(&s) {
             None => Outcome::Alive,
             Some(code) => Outcome::Died {
@@ -512,7 +542,18 @@ fn agent_pane(name: &str) -> String {
 /// Pane option: the user stopped the agent with the "Stop" button.
 const STOPPED: &str = "@wf-stopped";
 
-/// `#{pane_dead}|#{pane_dead_status}|#{pane_dead_signal}|#{@wf-stopped}` → exit code; `None`: the agent is running.
+/// How long to wait for the code of an agent whose terminal is closed already.
+const CODE_WAIT: Duration = Duration::from_secs(2);
+
+/// The process of a dead pane without a code or a signal, from the answer [`Tmux::outcome`] asks for.
+fn code_to_come(line: &str) -> Option<&str> {
+    let mut it = line.trim().split('|');
+    let (dead, status, signal) = (it.next()?, it.next()?, it.next()?);
+    let pid = it.nth(1)?;
+    (dead == "1" && status.is_empty() && signal.is_empty() && !pid.is_empty()).then_some(pid)
+}
+
+/// `#{pane_dead}|#{pane_dead_status}|#{pane_dead_signal}|#{@wf-stopped}|…` → exit code; `None`: the agent is running.
 /// A stop by the user (SIGHUP, or an unknown signal on old tmux) isn't an error; a crash is.
 pub fn dead_code(line: &str) -> Option<u32> {
     let mut it = line.trim().split('|');
@@ -686,6 +727,7 @@ mod tests {
             args: vec!["-c".into(), script.into()],
             cwd: d.to_path_buf(),
             env: vec![("WF_T".into(), "так".into())],
+            own_screen: false,
         }
     }
 
@@ -733,6 +775,16 @@ mod tests {
         assert_eq!(dead_code("1|||"), Some(1), "unknown reason: error");
         assert_eq!(dead_code("1||11|1"), Some(139), "a crash stays a crash");
         assert_eq!(dead_code("0|||"), None, "agent running");
+    }
+
+    #[test]
+    fn a_dead_pane_without_a_code_names_the_process_to_wait_for() {
+        assert_eq!(code_to_come("1||||4242\n"), Some("4242"));
+        assert_eq!(code_to_come("1|||1|4242"), Some("4242"));
+        for settled in ["0||||4242", "1|3|||4242", "1||9||4242", "1||||", "1|||", ""] {
+            assert_eq!(code_to_come(settled), None, "{settled}");
+        }
+        assert_eq!(dead_code("1|3|||4242"), Some(3));
     }
 
     #[test]
@@ -1176,11 +1228,22 @@ mod tests {
         let exited = start(
             &t,
             2,
-            &tm.wrap(&sh("echo прощавай; exit 3", d.path()), name, (80, 24)),
+            // The pause is for tmux 3.2a: on a busy computer it can lose what a program prints right before its end.
+            &tm.wrap(
+                &sh("echo прощавай; sleep 0.3; exit 3", d.path()),
+                name,
+                (80, 24),
+            ),
         );
-        exited
-            .recv_timeout(Duration::from_secs(10))
-            .expect("the hook detached the client");
+        // tmux may miss the end by itself; the app looks after it the same way (`watch_end`).
+        let deadline = std::time::Instant::now() + Duration::from_secs(20);
+        while exited.recv_timeout(Duration::from_secs(1)).is_err() {
+            assert!(
+                std::time::Instant::now() < deadline,
+                "the hook detached the client"
+            );
+            tm.nudge();
+        }
         match tm.outcome(name) {
             Outcome::Died { code, screen } => {
                 assert_eq!(code, 3);

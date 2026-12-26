@@ -56,6 +56,8 @@ export type RemoteHostState = {
   running: boolean;
   error: string | null;
   port: number | null;
+  /** The port the firewall should let through; another one than `port` while some program holds it. */
+  usualPort: number | null;
   /** A device has got in on this port before: the firewall lets at least one network through. */
   reached: boolean;
   addresses: string[];
@@ -105,7 +107,8 @@ export const remoteHost = {
   /** Ends every session; the devices may come back. Returns how many there were. */
   disconnectAll: () => invoke<number>("remote_host_disconnect_all"),
   /** Commands that let devices through this computer's firewall; `null` while access is off. */
-  firewall: () => invoke<Omit<HubFirewall, "port"> | null>("remote_host_firewall"),
+  /** `code`: for a computer that joins by a code. */
+  firewall: (code: boolean) => invoke<Omit<HubFirewall, "port"> | null>("remote_host_firewall", { code }),
   log: () => invoke<RemoteLogRow[]>("remote_host_log"),
 };
 

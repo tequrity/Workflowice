@@ -280,7 +280,7 @@ Más adelante, <kbd>Cambiar nivel</kbd> cambia el nivel y <kbd>Revocar</kbd> qui
 
 Mientras hay un dispositivo conectado, cada página muestra «Conectado: …» arriba. Haz clic ahí y luego en <kbd>Desconectar todos</kbd> para cortar todas las conexiones. Los dispositivos podrán conectarse de nuevo, un teléfono tras la huella. Para prohibirlo del todo, revoca el dispositivo o desactiva el acceso.
 
-- **El dispositivo no encuentra este PC.** Ambos deben estar en la misma red o VPN, y la aplicación debe estar abierta aquí con el perfil desbloqueado. Si no ayuda, despliega en esta sección «El firewall (…) puede bloquear los dispositivos…», copia los comandos y ejecútalos en un terminal. Abren el puerto solo para redes locales y VPN; al lado están los comandos para deshacerlo.
+- **El dispositivo no encuentra este PC.** Ambos deben estar en la misma red o VPN, y la aplicación debe estar abierta aquí con el perfil desbloqueado. Si no ayuda, despliega en esta sección «El firewall (…) puede bloquear los dispositivos…», copia los comandos y ejecútalos en un terminal. Abren el puerto solo para redes locales y VPN; al lado están los comandos para deshacerlo. Para conectar otro PC con un código hace falta un comando más largo: está en la ventana del código. Cuando el acceso está desactivado, aquí queda «Cómo volver a cerrar el puerto … en el firewall».
 
 ## Cómo tener Claude Code en un disco aparte
 

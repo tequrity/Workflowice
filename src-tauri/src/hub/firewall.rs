@@ -10,17 +10,27 @@ pub struct Rule {
     /// The rule's name where the firewall keeps one.
     name: &'static str,
     protos: &'static [&'static str],
+    /// Protocols the same port may have been opened for on another occasion: undone too.
+    also_undo: &'static [&'static str],
 }
 
 /// The sync node.
 pub const SYNC: Rule = Rule {
     name: "Workflowice sync",
     protos: &["tcp"],
+    also_undo: &[],
 };
-/// Access to Flow. Connections are UDP; a computer that joins by a code also needs TCP on the same port.
+/// Access to Flow: connections are UDP.
 pub const FLOW: Rule = Rule {
     name: "Workflowice Flow",
+    protos: &["udp"],
+    also_undo: &["tcp"],
+};
+/// While a computer joins by a code: it asks for the key over TCP on the same port.
+pub const FLOW_CODE: Rule = Rule {
+    name: "Workflowice Flow",
     protos: &["udp", "tcp"],
+    also_undo: &[],
 };
 
 /// Networks the node accepts connections from (same as the node filter, IPv4 only — the node listens on IPv4).
@@ -48,6 +58,18 @@ impl Rule {
             .iter()
             .flat_map(|p| NETS.iter().map(move |n| (*n, *p)))
     }
+
+    /// What its undo commands are about.
+    fn undone(self) -> Self {
+        Self {
+            protos: if self.also_undo.is_empty() {
+                self.protos
+            } else {
+                &["udp", "tcp"]
+            },
+            ..self
+        }
+    }
 }
 
 /// Several commands as one: pasted line by line, the lines after the first would go to sudo's question about the
@@ -61,7 +83,7 @@ const AND: &str = " &&";
 const THEN: &str = ";";
 
 pub fn ufw(port: u16, rule: Rule) -> Hint {
-    let line = |verb: &str, between: &str| {
+    let line = |rule: Rule, verb: &str, between: &str| {
         let v = rule
             .pairs()
             .map(|(n, p)| {
@@ -75,13 +97,13 @@ pub fn ufw(port: u16, rule: Rule) -> Hint {
     };
     Hint {
         kind: "ufw".into(),
-        allow: Some(line("", AND)),
-        undo: Some(line("delete ", THEN)),
+        allow: Some(line(rule, "", AND)),
+        undo: Some(line(rule.undone(), "delete ", THEN)),
     }
 }
 
 pub fn firewalld(port: u16, rule: Rule) -> Hint {
-    let line = |verb: &str, between: &str| {
+    let line = |rule: Rule, verb: &str, between: &str| {
         let mut v: Vec<String> = rule
             .pairs()
             .map(|(n, p)| {
@@ -95,8 +117,8 @@ pub fn firewalld(port: u16, rule: Rule) -> Hint {
     };
     Hint {
         kind: "firewalld".into(),
-        allow: Some(line("add", AND)),
-        undo: Some(line("remove", THEN)),
+        allow: Some(line(rule, "add", AND)),
+        undo: Some(line(rule.undone(), "remove", THEN)),
     }
 }
 
@@ -215,8 +237,21 @@ mod tests {
     }
 
     #[test]
-    fn access_to_flow_opens_both_protocols_and_still_only_private_networks() {
-        for h in [ufw(38940, FLOW), firewalld(38940, FLOW)] {
+    fn tcp_is_opened_for_a_code_only_and_undone_always() {
+        for of in [ufw, firewalld] {
+            let (h, code) = (of(38940, FLOW), of(38940, FLOW_CODE));
+            let allow = h.allow.unwrap();
+            assert!(allow.contains("udp") && !allow.contains("tcp"));
+            assert_eq!(h.undo, code.undo);
+            assert!(h.undo.unwrap().contains("tcp"));
+        }
+        let w = windows(38940, FLOW).allow.unwrap();
+        assert!(w.contains("protocol=UDP") && !w.contains("protocol=TCP"));
+    }
+
+    #[test]
+    fn joining_by_a_code_opens_both_protocols_and_still_only_private_networks() {
+        for h in [ufw(38940, FLOW_CODE), firewalld(38940, FLOW_CODE)] {
             let (allow, undo) = (h.allow.unwrap(), h.undo.unwrap());
             for net in NETS {
                 for proto in ["udp", "tcp"] {
@@ -227,7 +262,7 @@ mod tests {
                 }
             }
         }
-        let w = windows(38940, FLOW).allow.unwrap();
+        let w = windows(38940, FLOW_CODE).allow.unwrap();
         assert!(w.contains("protocol=UDP") && w.contains("protocol=TCP"));
         assert!(w.lines().all(|l| l.contains("remoteip=10.0.0.0/8,")));
     }

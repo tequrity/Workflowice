@@ -1377,6 +1377,9 @@ export const ptBR: Record<Key, string> = {
   "access.noCamera": "Celular sem câmera",
   "access.otherPc": "Conectar outro PC sem câmera",
   "access.otherPhone": "Conectar um celular",
+  "access.portTaken":
+    "A porta habitual {usual} está ocupada por outro programa, por isso o acesso funciona por enquanto na porta {port}, e o firewall pode bloqueá-la. Libere a porta {usual} e ative o acesso de novo.",
+  "access.fwUndo": "Como fechar de novo a porta {port} no firewall",
   "access.noConnect":
     "Não conecta? Os dois dispositivos precisam estar na mesma rede ou na sua VPN, e o firewall deste PC precisa liberar a porta {port} (UDP).",
   "access.again": "Tentar de novo",

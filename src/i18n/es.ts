@@ -1382,6 +1382,9 @@ export const es: Record<Key, string> = {
   "access.noCamera": "Teléfono sin cámara",
   "access.otherPc": "Conectar otro PC sin cámara",
   "access.otherPhone": "Conectar un teléfono",
+  "access.portTaken":
+    "Otro programa ocupa ahora el puerto habitual {usual}, así que el acceso funciona por el momento en el puerto {port} y el firewall puede bloquearlo. Libere el puerto {usual} y vuelva a activar el acceso.",
+  "access.fwUndo": "Cómo volver a cerrar el puerto {port} en el firewall",
   "access.noConnect":
     "¿No se conecta? Ambos dispositivos deben estar en la misma red o en tu VPN, y el cortafuegos de este PC debe dejar pasar el puerto {port} (UDP).",
   "access.again": "Intentar de nuevo",

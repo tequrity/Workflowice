@@ -1362,6 +1362,9 @@ export const en: Record<Key, string> = {
   "access.noCamera": "Phone without a camera",
   "access.otherPc": "Connect another PC without a camera",
   "access.otherPhone": "Connect a phone",
+  "access.portTaken":
+    "The usual port {usual} is taken by another program right now, so access works on port {port} for the time being, and the firewall may block it. Free port {usual} and turn access on again.",
+  "access.fwUndo": "How to close port {port} in the firewall again",
   "access.noConnect":
     "Not connecting? Both devices must be on one network or in your VPN, and this PC's firewall must let port {port} (UDP) through.",
   "access.again": "Try again",

@@ -1387,6 +1387,9 @@ export const de: Record<Key, string> = {
   "access.noCamera": "Telefon ohne Kamera",
   "access.otherPc": "Anderen PC ohne Kamera verbinden",
   "access.otherPhone": "Telefon verbinden",
+  "access.portTaken":
+    "Der übliche Port {usual} ist gerade von einem anderen Programm belegt. Der Zugriff läuft deshalb vorübergehend über Port {port}, den die Firewall blockieren kann. Geben Sie Port {usual} frei und schalten Sie den Zugriff erneut ein.",
+  "access.fwUndo": "So schließen Sie Port {port} in der Firewall wieder",
   "access.noConnect":
     "Keine Verbindung? Beide Geräte müssen im selben Netzwerk oder in Ihrem VPN sein, und die Firewall dieses PCs muss Port {port} (UDP) durchlassen.",
   "access.again": "Erneut versuchen",

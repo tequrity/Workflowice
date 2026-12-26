@@ -321,22 +321,93 @@ async fn a_new_path_from_a_forbidden_address_ends_the_connection() {
         eprintln!("skipped: this machine has no network address besides loopback");
         return;
     }
-    // Only loopback is allowed. iroh soon adds a path through the network address of this same machine.
-    let secret = new_secret();
-    let (host, seen) = host_with(
-        &[id_of(&secret)],
-        Arc::new(|ip: IpAddr| ip.is_loopback()),
-        |_| {},
-    )
-    .await;
-    let client = Client::bind(&secret, anyone()).await.unwrap();
-    let link = client.link(host.id(), &[at(host.port())]);
-    // The path may appear before the first answer or a moment after it.
-    let _ = link.session().await;
-    until("let in and then disconnected", || {
-        seen.disconnected.load(Ordering::SeqCst) >= 1
-    })
-    .await;
+    // Only loopback is allowed. iroh soon adds a path through the network address of this same machine. On a busy
+    // computer it sometimes doesn't: then there is nothing to forbid, and another connection is made.
+    for _ in 0..10 {
+        let secret = new_secret();
+        let (host, seen) = host_with(
+            &[id_of(&secret)],
+            Arc::new(|ip: IpAddr| ip.is_loopback()),
+            |_| {},
+        )
+        .await;
+        let client = Client::bind(&secret, anyone()).await.unwrap();
+        let link = client.link(host.id(), &[at(host.port())]);
+        // The path may appear before the first answer or a moment after it.
+        let _session = link.session().await;
+        let cut = async {
+            while seen.disconnected.load(Ordering::SeqCst) == 0 {
+                tokio::time::sleep(Duration::from_millis(10)).await;
+            }
+        };
+        if timeout(Duration::from_secs(3), cut).await.is_ok() {
+            return;
+        }
+    }
+    panic!("never: let in and then disconnected");
+}
+
+mod paths {
+    use crate::remote::{Paths, UNKNOWN_PATH, watch_paths};
+    use futures_util::stream;
+    use std::{
+        future::pending,
+        sync::atomic::{AtomicUsize, Ordering},
+        time::Duration,
+    };
+    use tokio::time::timeout;
+
+    const LONG: Duration = Duration::from_secs(3600);
+
+    #[tokio::test(start_paused = true)]
+    async fn an_allowed_address_goes_on_and_a_forbidden_one_ends_at_once() {
+        let quiet = || stream::pending::<()>();
+        let allowed = watch_paths(|| Paths::Allowed, quiet(), pending::<()>());
+        assert!(timeout(LONG, allowed).await.is_err());
+        let forbidden = watch_paths(|| Paths::Forbidden, quiet(), pending::<()>());
+        assert!(timeout(Duration::ZERO, forbidden).await.is_ok());
+    }
+
+    #[tokio::test(start_paused = true)]
+    async fn a_connection_whose_address_stays_unknown_ends_but_changing_networks_does_not_end_it() {
+        let lost = watch_paths(|| Paths::Unknown, stream::pending::<()>(), pending::<()>());
+        assert!(
+            timeout(UNKNOWN_PATH - Duration::from_secs(1), lost)
+                .await
+                .is_err()
+        );
+        // Events that change nothing don't start the wait anew.
+        let ticks = stream::unfold((), |()| async {
+            tokio::time::sleep(Duration::from_secs(1)).await;
+            Some(((), ()))
+        });
+        let lost = watch_paths(|| Paths::Unknown, ticks, pending::<()>());
+        assert!(
+            timeout(UNKNOWN_PATH + Duration::from_secs(2), lost)
+                .await
+                .is_ok()
+        );
+        // The old address is gone, and the new one comes a moment later.
+        let looks = AtomicUsize::new(0);
+        let look = || match looks.fetch_add(1, Ordering::SeqCst) {
+            0 => Paths::Unknown,
+            _ => Paths::Allowed,
+        };
+        let moved = futures_util::StreamExt::chain(stream::iter([()]), stream::pending());
+        assert!(
+            timeout(LONG, watch_paths(look, moved, pending::<()>()))
+                .await
+                .is_err()
+        );
+    }
+
+    #[tokio::test(start_paused = true)]
+    async fn without_news_about_paths_only_a_closing_connection_is_left_alone() {
+        let blind = watch_paths(|| Paths::Allowed, stream::empty::<()>(), pending::<()>());
+        assert!(timeout(LONG, blind).await.is_ok());
+        let closing = watch_paths(|| Paths::Allowed, stream::empty::<()>(), async {});
+        assert!(timeout(LONG, closing).await.is_err());
+    }
 }
 
 #[tokio::test(flavor = "multi_thread")]
