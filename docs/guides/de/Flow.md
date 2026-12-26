@@ -125,6 +125,7 @@ Gut zu wissen:
 - Beide Geräte müssen im selben Netzwerk oder in Ihrem VPN sein. Über das Internet ohne VPN gibt es keinen Zugriff.
 - Nach einem Neustart jenes PCs muss dort jemand das Profil öffnen.
 - Solange der Agent etwas fragt, ist das Nachrichtenfeld gesperrt, damit eine Nachricht nicht versehentlich zur Antwort wird.
+- Lässt der Agent mehrere Optionen zu, setzen die Nummern nur Häkchen. Ist alles markiert, drücken Sie <kbd>Auswahl senden</kbd>.
 - Angehängte Dateien werden an jenen Computer gesendet.
 - Meldungen, dass ein Agent wartet, kommen nur, solange die App geöffnet ist.
 - Mit der Stufe „Nur ansehen“ können Sie zusehen, aber nicht schreiben.

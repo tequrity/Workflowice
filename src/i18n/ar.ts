@@ -1657,6 +1657,7 @@ export const ar: Record<Key, string> = {
   "remote.noQuestion": "الوكيل لا يسأل عن شيء الآن، لذا لم تُرسل إجابة.",
   "remote.yes": "نعم",
   "remote.no": "لا",
+  "remote.submitChoice": "إرسال الاختيار",
   "remote.keys": "مفاتيح سريعة",
   "remote.key.up": "سهم لأعلى",
   "remote.key.down": "سهم لأسفل",

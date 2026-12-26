@@ -9,6 +9,7 @@ import { nameFor } from "../../../lib/flowFiles";
 import { askSize, liveLines, screenTail, statusLine } from "../../../lib/flowChat";
 import {
   aboveOptions,
+  askedText,
   channelKey,
   codeOf,
   hasChat,
@@ -35,7 +36,16 @@ const PLAIN_KEYS: { key: string; label: string; aria?: Key }[] = [
   { key: "up", label: "↑", aria: "remote.key.up" },
   { key: "down", label: "↓", aria: "remote.key.down" },
   { key: "enter", label: "Enter" },
+  { key: "left", label: "←", aria: "remote.key.left" },
+  { key: "right", label: "→", aria: "remote.key.right" },
+  { key: "space", label: "Space" },
 ];
+/** Below recognised options: what their numbers can't do. */
+const MOVE_KEYS = PLAIN_KEYS.filter((k) => !/^\d$/.test(k.key));
+
+/** How often and how soon to look again whether the agent has drawn its screen after a key. */
+const REDRAWS = 4;
+const REDRAW_MS = 120;
 
 /** At most this many files wait to go with the next message (the computer takes no more). */
 const MAX_FILES = 20;
@@ -106,7 +116,13 @@ function RemotePicture({
 }
 
 /** Everything the chat and the row of keys below it need to answer the agent. */
-export function useAnswers(station: Station, channel: RemoteChannel, screen: RemoteScreen | null, after: () => void) {
+export function useAnswers(
+  station: Station,
+  channel: RemoteChannel,
+  screen: RemoteScreen | null,
+  look: () => Promise<RemoteScreen | null>,
+  after: () => void,
+) {
   const { fail } = useApp();
   const [sending, setSending] = useState(false);
   const id = station.computer.id;
@@ -124,10 +140,36 @@ export function useAnswers(station: Station, channel: RemoteChannel, screen: Rem
       after();
     }
   };
+  /** Press a key and wait until the agent has drawn what it did: the next key is judged by that screen. */
+  const press = async (key: string, seen: string) => {
+    await remote.call(id, "pressKey", { channel: channel.uid, key, screen: seen });
+    let now = await look();
+    for (let i = 0; i < REDRAWS && now?.hash === seen; i++) {
+      await new Promise((r) => setTimeout(r, REDRAW_MS));
+      now = await look();
+    }
+    return now;
+  };
   return {
     sending,
-    press: (key: string) =>
-      void run(() => remote.call(id, "pressKey", { channel: channel.uid, key, screen: screen?.hash ?? "" })),
+    press: (key: string) => void run(() => press(key, screen?.hash ?? "")),
+    /** Send the ticked options: go to the row that does it, make sure it is the same question, and press Enter. */
+    submit: () =>
+      void run(async () => {
+        if (!screen) return;
+        const q = questionOf(screen.lines);
+        if (!q?.submit) return;
+        let now = screen;
+        if (!q.submit.at) {
+          const next = await press("tab", screen.hash);
+          const then = next && questionOf(next.lines);
+          // The next question or the summary is open already, or something else: the person has to see it first.
+          if (!next || !then?.submit?.at || askedText(next.lines, then) !== askedText(screen.lines, q)) return;
+          if (q.options.some((o, i) => o.on !== then.options[i]?.on)) return;
+          now = next;
+        }
+        await press("enter", now.hash);
+      }),
     interrupt: (hard: boolean) => void run(() => remote.call(id, "interrupt", { channel: channel.uid, hard })),
   };
 }
@@ -138,6 +180,7 @@ function AskCard({
   phone,
   disabled,
   onKey,
+  onSubmit,
   onEsc,
   onTerminal,
 }: {
@@ -147,6 +190,7 @@ function AskCard({
   disabled: boolean;
   /** `null`: this device may only watch. */
   onKey: ((key: string) => void) | null;
+  onSubmit: () => void;
   onEsc: () => void;
   onTerminal: () => void;
 }) {
@@ -155,18 +199,44 @@ function AskCard({
     <div className="chat-ask content-card stack" role="group" aria-label={t("flow.chat.waiting")}>
       <strong>{t("flow.chat.waiting")}</strong>
       <pre className="chat-screen">{tail.join("\n")}</pre>
-      {onKey &&
-        (question ? (
-          <div className={phone ? "stack ask-options" : "row wrap chat-keys"}>
-            {question.options.map((o) => (
+      {onKey && (
+        <>
+          {question ? (
+            <div className={phone ? "stack ask-options" : "row wrap chat-keys"}>
+              {question.options.map((o) => (
+                <button
+                  key={o.key}
+                  className={`btn${phone ? " opt" : " sm"}${o.key === question.yes?.key ? " primary" : ""}${o.marked ? " marked" : ""}`}
+                  aria-pressed={o.on}
+                  disabled={disabled}
+                  onClick={() => onKey(o.key)}
+                >
+                  <b>{o.on ? <Icon name="check" size={14} /> : o.key}</b>
+                  {o.label !== o.key && <span dir="auto">{o.label}</span>}
+                </button>
+              ))}
+              {question.submit && (
+                <button className={`btn primary${phone ? "" : " sm"}`} disabled={disabled} onClick={onSubmit}>
+                  <Icon name="check" size={phone ? 20 : 15} />
+                  {t("remote.submitChoice")}
+                </button>
+              )}
+            </div>
+          ) : (
+            <p className="small" style={{ margin: 0 }}>
+              {t("remote.unclear")}
+            </p>
+          )}
+          <div className={phone ? "nums" : "row wrap chat-keys"} role="group" aria-label={t("flow.chat.keysHint")}>
+            {(question ? MOVE_KEYS : PLAIN_KEYS).map((k) => (
               <button
-                key={o.key}
-                className={`btn${phone ? " opt" : " sm"}${o === question.yes ? " primary" : ""}`}
+                key={k.key}
+                className={`btn${phone ? "" : " sm"}`}
+                aria-label={k.aria && t(k.aria)}
                 disabled={disabled}
-                onClick={() => onKey(o.key)}
+                onClick={() => onKey(k.key)}
               >
-                <b>{o.key}</b>
-                {o.label !== o.key && <span dir="auto">{o.label}</span>}
+                {k.label}
               </button>
             ))}
             {!phone && (
@@ -175,39 +245,14 @@ function AskCard({
               </button>
             )}
           </div>
-        ) : (
-          <>
-            <p className="small" style={{ margin: 0 }}>
-              {t("remote.unclear")}
-            </p>
-            <div className={phone ? "nums" : "row wrap chat-keys"} role="group" aria-label={t("flow.chat.keysHint")}>
-              {PLAIN_KEYS.map((k) => (
-                <button
-                  key={k.key}
-                  className={`btn${phone ? "" : " sm"}`}
-                  aria-label={k.aria && t(k.aria)}
-                  disabled={disabled}
-                  onClick={() => onKey(k.key)}
-                >
-                  {k.label}
-                </button>
-              ))}
-              {!phone && (
-                <button className="btn sm" disabled={disabled} onClick={onEsc}>
-                  Esc
-                </button>
-              )}
-            </div>
-          </>
-        ))}
-      {!phone && (
-        <div className="row">
-          <button className="btn sm" onClick={onTerminal}>
-            <Icon name="terminal" size={15} />
-            {t("flow.chat.openTerminal")}
-          </button>
-        </div>
+        </>
       )}
+      <div className="row">
+        <button className={`btn${phone ? "" : " sm"}`} onClick={onTerminal}>
+          <Icon name="terminal" size={15} />
+          {t("flow.chat.openTerminal")}
+        </button>
+      </div>
     </div>
   );
 }
@@ -237,7 +282,7 @@ export function RemoteChat({
   const status = screen ? statusLine(screen.lines) : null;
   const asks = !!screen?.asks;
   const feed = useRemoteFeed(computer, uid, online, channel.running && (!!status || channel.waiting));
-  const answers = useAnswers(station, channel, screen, () => {
+  const answers = useAnswers(station, channel, screen, refreshScreen, () => {
     void refreshScreen();
     void feed.refresh();
   });
@@ -245,7 +290,8 @@ export function RemoteChat({
   const live = useMemo(() => (screen && !screen.asks ? liveLines(screen.lines, feed.items) : []), [screen, feed.items]);
   const question = asks && screen ? questionOf(screen.lines) : null;
   // A question that has just come or changed isn't answered by a tap meant for the one before it.
-  const steady = useSteady(asks && screen ? `${uid} ${screen.hash}` : null);
+  // Moving the mark or ticking an option leaves the question the same, so the next key can follow at once.
+  const steady = useSteady(asks && screen ? `${uid} ${askedText(screen.lines, question)}` : null);
   const held = !online || answers.sending || (asks && !steady);
 
   const [text, setTextState] = useState(() => recall<string>(draftKey) ?? "");
@@ -476,6 +522,7 @@ export function RemoteChat({
             phone={phone}
             disabled={held}
             onKey={control ? answers.press : null}
+            onSubmit={answers.submit}
             onEsc={() => answers.interrupt(false)}
             onTerminal={onTerminal}
           />

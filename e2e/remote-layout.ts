@@ -107,6 +107,15 @@ function problems(phone: boolean): string[] {
       if (phone && (r.height < 47.5 || r.width < 43.5))
         bad.push(`small ${Math.round(r.width)}x${Math.round(r.height)} ${what(el)}`);
     }
+  // The terminal finds its size at once; asking again and again means that it jumps.
+  const sizes = ((window as { remoteSizes?: string[] }).remoteSizes ?? []).filter((s, i, a) => s !== a[i - 1]);
+  if (sizes.length > 3) bad.push(`the terminal jumps: ${sizes.join(" ")}`);
+  // Only the open channel is filled.
+  const filled = all(".strip button:not(.sbtn)").filter((b) => {
+    const s = getComputedStyle(b);
+    return s.backgroundColor !== "rgba(0, 0, 0, 0)" || s.borderImageSource !== "none";
+  });
+  if (filled.some((b) => b.getAttribute("aria-current") !== "true")) bad.push("a channel that isn't open is filled");
   if (phone) {
     // The answers and the field are above the section bar, not under it.
     const dock = document.querySelector(".remote-dock")?.getBoundingClientRect();
@@ -132,7 +141,7 @@ export async function remoteLayout(): Promise<void> {
     if (q.get("rfs")) document.documentElement.style.fontSize = q.get("rfs")!;
     await openRemoteView();
     await document.fonts.ready;
-    await pause(900);
+    await pause(q.get("rlag") ? 2500 : 900);
     document.getAnimations().forEach((a) => {
       try {
         a.finish();

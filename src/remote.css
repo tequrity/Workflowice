@@ -300,6 +300,10 @@
   width: 100%;
   height: 100%;
 }
+/* Scrollbars that take room would change the size the terminal asks for, and with it whether they are needed. */
+.remote-term.phone .remote-term-scroll {
+  scrollbar-width: none;
+}
 .remote-term.phone .remote-term-box {
   width: max-content;
   height: auto;
@@ -355,7 +359,22 @@
   overflow-wrap: anywhere;
 }
 
+/* The row above the phone's terminal keeps its height whatever it says, and its button hangs over the terminal: a row
+   that grew would leave less room, the terminal would ask for another size, and so on without end. */
+.remote-term.phone .tinfo {
+  position: relative;
+  z-index: 2;
+}
+.remote-term.phone .tinfo .grow {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
 .shell .remote-term.phone .tinfo .btn.sm {
+  align-self: flex-start;
+  margin-block: 0 -48px;
+  background: var(--card);
   min-width: 48px;
   min-height: 48px;
 }
@@ -572,15 +591,18 @@
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-.strip button.w {
-  background: color-mix(in srgb, var(--warn) 18%, var(--base));
-}
+/* Only the open channel is filled. One that waits for an answer has a large dot: filled as well, it looked like the open
+   one. */
 .strip button[aria-current="true"] {
-  background: var(--card);
-  box-shadow: inset 0 0 0 2px var(--accent);
+  background: var(--accent-btn);
+  color: var(--accent-btn-ink);
 }
-.strip button.w[aria-current="true"] {
-  background: color-mix(in srgb, var(--warn) 18%, var(--base));
+.strip button[aria-current="true"] .flow-dot {
+  box-shadow: 0 0 0 3px var(--card);
+}
+.strip button.w .flow-dot {
+  width: 13px;
+  height: 13px;
 }
 .strip .sbtn {
   padding: 0;
@@ -737,6 +759,11 @@
   place-items: center;
   border: 1.5px solid currentColor;
   font-size: 0.85em;
+}
+/* Where the agent's own mark stands: Enter would take this one. */
+.remote-chat .btn.marked {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
 }
 .remote-chat .nums {
   display: grid;

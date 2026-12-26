@@ -71,6 +71,53 @@ it("tells the computer how much is drawn, or it would stop sending", async () =>
   await waitFor(() => expect(remote.drawn).toHaveBeenCalledWith(5, 3));
 });
 
+/** Room for 50×30 at the size the terminal has now. */
+function room(cols: number, rows: number) {
+  vi.spyOn(HTMLElement.prototype, "clientWidth", "get").mockReturnValue(cols * 10 + 16);
+  vi.spyOn(HTMLElement.prototype, "clientHeight", "get").mockReturnValue(rows * 10 + 16);
+  vi.spyOn(HTMLElement.prototype, "offsetWidth", "get").mockImplementation(() => (terminals[0]?.cols ?? 80) * 10);
+  vi.spyOn(HTMLElement.prototype, "offsetHeight", "get").mockImplementation(() => (terminals[0]?.rows ?? 24) * 10);
+}
+const size = (c: number, r: number) => [REMOTE_TERM.size, c & 255, c >> 8, r & 255, r >> 8];
+
+describe("the size", () => {
+  let resized: () => void;
+  beforeEach(() => {
+    vi.stubGlobal(
+      "ResizeObserver",
+      class {
+        constructor(f: () => void) {
+          resized = f;
+        }
+        observe() {}
+        disconnect() {}
+      },
+    );
+    room(50, 30);
+  });
+  const settle = () => act(() => new Promise<void>((r) => setTimeout(r, 200)));
+
+  it("is asked for once, however late the answer comes", async () => {
+    await show();
+    resized();
+    await settle();
+    resized();
+    await settle();
+    expect(remote.resize.mock.calls).toEqual([[5, 50, 30]]);
+  });
+
+  it("taken by somebody else is taken back by a touch, not because the room has changed", async () => {
+    await show();
+    await act(async () => sink.onmessage(size(50, 30)));
+    await act(async () => sink.onmessage(size(120, 32)));
+    resized();
+    await settle();
+    expect(remote.resize).toHaveBeenCalledTimes(1);
+    fireEvent.pointerDown(screen.getByTestId("remote-terminal"));
+    expect(remote.resize).toHaveBeenCalledTimes(2);
+  });
+});
+
 it("sends a key of the row to the open terminal, as pressed by the person", async () => {
   await show();
   fireEvent.click(screen.getByRole("button", { name: "Esc" }));

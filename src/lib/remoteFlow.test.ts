@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import type { FeedItem } from "../api";
 import type { RemoteChannel, RemotePart } from "../api/remote";
 import {
+  askedText,
   cellsIn,
   folderAbove,
   isTerminalReply,
@@ -158,6 +159,47 @@ describe("questionOf", () => {
   it("answers [y/N] with letters", () => {
     expect(questionOf(["Overwrite? [y/N] ", ""])?.yes?.key).toBe("y");
     expect(questionOf(["Overwrite? [y/N] y", "done"])).toBeNull();
+  });
+});
+
+describe("a question with several answers", () => {
+  // As Claude Code 2.1 draws it.
+  const ask = (at: "1" | "submit", ticked = "✔") => [
+    "❯ go",
+    "  Which parts to test?",
+    `  ${at === "1" ? "❯" : " "} 1. [${ticked}] Alpha`,
+    "           about Alpha",
+    "    2. [ ] Yes, all of them",
+    "    3. [ ] Type something else",
+    `  ${at === "submit" ? "❯" : " "}    Submit`,
+    at === "1" ? "  space to toggle · esc to cancel" : "  enter to confirm · esc to cancel",
+  ];
+  it("says which options are ticked and that a row below sends them", () => {
+    const q = questionOf(ask("1"));
+    expect(q?.options.map((o) => [o.key, o.label, o.on])).toEqual([
+      ["1", "Alpha about Alpha", true],
+      ["2", "Yes, all of them", false],
+      ["3", "Type something else", false],
+    ]);
+    expect(q?.submit).toEqual({ at: false });
+    expect(q?.options[0].marked).toBe(true);
+  });
+  it("is still the open question when the mark stands on the row that sends", () => {
+    expect(questionOf(ask("submit"))?.submit).toEqual({ at: true });
+    expect(aboveOptions(ask("submit"), questionOf(ask("submit"))).join()).not.toContain("Submit");
+  });
+  it("never takes a box to tick for a yes", () => {
+    expect(questionOf(ask("1"))?.yes).toBeNull();
+  });
+  it("stays the same question wherever the mark stands and whatever is ticked", () => {
+    const text = (l: string[]) => askedText(l, questionOf(l));
+    expect(text(ask("submit", " "))).toBe(text(ask("1")));
+    const other = ask("1").map((l) => l.replace("test?", "delete?"));
+    expect(text(other)).not.toBe(text(ask("1")));
+  });
+  it("a plain menu has nothing to send", () => {
+    expect(questionOf(["❯ 1. Yes", "  2. No"])?.submit).toBeNull();
+    expect(questionOf(["❯ 1. Yes", "  2. No", "  Submit"])?.submit).toBeNull();
   });
 });
 

@@ -54,5 +54,5 @@ Your choice is remembered — on the phone too, and across app updates. On the p
 ## If something went wrong
 
 - **The report is empty.** There are no chat entries for that day yet.
-- **No task times.** Turn on <kbd>Show details</kbd>.
+- **No task times.** Turn on <kbd>Show details</kbd>. On a phone it is the list icon in the row of buttons.
 - **Phone: where is the saved report?** On the phone the report is saved to “Download” → “Workflowice” → your login — you can see it in the Files app. You cannot choose another folder on the phone: tap <kbd>Share</kbd> in the message after saving and save the report wherever you need (Drive, Files) or send it. On Android 9, “Share” opens right away.

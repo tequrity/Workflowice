@@ -236,7 +236,7 @@ for style in "${styles[@]}"; do
   done
 done
 for size in 360,640 390,844 412,915; do
-  for variant in "remote=1&rch=shop&rview=chat" "remote=unclear&rch=shop&rview=chat" "remote=1&rch=api&rview=chat" "remote=1&rch=shop&rview=files" \
+  for variant in "remote=1&rch=shop&rview=chat" "remote=unclear&rch=shop&rview=chat" "remote=many&rch=shop&rview=chat" "remote=1&rch=shop&rview=term&rlag=250" "remote=1&rch=api&rview=chat" "remote=1&rch=shop&rview=files" \
     "remote=confirm" "remote=1&rview=add" "remote=1&rview=hand" "remote=1&rview=words" "remote=1&rview=pcs" "remote=1&rview=chans" "remote=1&rview=more" "remote=1&rpc=studio" "remote=1&rpc=home" "remote=broken" "remote=empty"; do
     check "remote $size $variant" "$size" "layout=1&page=flow&ua=android&$variant"
     check "remote large text $size $variant" "$size" "layout=1&page=flow&ua=android&rfs=130%25&$variant"

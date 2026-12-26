@@ -54,5 +54,5 @@ Tu elección se recuerda, también en el teléfono y entre actualizaciones de la
 ## Si algo salió mal
 
 - **El informe está vacío.** Aún no hay entradas del chat de ese día.
-- **No hay tiempos de tareas.** Activa <kbd>Mostrar detalles</kbd>.
+- **No hay tiempos de tareas.** Activa <kbd>Mostrar detalles</kbd>. En el teléfono es el icono de lista en la fila de botones.
 - **Teléfono: ¿dónde está el informe guardado?** En el teléfono el informe se guarda en «Download» → «Workflowice» → tu usuario; lo ves en la app Archivos. En el teléfono no se puede elegir otra carpeta: toca <kbd>Compartir</kbd> en el mensaje después de guardar y guarda el informe donde lo necesites (Drive, Archivos) o envíalo. En Android 9, «Compartir» se abre directamente.

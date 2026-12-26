@@ -119,12 +119,19 @@ export function useRemoteFeed(computer: string, uid: string, online: boolean, wo
 /** The agent's screen as text; `null` until it is known or while the channel doesn't run. */
 export function useRemoteScreen(computer: string, uid: string, on: boolean) {
   const [screen, setScreen] = useState<RemoteScreen | null>(null);
-  const refresh = useCallback(async () => {
+  // Answers may come out of order: an older screen must not replace a newer one.
+  const order = useRef({ asked: 0, shown: 0 });
+  const refresh = useCallback(async (): Promise<RemoteScreen | null> => {
+    const mine = ++order.current.asked;
     try {
       const s = await remote.call(computer, "screen", { channel: uid });
+      if (mine < order.current.shown) return s;
+      order.current.shown = mine;
       setScreen((old) => (old?.hash === s.hash && old.lines.join("\n") === s.lines.join("\n") ? old : s));
+      return s;
     } catch (e) {
       noteFault(computer, e);
+      return null;
     }
   }, [computer, uid]);
   useWhileVisible(refresh, FAST, on);

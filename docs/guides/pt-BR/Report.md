@@ -54,5 +54,5 @@ Sua escolha é lembrada — no celular também, e entre atualizações do app. N
 ## Se algo deu errado
 
 - **O relatório está vazio.** Ainda não há entradas no chat para esse dia.
-- **Não há tempos das tarefas.** Ative <kbd>Mostrar detalhes</kbd>.
+- **Não há tempos das tarefas.** Ative <kbd>Mostrar detalhes</kbd>. No celular, é o ícone de lista na fila de botões.
 - **Telefone: onde está o relatório salvo?** No telefone o relatório é salvo em “Download” → “Workflowice” → seu login — ele aparece no app Arquivos. Não dá para escolher outra pasta no telefone: toque em <kbd>Compartilhar</kbd> na mensagem depois de salvar e salve o relatório onde precisar (Drive, Arquivos) ou envie. No Android 9, “Compartilhar” abre direto.

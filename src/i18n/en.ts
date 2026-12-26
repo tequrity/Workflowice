@@ -1703,6 +1703,7 @@ export const en: Record<Key, string> = {
   "remote.noQuestion": "The agent isn't asking anything now, so no answer was sent.",
   "remote.yes": "Yes",
   "remote.no": "No",
+  "remote.submitChoice": "Send the choice",
   "remote.keys": "Quick keys",
   "remote.key.up": "Arrow up",
   "remote.key.down": "Arrow down",

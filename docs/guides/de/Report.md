@@ -54,5 +54,5 @@ Ihre Auswahl wird gespeichert — auch auf dem Telefon und über App-Updates hin
 ## Wenn etwas schiefgelaufen ist
 
 - **Der Bericht ist leer.** Für diesen Tag gibt es noch keine Chat-Einträge.
-- **Keine Aufgabenzeiten.** Schalten Sie <kbd>Details zeigen</kbd> ein.
+- **Keine Aufgabenzeiten.** Schalten Sie <kbd>Details zeigen</kbd> ein. Am Telefon ist es das Listensymbol in der Knopfreihe.
 - **Telefon: Wo ist der gespeicherte Bericht?** Auf dem Telefon wird der Bericht unter „Download“ → „Workflowice“ → Ihr Login gespeichert – Sie sehen ihn in der App „Dateien“. Einen anderen Ordner können Sie auf dem Telefon nicht wählen: Tippen Sie in der Meldung nach dem Speichern auf <kbd>Teilen</kbd> und speichern Sie den Bericht, wo Sie ihn brauchen (Drive, Dateien), oder senden Sie ihn. Unter Android 9 öffnet sich „Teilen“ sofort.

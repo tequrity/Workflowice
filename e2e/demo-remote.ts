@@ -1,6 +1,6 @@
 // The made-up computers of ?remote=…: laptop (online), studio (online, view only), home (offline).
 //   ?remote=1        everything works; ?remote=broken — the laptop's connection is lost; ?remote=confirm — it asks for
-//                    confirmation; ?remote=unclear — the question's options aren't recognised; ?remote=empty — none added.
+//                    confirmation; ?remote=many — several options can be ticked; ?remote=unclear — the question's options aren't recognised; ?remote=empty — none added.
 // The pages are opened by clicks (e2e/screenshots.mjs) or by the saved choice: ?rch=shop|api|docs|sh.
 import type { FeedItem } from "../src/api";
 import type { RemoteChannel, RemoteNews } from "../src/api/remote";
@@ -35,6 +35,11 @@ const act = (tool: "read" | "edit" | "search", name: string, detail: string, dif
 });
 
 export function demoRemote(mode: string | null, uk: boolean) {
+  /** ?rlag=ms: how long the way to the computer and back takes. */
+  const lag = Number(new URLSearchParams(location.search).get("rlag") ?? 20);
+  /** The sizes the page asked for, for the layout check. */
+  const asked: string[] = [];
+  Object.assign(window, { remoteSizes: asked });
   let terminal: { onmessage: (m: number[]) => void } | undefined;
   const say = (a: string, b: string) => (uk ? a : b);
   const now = Date.now();
@@ -66,16 +71,28 @@ export function demoRemote(mode: string | null, uk: boolean) {
   const menu =
     mode === "unclear"
       ? ["Update 3 packages?", "› patch only", "  patch and minor", "  cancel"]
-      : [
-          "Bash command",
-          "",
-          "  npm test -- discount",
-          "",
-          "Do you want to proceed?",
-          "❯ 1. Yes",
-          "  2. Yes, and don't ask again for npm test",
-          "  3. No, and tell the agent what to do differently",
-        ];
+      : mode === "many"
+        ? [
+            "Which parts to test?",
+            "",
+            "❯ 1. [✔] Discounts",
+            "         the new rule and its limits",
+            "  2. [ ] Orders",
+            "  3. [✔] Payments",
+            "  4. [ ] Type something else",
+            "     Submit",
+            "space to toggle · esc to cancel",
+          ]
+        : [
+            "Bash command",
+            "",
+            "  npm test -- discount",
+            "",
+            "Do you want to proceed?",
+            "❯ 1. Yes",
+            "  2. Yes, and don't ask again for npm test",
+            "  3. No, and tell the agent what to do differently",
+          ];
   let hash = 1;
   const screenOf = (c: RemoteChannel) => ({
     cols: 120,
@@ -324,11 +341,12 @@ export function demoRemote(mode: string | null, uk: boolean) {
     // As the computer does: whoever asks last gets the size.
     remote_resize: (a: Args) => {
       const [cols, rows] = [a.cols as number, a.rows as number];
+      asked.push(`${cols}x${rows}`);
       const again = new TextEncoder().encode(`\x1b[2J\x1b[3J\x1b[H${drawn(cols, rows)}`);
       setTimeout(() => {
         terminal?.onmessage([2, cols & 255, cols >> 8, rows & 255, rows >> 8]);
         terminal?.onmessage([1, ...again]);
-      }, 20);
+      }, lag);
     },
     remote_detach: () => undefined,
     remote_upload: () => "file.png",

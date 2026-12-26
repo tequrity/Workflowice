@@ -1726,6 +1726,7 @@ export const ptBR: Record<Key, string> = {
   "remote.noQuestion": "O agente não está perguntando nada agora, então nenhuma resposta foi enviada.",
   "remote.yes": "Sim",
   "remote.no": "Não",
+  "remote.submitChoice": "Enviar a escolha",
   "remote.keys": "Teclas rápidas",
   "remote.key.up": "Seta para cima",
   "remote.key.down": "Seta para baixo",

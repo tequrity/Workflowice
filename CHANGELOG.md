@@ -8,6 +8,13 @@ All notable changes to Workflowice are documented in this file. The format is ba
 
 ### Fixed
 
+- **An agent's question that takes several answers can be answered from a phone.** The numbers only ticked the options, and
+  nothing in the chat could send them. Now there is "Send the choice" below them, and the arrows, Space and Enter are always
+  there. Two keys pressed quickly one after another are no longer refused.
+- **The terminal on a phone no longer jumps.** Over a real network it kept asking for two sizes in turn, without end.
+- The row of channels on a phone: only the open channel is highlighted. One that waits for an answer was yellow and looked
+  like the open one; now it has a large dot.
+- The report on a phone: all the buttons are in one row.
 - **A line typed right after a terminal opens is no longer lost.** While tmux was still opening, it threw away what had
   been typed, on the PC as well as from a phone. The app now holds the input until tmux is ready.
 - An agent or a command that ended successfully at once could be shown as ended with an error.
@@ -19,6 +26,9 @@ All notable changes to Workflowice are documented in this file. The format is ba
 
 ### Changed
 
+- **Demon Hunter: what is chosen burns** — the open section, tab or switch is a forged plate with bronze edges instead of
+  a rounded pill, with tongues of fire and flying embers; embers also rise on the main buttons. "Effect strength" and
+  "Reduce motion" apply to them too.
 - The firewall command for Flow opens only UDP. TCP is needed only to connect another PC with a code, so the command in
   that window opens both. The undo command removes both.
 

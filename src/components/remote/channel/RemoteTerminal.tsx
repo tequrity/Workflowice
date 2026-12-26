@@ -18,6 +18,17 @@ import { Icon } from "../../Icon";
 
 const send = inputQueue((terminal, data) => remote.input(terminal, data, true));
 
+/** How large one letter is by the terminal's own reckoning (what its fit addon uses too), whatever is drawn now. */
+function cellOf(x: Terminal) {
+  type Inside = {
+    _core?: { _renderService?: { dimensions?: { device?: { cell?: { width: number; height: number } } } } };
+  };
+  const cell = (x as unknown as Inside)._core?._renderService?.dimensions?.device?.cell;
+  if (!cell?.width || !cell.height) return null;
+  const dpr = window.devicePixelRatio || 1;
+  return { width: cell.width / dpr, height: cell.height / dpr, cols: 1, rows: 1 };
+}
+
 type Link = "connecting" | "live" | "waiting" | "confirm" | "closed" | "ended";
 
 /** Keys a phone keyboard doesn't have; Ctrl and the button that opens the keyboard stand between them. */
@@ -40,6 +51,8 @@ const MIN_FONT = 5;
 const PADDING = 16;
 /** The phone's keyboard slides in: one new size at the end, not one for every step. */
 const SETTLE = 150;
+/** A size asked for longer ago than this was lost or is somebody else's by now. */
+const ANSWER = 2000;
 
 export function RemoteTerminal({
   station,
@@ -55,7 +68,7 @@ export function RemoteTerminal({
   const computer = station.computer.id;
   const control = station.level === "control";
   const box = useRef<HTMLDivElement>(null);
-  const term = useRef<{ t: Terminal; id: number | null; ask: () => void } | null>(null);
+  const term = useRef<{ t: Terminal; id: number | null; ask: (itself?: boolean) => void } | null>(null);
   const [link, setLink] = useState<Link>("connecting");
   const [size, setSize] = useState<{ cols: number; rows: number } | null>(null);
   /** The size this screen asked for. */
@@ -104,7 +117,7 @@ export function RemoteTerminal({
     const fit = new FitAddon();
     x.loadAddon(fit);
     x.open(box.current);
-    const me = { t: x, id: null as number | null, ask: () => {} };
+    const me = { t: x, id: null as number | null, ask: (() => {}) as (itself?: boolean) => void };
     term.current = me;
     // A program there may not write to the clipboard here.
     x.parser.registerOscHandler(52, () => true);
@@ -142,21 +155,34 @@ export function RemoteTerminal({
       if (!s) return null;
       return cellsIn(
         { width: room.clientWidth - PADDING, height: room.clientHeight - PADDING },
-        { width: s.offsetWidth, height: s.offsetHeight, cols: x.cols, rows: x.rows },
+        // What is on the page may still be drawn for the size before: judged by it, two sizes would take turns for ever.
+        cellOf(x) ?? { width: s.offsetWidth, height: s.offsetHeight, cols: x.cols, rows: x.rows },
       );
     };
+    // What was asked for and hasn't been answered yet, and whether somebody else has taken the size since.
+    let asked: { cols: number; rows: number; at: number } | null = null;
+    let theirs = false;
     /** Take the size of this screen, unless the terminal has it. A device that may only watch can't. */
-    const ask = () => {
+    const ask = (itself = false) => {
       if (me.id === null || !controlRef.current || wholeRef.current) return;
       const d = fits();
       if (!d?.cols || !d.rows) return;
       setOwn((o) => (o?.cols === d.cols && o.rows === d.rows ? o : { cols: d.cols, rows: d.rows }));
-      if (x.cols !== d.cols || x.rows !== d.rows) void remote.resize(me.id, d.cols, d.rows).catch(() => {});
+      theirs = false;
+      if (x.cols === d.cols && x.rows === d.rows && !asked) return;
+      // The answer may still be on its way; a touch or a key asks again all the same.
+      if (itself && asked?.cols === d.cols && asked.rows === d.rows && Date.now() - asked.at < ANSWER) return;
+      asked = { cols: d.cols, rows: d.rows, at: Date.now() };
+      void remote.resize(me.id, d.cols, d.rows).catch(() => {});
     };
     me.ask = ask;
-    room.addEventListener("pointerdown", ask);
+    const touched = () => ask();
+    room.addEventListener("pointerdown", touched);
     const sized = (cols: number, rows: number) => {
       if (!cols || !rows) return;
+      if (asked?.cols === cols && asked.rows === rows) asked = null;
+      // Older sizes may still be on their way; after that, it is somebody else's.
+      else if (!asked || Date.now() - asked.at >= ANSWER) theirs = true;
       if (x.cols !== cols || x.rows !== rows) x.resize(cols, rows);
       setSize((s) => (s?.cols === cols && s.rows === rows ? s : { cols, rows }));
     };
@@ -223,14 +249,15 @@ export function RemoteTerminal({
     const ro = new ResizeObserver(() => {
       setWidth(room.clientWidth);
       clearTimeout(soon);
-      soon = setTimeout(ask, phone ? SETTLE : 16);
+      // The room may change by itself (the keyboard, a message above): that doesn't take the size back from somebody.
+      soon = setTimeout(() => !theirs && ask(true), phone ? SETTLE : 16);
     });
     ro.observe(room);
     return () => {
       alive = false;
       ro.disconnect();
       clearTimeout(soon);
-      room.removeEventListener("pointerdown", ask);
+      room.removeEventListener("pointerdown", touched);
       attached.then((n) => remote.detach(n)).catch(() => {});
       term.current = null;
       x.dispose();
@@ -255,7 +282,7 @@ export function RemoteTerminal({
       }
       if (x.t.options.fontSize !== px) {
         x.t.options.fontSize = px;
-        x.ask();
+        x.ask(true);
       }
       const theme = termThemeFromCss();
       if (JSON.stringify(x.t.options.theme) !== JSON.stringify(theme)) x.t.options.theme = theme;

@@ -40,12 +40,24 @@ export const hasChat = (c: Pick<RemoteChannel, "agent">): boolean => c.agent !==
 
 // ── What the agent asks ─────────────────────────────────────────────────────
 
-export type AskOption = { key: string; label: string };
+export type AskOption = {
+  key: string;
+  label: string;
+  /** Where the agent's mark stands: Enter would take this one. */
+  marked?: boolean;
+  /** Ticked or not, when several can be chosen. */
+  on?: boolean;
+};
 export type Question = {
   options: AskOption[];
   /** The options that surely mean "yes, once" and "no". `null`: unclear, the person has to choose by number. */
   yes: AskOption | null;
   no: AskOption | null;
+  /**
+   * Several options can be chosen: their keys only tick them, and the row below them ("Submit", "Next") sends the choice.
+   * `at` — the mark stands on that row; `null` — the keys answer by themselves.
+   */
+  submit: { at: boolean } | null;
   /** Lines of the screen the options take, the second not included. */
   from: number;
   to: number;
@@ -69,6 +81,11 @@ const ASKS = /\?$|permission|allow once|[[(]y(?:es)?\/n/i;
 const MOST_BELOW = 4;
 const YES_NO = /[[(](?:y\/n|yes\/no)(?:\/a)?[\])]\s*[:?]?\s*$/i;
 
+/** A box to tick at the beginning of an option. */
+const BOX = /^(?:\[([ xX*✓✔])\]|([☐☑☒]))\s*/;
+/** The row that sends the ticked options. */
+const SUBMIT = /^([❯›>▶●◉→]\s*)?(?:submit|next|done|confirm)$/i;
+
 /** How far a line is from the left edge or the frame. */
 const indentOf = (line: string): number => /^(?:\s*[│┃|║])?(\s*)/.exec(line)![1].length;
 
@@ -91,11 +108,19 @@ export function questionOf(lines: string[]): Question | null {
       { key: "y", label: "y" },
       { key: "n", label: "n" },
     ];
-    return { options: [yes, no], yes, no, from: lines.length, to: lines.length };
+    return { options: [yes, no], yes, no, submit: null, from: lines.length, to: lines.length };
   }
   let run: Row[] = [];
   let menu: Row[] = [];
+  let submit: { at: boolean; row: number } | null = null;
   rows.forEach((row, i) => {
+    const send = SUBMIT.exec(row);
+    if (send && run.length && run.some((o) => BOX.test(o.label))) {
+      submit = { at: !!send[1], row: i };
+      // The mark has moved from the options to this row: the menu is still the open one.
+      if (submit.at) menu = run;
+      return;
+    }
     const m = OPTION.exec(row);
     const last = run.at(-1);
     if (!m) {
@@ -113,6 +138,7 @@ export function questionOf(lines: string[]): Question | null {
     if (o.n === 1) {
       run = [o];
       menu = [];
+      submit = null;
     } else if (last && o.n === run.length + 1) {
       // Whatever stands between two options says something about the first of them.
       last.label = [last.label, ...rows.slice(last.to, i).filter(Boolean)].join(" ");
@@ -122,24 +148,48 @@ export function questionOf(lines: string[]): Question | null {
     if (run.length > 1 && run.some((x) => x.marked)) menu = run;
   });
   if (menu.length) {
-    const bottom = menu.at(-1)!;
+    const sent = submit as { at: boolean; row: number } | null;
+    const bottom = { ...menu.at(-1)!, to: sent ? sent.row + 1 : menu.at(-1)!.to };
     const below = rows.map((row, i) => ({ row, i })).filter(({ row, i }) => i >= bottom.to && row && !EDGE.test(row));
     if (below.length > MOST_BELOW || below.some(({ row }) => !HINT.test(row) && ASKS.test(row))) return null;
     // It may go on after an empty line; then nobody knows what the options mean for sure.
     const goesOn = below.length > 0 && !HINT.test(below[0].row) && indentOf(lines[below[0].i]) >= bottom.indent;
-    const options = menu.map((o) => ({ key: String(o.n), label: o.label }));
-    const once = goesOn ? [] : options.filter((o) => !FOREVER.test(o.label));
+    const options = menu.map((o): AskOption => {
+      const box = BOX.exec(o.label);
+      const option = { key: String(o.n), label: o.label.slice(box?.[0].length ?? 0) || o.label, marked: o.marked };
+      return box ? { ...option, on: !/^[ ☐]$/.test(box[1] ?? box[2]) } : option;
+    });
+    // A box to tick is neither a yes nor a no: its key only ticks it.
+    const once = goesOn || options.some((o) => o.on !== undefined) ? [] : options.filter((o) => !FOREVER.test(o.label));
     const yes = once.filter((o) => YES.test(o.label));
     const no = once.filter((o) => NO.test(o.label));
     return {
       options,
       yes: yes.length === 1 ? yes[0] : null,
       no: no.length === 1 ? no[0] : null,
+      submit: sent && { at: sent.at },
       from: menu[0].from,
-      to: menu.at(-1)!.to,
+      to: bottom.to,
     };
   }
   return null;
+}
+
+/**
+ * What is asked, without where the mark stands and what is ticked: the same as long as the question is the same. The
+ * hint at the bottom of an open menu changes with the mark, so it isn't a part of it.
+ */
+export function askedText(lines: string[], q: Question | null): string {
+  return lines
+    .slice(0, q && q.to < lines.length ? q.to : undefined)
+    .map((l) =>
+      l
+        .replace(FRAME, "")
+        .replace(/^[❯›>▶●◉→]\s*/, "")
+        .replace(/\[[ xX*✓✔]\]|[☐☑☒]/g, "☐")
+        .trim(),
+    )
+    .join("\n");
 }
 
 /** The screen without the open menu: its options are buttons already. The whole screen if nothing is left. */

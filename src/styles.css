@@ -209,7 +209,6 @@ input::placeholder, textarea::placeholder { color: var(--muted); opacity: 0.85; 
 /* Page actions: on desktop, inline in the card row; on a phone, on a separate row under the title (mobile.css). */
 .topbar-actions { display: contents; }
 /* Row break inside the buttons, only for the phone layout (mobile.css). */
-.topbar-break { display: none; }
 .topbar-title { display: flex; flex-direction: column; min-width: 0; }
 .topbar h1 { font-size: 1.45em; font-weight: 800; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .topbar-sub { color: var(--muted); font-size: 0.84em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

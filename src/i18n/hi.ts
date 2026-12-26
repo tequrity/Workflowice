@@ -1657,6 +1657,7 @@ export const hi: Record<Key, string> = {
   "remote.noQuestion": "एजेंट अभी कुछ नहीं पूछ रहा, इसलिए जवाब नहीं भेजा गया।",
   "remote.yes": "हां",
   "remote.no": "नहीं",
+  "remote.submitChoice": "चुनाव भेजें",
   "remote.keys": "त्वरित कुंजियां",
   "remote.key.up": "ऊपर तीर",
   "remote.key.down": "नीचे तीर",

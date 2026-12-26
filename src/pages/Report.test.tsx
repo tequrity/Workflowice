@@ -51,6 +51,21 @@ describe("empty report", () => {
   });
 });
 
+describe("on a phone", () => {
+  it("every button is an icon with a name, and details are switched by one of them", async () => {
+    vi.stubGlobal("matchMedia", () => ({ matches: true, addEventListener() {}, removeEventListener() {} }));
+    api.composeReport.mockResolvedValueOnce("- Birthday cake");
+    const { container } = render(<Report />);
+    await screen.findByText("Birthday cake");
+    const buttons = [...container.querySelectorAll("header button")];
+    expect(buttons).toHaveLength(7);
+    for (const b of buttons) expect([b.textContent, !!b.getAttribute("aria-label")]).toEqual(["", true]);
+    screen.getByRole("button", { name: "Показати деталі", pressed: false }).click();
+    expect(app.setSetting).toHaveBeenCalledWith("reportDetails", true);
+    vi.unstubAllGlobals();
+  });
+});
+
 describe("report loading", () => {
   it("on failure editing is disabled instead of an empty editor that would overwrite the report via autosave", async () => {
     api.report.mockRejectedValueOnce(new Error("база зайнята"));

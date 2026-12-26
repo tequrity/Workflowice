@@ -54,5 +54,5 @@ Votre choix est mémorisé — sur le téléphone aussi, et d'une mise à jour d
 ## En cas de problème
 
 - **Le rapport est vide.** Il n'y a pas encore d'entrées de la discussion pour ce jour.
-- **Pas de temps des tâches.** Activez <kbd>Afficher les détails</kbd>.
+- **Pas de temps des tâches.** Activez <kbd>Afficher les détails</kbd>. Sur le téléphone, c'est l'icône de liste dans la rangée de boutons.
 - **Téléphone : où est le rapport enregistré ?** Sur le téléphone, le rapport est enregistré dans « Download » → « Workflowice » → votre identifiant ; il est visible dans l’application Fichiers. Impossible de choisir un autre dossier sur le téléphone : touchez <kbd>Partager</kbd> dans le message après l’enregistrement et enregistrez le rapport où vous voulez (Drive, Fichiers) ou envoyez-le. Sous Android 9, « Partager » s’ouvre directement.

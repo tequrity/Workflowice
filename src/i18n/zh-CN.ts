@@ -1608,6 +1608,7 @@ export const zhCN: Record<Key, string> = {
   "remote.noQuestion": "智能体现在没有提问，因此没有发送回答。",
   "remote.yes": "是",
   "remote.no": "否",
+  "remote.submitChoice": "提交选择",
   "remote.keys": "快捷按键",
   "remote.key.up": "向上箭头",
   "remote.key.down": "向下箭头",

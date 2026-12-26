@@ -1711,6 +1711,7 @@ export const ja: Record<Key, string> = {
   "remote.noQuestion": "エージェントは今何も質問していないため、回答は送信されませんでした。",
   "remote.yes": "はい",
   "remote.no": "いいえ",
+  "remote.submitChoice": "選択を送信",
   "remote.keys": "クイックキー",
   "remote.key.up": "上矢印",
   "remote.key.down": "下矢印",

@@ -125,6 +125,7 @@ Perlu diketahui:
 - Kedua perangkat harus berada di jaringan yang sama atau di VPN Anda. Tidak ada akses lewat internet tanpa VPN.
 - Setelah PC itu dinyalakan ulang, seseorang harus membuka profil di sana.
 - Selama agen bertanya, kolom pesan dikunci agar pesan tidak menjadi jawaban yang tidak disengaja.
+- Jika agen mengizinkan beberapa pilihan, nomornya hanya mencentang. Setelah semuanya dicentang, tekan <kbd>Kirim pilihan</kbd>.
 - File yang Anda lampirkan dikirim ke komputer itu.
 - Notifikasi bahwa agen menunggu hanya datang selama aplikasi terbuka.
 - Dengan tingkat “Hanya melihat” Anda bisa melihat, tetapi tidak menulis.

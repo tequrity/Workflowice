@@ -1714,6 +1714,7 @@ export const id: Record<Key, string> = {
   "remote.noQuestion": "Agen sedang tidak bertanya, jadi tidak ada jawaban yang dikirim.",
   "remote.yes": "Ya",
   "remote.no": "Tidak",
+  "remote.submitChoice": "Kirim pilihan",
   "remote.keys": "Tombol cepat",
   "remote.key.up": "Panah atas",
   "remote.key.down": "Panah bawah",

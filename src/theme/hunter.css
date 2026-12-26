@@ -109,19 +109,55 @@
 [data-style="hunter"] .search-field:is(:hover, :focus-visible) { border-color: var(--accent); color: var(--ink); }
 [data-style="hunter"] .icon-btn { background: transparent; box-shadow: none; color: var(--accent); border-radius: 10px; }
 [data-style="hunter"] .icon-btn:hover { background: color-mix(in srgb, var(--neon) 10%, transparent); }
-[data-style="hunter"] .icon-btn[aria-pressed="true"] { box-shadow: inset 0 0 0 1px var(--dh-line); }
 [data-style="hunter"] .topbar .icon-btn { box-shadow: inset 0 0 0 1px var(--dh-line); }
 
 /* ── Sections: the selected one is branded with the hunter's mark ── */
-[data-style="hunter"] .nav-item { background: none; box-shadow: none; color: var(--ink); border-radius: 10px; position: relative; }
+[data-style="hunter"] .nav-item { background: none; box-shadow: none; color: var(--ink); border: 1px solid transparent; border-radius: 10px; position: relative; }
 [data-style="hunter"] .nav-item > svg { color: var(--accent); }
 [data-style="hunter"] .nav-item:hover { background: color-mix(in srgb, var(--neon) 7%, transparent); }
 [data-style="hunter"] :is(.side, .settings-nav) .nav-item[aria-current="page"] {
-  color: var(--dh-on-red); border-radius: 22px; --dh-on-red: #ffe9d2;
-  background: radial-gradient(90% 160% at 50% 120%, rgba(255, 60, 30, 0.75), transparent 70%), linear-gradient(180deg, #3a0a08, #6d120d);
-  box-shadow: inset 0 0 0 1.5px #ff4a33, inset 0 0 12px rgba(255, 50, 30, 0.55), 0 0 calc(var(--glow) * 22px) -3px rgba(255, 50, 30, 0.75);
+  color: #ffe9d2; border-image: url("./hunter/btn-red.webp") 24 fill / 15px stretch;
 }
 [data-style="hunter"] :is(.side, .settings-nav) .nav-item[aria-current="page"] > svg { color: #ffd9b0; }
+/* ── What is chosen burns: a forged plate, tongues of fire along its lower edge and embers that fly up from it ── */
+[data-style="hunter"] .strip button { border: 1px solid transparent; border-radius: 8px; }
+[data-style="hunter"] .strip button[aria-current="true"] { color: #ffe9d2; background: none; border-image: url("./hunter/btn-red.webp") 24 fill / 13px stretch; }
+[data-style="hunter"] :is(.seg button, .icon-btn, .shell .remote-phone > .topbar .icon-btn)[aria-pressed="true"] {
+  color: #ffe9d2; border-radius: 0; background: linear-gradient(180deg, #4a0d0a, #a31a12); box-shadow: inset 0 0 0 1px var(--dh-bronze);
+}
+[data-style="hunter"] :is(.side .nav-item, .settings-nav .nav-item, .strip button)[aria-current]:not([aria-current="false"]),
+[data-style="hunter"] :is(.seg button, .icon-btn, .shell .remote-phone > .topbar .icon-btn)[aria-pressed="true"] { position: relative; isolation: isolate; }
+/* Embers may leave the plate a little way up, not sideways. */
+[data-style="hunter"] :is(.side .nav-item, .settings-nav .nav-item, .strip button)[aria-current]:not([aria-current="false"]) { clip-path: inset(-14px 1px 1px); }
+[data-style="hunter"] :is(.seg button, .icon-btn, .shell .remote-phone > .topbar .icon-btn)[aria-pressed="true"] { clip-path: polygon(7px 0, calc(100% - 7px) 0, 100% 7px, 100% calc(100% - 7px), calc(100% - 7px) 100%, 7px 100%, 0 calc(100% - 7px), 0 7px); }
+[data-style="hunter"] :is(.side .nav-item, .settings-nav .nav-item, .strip button)[aria-current]:not([aria-current="false"])::before,
+[data-style="hunter"] :is(.seg button, .icon-btn, .shell .remote-phone > .topbar .icon-btn)[aria-pressed="true"]::before {
+  content: ""; position: absolute; z-index: -1; left: 4px; right: 4px; bottom: 3px; height: 78%; pointer-events: none; transform-origin: 50% 100%; opacity: 0.75;
+  background:
+    radial-gradient(8px 74% at 9px 100%, rgba(255, 170, 60, 0.95), rgba(255, 80, 20, 0.5) 45%, transparent 72%),
+    radial-gradient(9px 100% at 22px 100%, rgba(255, 200, 90, 0.95), rgba(255, 90, 20, 0.55) 45%, transparent 72%),
+    radial-gradient(8px 60% at 35px 100%, rgba(255, 180, 70, 0.95), rgba(255, 80, 20, 0.5) 45%, transparent 72%),
+    radial-gradient(9px 88% at 47px 100%, rgba(255, 190, 80, 0.95), rgba(255, 80, 20, 0.5) 45%, transparent 72%),
+    linear-gradient(0deg, rgba(255, 110, 30, 0.6), transparent 45%);
+  background-size: 57px 100%;
+}
+[data-style="hunter"] :is(.side .nav-item, .settings-nav .nav-item, .strip button)[aria-current]:not([aria-current="false"])::after,
+[data-style="hunter"] :is(.seg button, .icon-btn, .shell .remote-phone > .topbar .icon-btn)[aria-pressed="true"]::after,
+[data-style="hunter"] .btn.primary:not(.composer-send, .composer-more, :disabled)::after {
+  content: ""; position: absolute; z-index: -1; left: 5px; right: 5px; top: -14px; bottom: -60px; pointer-events: none; opacity: 0;
+  background:
+    radial-gradient(circle at 14% 8px, #ffd58a 0.8px, rgba(255, 120, 30, 0.8) 1.3px, transparent 2.2px),
+    radial-gradient(circle at 72% 19px, #ffe2a8 1px, rgba(255, 120, 30, 0.8) 1.6px, transparent 2.6px),
+    radial-gradient(circle at 38% 31px, #ffc070 0.7px, rgba(255, 90, 20, 0.8) 1.2px, transparent 2px),
+    radial-gradient(circle at 90% 43px, #ffd58a 0.8px, rgba(255, 110, 30, 0.8) 1.4px, transparent 2.3px),
+    radial-gradient(circle at 54% 54px, #ffe2a8 0.9px, rgba(255, 100, 20, 0.8) 1.5px, transparent 2.4px);
+  background-size: 100% 60px;
+}
+[data-style="hunter"][data-fx="on"] :is(.side .nav-item, .settings-nav .nav-item, .strip button)[aria-current]:not([aria-current="false"])::before,
+[data-style="hunter"][data-fx="on"] :is(.seg button, .icon-btn, .shell .remote-phone > .topbar .icon-btn)[aria-pressed="true"]::before { animation: dh-flame 1.7s ease-in-out infinite; }
+[data-style="hunter"][data-fx="on"] :is(.side .nav-item, .settings-nav .nav-item, .strip button)[aria-current]:not([aria-current="false"])::after,
+[data-style="hunter"][data-fx="on"] :is(.seg button, .icon-btn, .shell .remote-phone > .topbar .icon-btn)[aria-pressed="true"]::after,
+[data-style="hunter"][data-fx="on"] .btn.primary:not(.composer-send, .composer-more, :disabled)::after { opacity: min(1, 0.35 + var(--fx)); animation: dh-sparks 2.6s linear infinite; }
 /* The sword hangs in the free part of a wide section bar, when there is room for it. */
 @media (min-width: 1021px) and (min-height: 860px) {
   [data-style="hunter"] .shell.nav-wide .side::after {
@@ -185,7 +221,7 @@
 [data-style="hunter"] .btn:hover { border-color: var(--accent); box-shadow: 0 0 calc(var(--glow) * 16px) -4px rgba(var(--dh-fire), 0.8); }
 [data-style="hunter"] .btn:is(:active, [aria-pressed="true"]) { box-shadow: inset 0 2px 6px rgba(0, 0, 0, 0.4); }
 [data-style="hunter"][data-mode="dark"] .btn:not(.ghost, .primary, .composer-send, .composer-more) { border-color: transparent; background: none; border-image: url("./hunter/btn-dark.webp") 24 fill / 13px stretch; }
-[data-style="hunter"] .btn.primary:not(.composer-send, .composer-more) { color: #ffeedd; overflow: hidden; border-color: transparent; background: none; border-image: url("./hunter/btn-red.webp") 24 fill / 13px stretch; }
+[data-style="hunter"] .btn.primary:not(.composer-send, .composer-more) { color: #ffeedd; overflow: hidden; isolation: isolate; border-color: transparent; background: none; border-image: url("./hunter/btn-red.webp") 24 fill / 13px stretch; }
 [data-style="hunter"] .btn.primary:not(.composer-send, .composer-more):hover { filter: brightness(1.2); }
 [data-style="hunter"] .btn.composer-send { color: var(--accent-btn-ink); border: 0; background: radial-gradient(circle at 40% 30%, color-mix(in srgb, var(--accent-btn) 70%, #fff), var(--accent-btn) 60%); box-shadow: 0 0 calc(var(--glow) * 24px) -3px rgba(var(--dh-fire), 0.9); }
 [data-style="hunter"] .btn.danger { color: var(--danger); }
@@ -222,7 +258,6 @@
 [data-style="hunter"] .range::-webkit-slider-thumb { background: var(--accent); border: 2px solid var(--dh-bronze); }
 [data-style="hunter"] .seg { background: var(--dh-well); box-shadow: inset 0 0 0 1px var(--dh-line); border-radius: 10px; }
 [data-style="hunter"] .seg button { border-radius: 7px; color: var(--muted); }
-[data-style="hunter"] .seg button[aria-pressed="true"] { color: var(--accent-btn-ink); background: var(--accent-btn); box-shadow: none; }
 [data-style="hunter"] .badge { background: transparent; border: 1px solid var(--dh-line); color: var(--muted); }
 [data-style="hunter"] .badge.ok { color: var(--ok); border-color: color-mix(in srgb, var(--ok) 45%, transparent); }
 [data-style="hunter"] .badge.danger { color: var(--danger); border-color: color-mix(in srgb, var(--danger) 45%, transparent); }
@@ -288,6 +323,8 @@
 [data-style="hunter"][data-fx="on"] .dh-triumph > b + b { animation: dh-ghost 4.2s cubic-bezier(0.1, 0.5, 0.3, 1) both; }
 [data-style="hunter"][data-fx="on"] .dh-triumph > i { animation: dh-halo 4.2s ease-out both; }
 
+@keyframes dh-flame { 0%, 100% { transform: scaleY(0.72); opacity: 0.6; } 22% { transform: scaleY(1.08) skewX(3deg); opacity: 0.95; } 41% { transform: scaleY(0.84) skewX(-2deg); opacity: 0.7; } 63% { transform: scaleY(1.16) skewX(-4deg); opacity: 1; } 82% { transform: scaleY(0.9) skewX(2deg); opacity: 0.8; } }
+@keyframes dh-sparks { 0% { transform: translate3d(0, 0, 0); } 30% { transform: translate3d(2px, -18px, 0); } 70% { transform: translate3d(-2px, -42px, 0); } 100% { transform: translate3d(0, -60px, 0); } }
 @keyframes dh-turn { to { transform: rotate(360deg); } }
 @keyframes dh-breathe { 0%, 100% { opacity: 0.26; } 50% { opacity: 0.5; } }
 @keyframes dh-burn { 0%, 100% { opacity: 1; } 40% { opacity: 0.55; } 60% { opacity: 0.85; } }
@@ -306,7 +343,7 @@
 @keyframes dh-rise { 0% { opacity: 0; transform: translate3d(0, 0, 0); } 8% { opacity: 0.95; } 45% { transform: translate3d(var(--dx), -34vh, 0); } 70% { opacity: 0.5; } 100% { opacity: 0; transform: translate3d(calc(var(--dx) * -0.4), -72vh, 0); } }
 
 @media (max-width: 640px) {
-  [data-style="hunter"] .shell:is(*, .nav-wide) :is(.side, .topbar, .main > .topbar + :not(.help-panel):not(.flow), .flow-channels, .flow-center) { border-width: 3px; border-image: var(--dh-card) 28 / 18px stretch; border-radius: 20px; }
+  [data-style="hunter"] .shell:is(*, .nav-wide) :is(.side, .topbar, .main > .topbar + :not(.help-panel):not(.flow), .flow-channels, .flow-center, .remote-phone > .topbar, .strip) { border-width: 3px; border-image: var(--dh-card) 28 / 18px stretch; border-radius: 20px; }
   [data-style="hunter"] .topbar { padding-block: 10px; padding-inline: 18px 10px; min-height: 60px; }
   [data-style="hunter"] .topbar h1 { font-size: 1.5em; }
   [data-style="hunter"] .main::after { width: 84px; height: 36px; margin-left: -42px; }

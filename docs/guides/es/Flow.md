@@ -125,6 +125,7 @@ Conviene saber:
 - Ambos dispositivos deben estar en la misma red o en tu VPN. No hay acceso por internet sin VPN.
 - Después de reiniciar ese PC, alguien tiene que abrir el perfil en él.
 - Mientras el agente pregunta algo, el campo de mensaje está bloqueado para que un mensaje no se convierta en una respuesta accidental.
+- Si el agente deja elegir varias opciones, los números solo las marcan. Cuando esté todo marcado, pulsa <kbd>Enviar la selección</kbd>.
 - Los archivos que adjuntas se envían a ese ordenador.
 - Los avisos de que un agente espera llegan solo mientras la aplicación está abierta.
 - Con el nivel «Solo ver» puedes mirar, pero no escribir.

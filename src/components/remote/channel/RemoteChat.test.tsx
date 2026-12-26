@@ -186,6 +186,60 @@ describe("a question of the agent", () => {
   });
 });
 
+describe("a question with several answers", () => {
+  /** An agent as Claude Code 2.1: numbers tick, Tab goes to "Submit", Enter there sends. */
+  let ticked: Set<string>;
+  let at: "1" | "submit";
+  let changed: string;
+  const drawn = () => [
+    `Which parts${changed}?`,
+    ...["Alpha", "Beta"].map(
+      (l, i) => `${at === "1" && !i ? "❯" : " "} ${i + 1}. [${ticked.has(`${i + 1}`) ? "✔" : " "}] ${l}`,
+    ),
+    `${at === "submit" ? "❯" : " "}    Submit`,
+    at === "1" ? "space to toggle" : "enter to confirm",
+  ];
+  const keys = () => sent("pressKey").map((c) => (c[2] as { key: string }).key);
+  beforeEach(() => {
+    [ticked, at, changed] = [new Set(), "1", ""];
+    call.mockImplementation(async (_pc: string, op: string, a: { key: string; screen: string }) => {
+      const now = drawn();
+      if (op === "screen") return { cols: 80, rows: 24, cursor: null, lines: now, hash: now.join(), asks: true };
+      if (op === "feed") return { supported: true, session: "s", stamp: "1", total: 0, start: 0, items: [] };
+      if (op !== "pressKey") return {};
+      if (a.screen !== now.join()) throw { code: "remote_screen_changed", message: "x" };
+      if (a.key === "tab") at = "submit";
+      if (/\d/.test(a.key)) ticked.add(a.key);
+      return {};
+    });
+  });
+
+  it("is ticked by the numbers, one right after another, and sent by its own button", async () => {
+    await show({ c: { waiting: true }, phone: true });
+    fireEvent.click(await ready(/Alpha/));
+    await waitFor(() =>
+      expect(screen.getByRole("button", { name: /Alpha/ }).getAttribute("aria-pressed")).toBe("true"),
+    );
+    fireEvent.click(await ready(/Beta/));
+    await waitFor(() => expect(screen.getByRole("button", { name: /Beta/ }).getAttribute("aria-pressed")).toBe("true"));
+    fireEvent.click(await ready("Підтвердити вибір"));
+    await waitFor(() => expect(keys()).toEqual(["1", "2", "tab", "enter"]));
+    expect(fail).not.toHaveBeenCalled();
+  });
+
+  it("isn't sent when another question came up on the way", async () => {
+    await show({ c: { waiting: true }, phone: true });
+    const button = await ready("Підтвердити вибір");
+    changed = " to delete";
+    const press = call.getMockImplementation()!;
+    call.mockImplementation(async (pc, op, a) => (op === "pressKey" ? ((at = "submit"), {}) : press(pc, op, a)));
+    fireEvent.click(button);
+    await screen.findByText(/to delete/);
+    await act(async () => {});
+    expect(keys()).toEqual(["tab"]);
+  });
+});
+
 describe("the conversation", () => {
   it("never loads a picture from an address the other computer sends", async () => {
     items = [{ kind: "person", text: "look", at: null, images: ["https://example.invalid/x.png"] }];

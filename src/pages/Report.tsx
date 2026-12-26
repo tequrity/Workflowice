@@ -3,7 +3,7 @@ import { EditorContent, useEditor, type Editor } from "@tiptap/react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { api, fileUrl, saveExportOnPhone, shareOnPhone, type ReportVersion } from "../api";
 import { letterKey } from "../lib/letterKey";
-import { isAndroid } from "../lib/platform";
+import { isAndroid, useNarrow } from "../lib/platform";
 import { EditorToolbar as Toolbar } from "../components/EditorToolbar";
 import { Icon } from "../components/Icon";
 import { Confirm, Modal } from "../components/ui";
@@ -250,6 +250,8 @@ export default function Report() {
   const lang = useLang();
   const { day, rev, bump, toast, fail, settings, setSetting, helpOpen } = useApp();
   const tabName = useReportTabName();
+  // On a phone all the buttons are icons in one row.
+  const narrow = useNarrow();
   const details = settings.reportDetails === true;
   const [content, setContent] = useState<string | null>(null);
   const [composed, setComposed] = useState("");
@@ -385,8 +387,18 @@ export default function Report() {
             </button>
           </>
         )}
-        {!editing && (
-          <>
+        {!editing &&
+          (narrow ? (
+            <button
+              className="icon-btn"
+              aria-pressed={details}
+              onClick={() => setSetting("reportDetails", !details)}
+              title={t("rep.details")}
+              aria-label={t("rep.details")}
+            >
+              <Icon name="list" />
+            </button>
+          ) : (
             <label className="check small">
               <input
                 type="checkbox"
@@ -395,9 +407,7 @@ export default function Report() {
               />
               {t("rep.details")}
             </label>
-            <span className="topbar-break" />
-          </>
-        )}
+          ))}
         {/* Nothing to copy or save in an empty report. */}
         <button
           className="icon-btn"
@@ -426,15 +436,17 @@ export default function Report() {
           <Icon name="history" />
         </button>
         <button
-          className={`btn ${editing ? "primary" : ""}`}
+          className={`${narrow ? "icon-btn" : "btn"} ${editing ? "primary" : ""}`}
+          title={narrow ? t(editing ? "rep.done" : "rep.edit") : undefined}
+          aria-label={t(editing ? "rep.done" : "rep.edit")}
           onClick={() => {
             setEditing(!editing);
             if (editing) bump("report", "marks");
           }}
           disabled={!editing && (helpOpen || content === null)}
         >
-          <Icon name={editing ? "check" : "edit"} size={16} />
-          {editing ? t("rep.done") : t("rep.edit")}
+          <Icon name={editing ? "check" : "edit"} size={narrow ? undefined : 16} />
+          {!narrow && t(editing ? "rep.done" : "rep.edit")}
         </button>
       </TopBar>
       <div className="page">

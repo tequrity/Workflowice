@@ -1698,6 +1698,7 @@ export const uk = {
   "remote.noQuestion": "Агент зараз нічого не питає, тож відповідь не надіслано.",
   "remote.yes": "Так",
   "remote.no": "Ні",
+  "remote.submitChoice": "Підтвердити вибір",
   "remote.keys": "Швидкі клавіші",
   "remote.key.up": "Стрілка вгору",
   "remote.key.down": "Стрілка вниз",

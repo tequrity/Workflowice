@@ -1663,6 +1663,7 @@ export const bn: Record<Key, string> = {
   "remote.noQuestion": "এজেন্ট এখন কিছু জিজ্ঞাসা করছে না, তাই উত্তর পাঠানো হয়নি।",
   "remote.yes": "হ্যাঁ",
   "remote.no": "না",
+  "remote.submitChoice": "পছন্দ পাঠান",
   "remote.keys": "দ্রুত কী",
   "remote.key.up": "ওপরের তীর",
   "remote.key.down": "নিচের তীর",

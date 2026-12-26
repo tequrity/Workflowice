@@ -125,6 +125,7 @@ Good to know:
 - Both devices must be on the same network or in your VPN. There is no access over the internet without a VPN.
 - After that PC restarts, somebody has to open the profile on it.
 - While the agent asks a question, the message field is locked, so that a message doesn't become an accidental answer.
+- If the agent lets you choose several options, the numbers only tick them. When everything is ticked, press <kbd>Send the choice</kbd>.
 - Files you attach are sent to that computer.
 - Notifications that an agent waits come only while the app is open.
 - With the level “View only” you can watch but not write.

@@ -1741,6 +1741,7 @@ export const fr: Record<Key, string> = {
   "remote.noQuestion": "L'agent ne demande rien pour l'instant, aucune réponse n'a été envoyée.",
   "remote.yes": "Oui",
   "remote.no": "Non",
+  "remote.submitChoice": "Envoyer le choix",
   "remote.keys": "Touches rapides",
   "remote.key.up": "Flèche haut",
   "remote.key.down": "Flèche bas",

@@ -125,6 +125,7 @@ Bon à savoir :
 - Les deux appareils doivent être sur le même réseau ou dans votre VPN. Il n'y a pas d'accès par internet sans VPN.
 - Après un redémarrage de ce PC, quelqu'un doit y ouvrir le profil.
 - Tant que l'agent pose une question, le champ de message est verrouillé, pour qu'un message ne devienne pas une réponse par accident.
+- Si l'agent permet de choisir plusieurs options, les numéros ne font que les cocher. Quand tout est coché, appuyez sur <kbd>Envoyer le choix</kbd>.
 - Les fichiers joints sont envoyés à cet ordinateur.
 - Les notifications d'un agent qui attend n'arrivent que lorsque l'application est ouverte.
 - Avec le niveau « Lecture seule », vous pouvez regarder mais pas écrire.

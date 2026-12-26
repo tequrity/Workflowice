@@ -54,5 +54,5 @@ Pilihan Anda diingat — juga di ponsel, dan setelah pembaruan aplikasi. Di pons
 ## Jika terjadi masalah
 
 - **Laporan kosong.** Belum ada entri obrolan untuk hari itu.
-- **Tidak ada waktu tugas.** Aktifkan <kbd>Tampilkan detail</kbd>.
+- **Tidak ada waktu tugas.** Aktifkan <kbd>Tampilkan detail</kbd>. Di ponsel, ini adalah ikon daftar di baris tombol.
 - **Ponsel: di mana laporan yang disimpan?** Di ponsel laporan disimpan ke “Download” → “Workflowice” → login Anda — terlihat di aplikasi Files. Di ponsel Anda tidak dapat memilih folder lain: ketuk <kbd>Bagikan</kbd> di pesan setelah menyimpan, lalu simpan laporan ke tempat yang diperlukan (Drive, Files) atau kirimkan. Di Android 9, “Bagikan” langsung terbuka.

@@ -71,6 +71,19 @@ describe("Demon Hunter: motion", () => {
   });
 });
 
+describe("Demon Hunter: what is chosen", () => {
+  it("is a forged plate with fire and embers, which nobody has to click through", () => {
+    const layers = rules(css).filter(([sel]) =>
+      /\[aria-(current|pressed)[^:]*(:not\([^)]*\))?::(before|after)/.test(sel),
+    );
+    const drawn = layers.filter(([, body]) => body.includes("content:"));
+    expect(drawn.length).toBe(2);
+    for (const [, body] of drawn) expect(body).toContain("pointer-events: none");
+    expect(css).toContain("animation: dh-flame");
+    expect(css).toContain("animation: dh-sparks");
+  });
+});
+
 describe("Demon Hunter: drawings and pictures", () => {
   it.each(["dark", "light"] as const)("%s: the drawings the style uses exist and are the same every time", (mode) => {
     const art = hunterArtCss(mode);

@@ -2857,6 +2857,11 @@ else if (q.get("layout")) {
           // On a phone the buttons are in their own box: a box that scrolls sideways hides the last ones at its edge.
           const actions = document.querySelector<HTMLElement>(".topbar-actions");
           if (actions && actions.scrollWidth > actions.clientWidth + 1) bad.push(actions);
+          // The report on a phone: all its buttons stand in one row.
+          if (actions && q.get("page") === "report" && window.innerWidth <= 640) {
+            const tops = [...actions.children].map((k) => k.getBoundingClientRect());
+            if (tops.some((r) => r.top >= tops[0].bottom - 2 || r.width < 36)) bad.push(actions);
+          }
           // Narrow desktop window (900–1280 px): the page title does not shrink to zero, top card button labels are no
           // wider than the buttons, the chat input is usable for typing, the page does not shift sideways.
           const title = document.querySelector<HTMLElement>(".topbar h1");
